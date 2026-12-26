@@ -285,7 +285,8 @@ target_compile_options(kirabako_studio_core PRIVATE ${KB_WIN_FLAGS})
 target_link_libraries(kirabako_studio_core PUBLIC kirabako_runtime kb_lua kirabako_engine PRIVATE kb_vorbisenc PUBLIC m)
 set_source_files_properties(third_party/microui/microui.c PROPERTIES COMPILE_OPTIONS "-w")
 # MP3, XM and MOD import: third-party decoders, compiled in this one file with their warnings off
-set_source_files_properties(studio/st_decode.c PROPERTIES COMPILE_OPTIONS "-w"
+# -fsigned-char: jar_mod keeps its samples in char, which ARM Linux has without a sign: a .mod came out silent there
+set_source_files_properties(studio/st_decode.c PROPERTIES COMPILE_OPTIONS "-w;-fsigned-char"
   INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/third_party/dr_libs;${CMAKE_SOURCE_DIR}/third_party/jar")
 set_source_files_properties(studio/st_canvas.c studio/st_ui.c studio/st_project.c studio/st_app.c studio/st_maped.c studio/st_code.c studio/st_export.c studio/st_events.c studio/st_events_ui.c studio/st_audio.c studio/st_sound_ui.c
   studio/st_publish.c studio/st_export_ui.c studio/st_play.c studio/st_play_ui.c
