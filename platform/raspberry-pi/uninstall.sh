@@ -42,7 +42,6 @@ for f in cmdline.txt config.txt; do
     if [ -f "$B" ]; then mv -f "$B" "$R/boot/firmware/$f"; fi
 done
 rm -rf "$R/opt/kirabako"
-rm -f "$R/boot/firmware/overlays/kirabako-handheld.dtbo"
 if [ "$PURGE" = yes ]; then
     rm -rf "$R/var/lib/kirabako"
     # only an account install.sh made itself: never the Pi's own login, even if it is called kirabako

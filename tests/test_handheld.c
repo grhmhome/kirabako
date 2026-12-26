@@ -245,7 +245,7 @@ static void test_padmap_overrides(void) {
     CHECK(m.ncodes <= KB_PAD_MAX_CODES);
 }
 
-/* the Kirabako handheld's own buttons (platform/raspberry-pi/handheld/kirabako-handheld.dts), and HOME + D-pad */
+/* the "Kirabako buttons" pad, and HOME + D-pad */
 static void test_kirabako_buttons(void) {
     unsigned long keys[16] = { 0 }, abs[2] = { 0 };
     const int codes[12] = { 304, 305, 306, 310, 311, 314, 315, 316, 544, 545, 546, 547 };

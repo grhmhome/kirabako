@@ -351,7 +351,7 @@ void st_perf_tab(st_app *a, int w) {
     st_play *p = a->play;
     if (!a->perf.ready) st_devices_load(&a->perf, a->projects_dir);
     st_devices *v = &a->perf;
-    mu_layout_row(ctx, 2, (int[]){ w / 2 - ctx->style->spacing, -1 }, 0);   /* two rows of two */
+    mu_layout_row(ctx, 3, (int[]){ w / 3 - ctx->style->spacing, w / 3 - ctx->style->spacing, -1 }, 0);
     for (int i = 0; i < ST_DEV_COUNT; i++) {
         char label[60];
         snprintf(label, sizeof label, "%s##perf", v->d[i].name);
@@ -361,8 +361,8 @@ void st_perf_tab(st_app *a, int w) {
     st_paragraph(a, dev == ST_DEV_HERE ? "Timed on this computer, while it also draws the Studio."
                     : v->d[dev].measured ? "Worked out from this computer's times and the numbers your console gave."
                                          : "A guess: nobody has timed this console yet. Give its numbers below for a better one.");
-    if (dev == ST_DEV_KIRABAKO)
-        st_paragraph(a, "The slowest console Kirabako is made for (four small cores at 1.0 GHz, 512 MB): what is fast enough here is fast "
+    if (dev == ST_DEV_PI3)
+        st_paragraph(a, "The slowest console Kirabako is made for (four small cores at 1.2 GHz): what is fast enough here is fast "
                         "enough on every Kirabako.");
     /* the screens seen so far, the slowest known by their number */
     mu_layout_row(ctx, 1, (int[]){ -1 }, 0);

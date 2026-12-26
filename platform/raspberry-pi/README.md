@@ -1,15 +1,10 @@
 # Kirabako on the Raspberry Pi 3B
 
-(Kirabako's own handheld, on a Raspberry Pi Compute Module 0, uses this same bundle: see
-[handheld/README.md](handheld/README.md).)
-
 Kirabako installs on top of **Raspberry Pi OS Lite (64-bit)**, the current one based on Debian 13 "trixie". After a
 restart the Pi boots straight into Kirabako on an HDMI screen, with a USB keyboard or gamepad. A USB card reader or
 stick acts as the cartridge slot.
 
-> **Status (Milestone 9, stage 1):** built and tested off the Pi only. The program and the install scripts are
-> tested on Linux; the program also runs under ARM emulation. **None of it has run on a Raspberry Pi yet.** Your
-> first boot is the first real test: see "If something is wrong" below.
+> Runs on a real Raspberry Pi 3B: picture and sound over HDMI, USB keyboards, gamepads and card readers.
 
 ## What you need
 

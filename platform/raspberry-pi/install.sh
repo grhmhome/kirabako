@@ -1,13 +1,10 @@
 #!/bin/sh
-# Installs Kirabako on Raspberry Pi OS Lite (64-bit, Debian 13 "trixie" or newer) on a Raspberry Pi 3B, or on the
-# Kirabako handheld's own board (a Compute Module 0; see handheld/README.md).
+# Installs Kirabako on Raspberry Pi OS Lite (64-bit, Debian 13 "trixie" or newer) on a Raspberry Pi 3B.
 # After a restart the Pi boots straight into Kirabako.
 #
 #   sudo sh install.sh [--audio auto|hdmi|headphones] [--video 1280x720|1920x1080|native] [--keep-boot-text]
-#                      [--boot fast|fastest|normal] [--board auto|pi|handheld]
+#                      [--boot fast|fastest|normal]
 #
-#   --board   auto (default): handheld on a Compute Module 0, otherwise pi. handheld turns on that board's screen,
-#             buttons, sound, battery gauge, clock and cartridge slot (the overlay kirabako-handheld)
 #   --audio   where sound goes (default auto: the HDMI screen if it has sound, else the headphone jack)
 #   --video   HDMI mode; 1280x720 (default) shows the console at 3x (720x720) and is the cheapest to draw;
 #             native keeps whatever the screen and the Pi agree on
@@ -28,31 +25,20 @@ AUDIO=auto
 VIDEO=1280x720
 QUIET=yes
 BOOT=fast
-BOARD=auto
 while [ $# -gt 0 ]; do
     case "$1" in
         --audio) AUDIO="${2:-}"; shift 2 ;;
         --video) VIDEO="${2:-}"; shift 2 ;;
         --keep-boot-text) QUIET=no; shift ;;
         --boot) BOOT="${2:-}"; shift 2 ;;
-        --board) BOARD="${2:-}"; shift 2 ;;
-        -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
         *) echo "install.sh: unknown option $1 (try --help)"; exit 2 ;;
     esac
 done
 case "$AUDIO" in auto|hdmi|headphones) ;; *) echo "install.sh: --audio is auto, hdmi or headphones"; exit 2 ;; esac
 case "$BOOT" in fast|fastest|normal) ;; *) echo "install.sh: --boot is fast, fastest or normal"; exit 2 ;; esac
 case "$VIDEO" in native|[0-9]*x[0-9]*) ;; *) echo "install.sh: --video is WIDTHxHEIGHT (e.g. 1280x720) or native"; exit 2 ;; esac
-case "$BOARD" in auto|pi|handheld) ;; *) echo "install.sh: --board is auto, pi or handheld"; exit 2 ;; esac
 say() { echo "kirabako: $*"; }
-if [ "$BOARD" = auto ]; then
-    BOARD=pi
-    if [ -r "$R/proc/device-tree/model" ]; then
-        case "$(tr -d '\000' < "$R/proc/device-tree/model")" in *"Compute Module 0"*) BOARD=handheld ;; esac
-    fi
-fi
-[ "$BOARD" = handheld ] && VIDEO=native
-
 if [ -z "$R" ]; then
     [ "$(id -u)" = 0 ] || { echo "Run it with sudo: sudo sh $0"; exit 1; }
     [ "$(uname -m)" = aarch64 ] || { echo "Kirabako needs the 64-bit Raspberry Pi OS (this system is $(uname -m))."; exit 1; }
@@ -75,7 +61,7 @@ put() {   # put SOURCE DEST MODE
 put "$HERE/bin/kirabako" "$R/opt/kirabako/bin/kirabako" 0755
 rm -f "$R"/opt/kirabako/cartridges/*.kbx
 cp "$HERE"/cartridges/*.kbx "$R/opt/kirabako/cartridges/" 2>/dev/null || true
-for f in kirabako-start kirabako-after kirabako-copylog kirabako-card kirabako-zram kirabako-clock; do
+for f in kirabako-start kirabako-after kirabako-copylog kirabako-card kirabako-zram; do
     put "$HERE/files/$f" "$R/opt/kirabako/lib/$f" 0755
 done
 cp "$HERE/README.md" "$R/opt/kirabako/README.md" 2>/dev/null || true
@@ -83,7 +69,6 @@ cp "$HERE/uninstall.sh" "$R/opt/kirabako/uninstall.sh"
 [ -f "$HERE/VERSION" ] && cp "$HERE/VERSION" "$R/opt/kirabako/VERSION"
 cat > "$R/etc/kirabako.conf" <<CONF
 # Kirabako on this Raspberry Pi (written by install.sh; run it again to change)
-BOARD=$BOARD
 AUDIO=$AUDIO
 VIDEO=$VIDEO
 # extra options for the kirabako program, e.g. KIRABAKO_ARGS="--scale-mode fill"
@@ -142,8 +127,6 @@ if [ -f "$CMD" ]; then
     out=""
     for tok in $line; do
         case "$tok" in video=HDMI-A-1:*) continue ;; esac
-        # the handheld's screen reset and power button use the serial port's pins
-        [ "$BOARD" = handheld ] && case "$tok" in console=serial0,*|console=ttyS0,*|console=ttyAMA0,*) continue ;; esac
         if [ "$QUIET" = yes ] && [ "$tok" = console=tty1 ]; then tok=console=tty3; fi
         out="$out $tok"
     done
@@ -214,26 +197,10 @@ if [ -f "$CFG" ]; then
     elif [ "$BOOT" != normal ]; then
         say "the kernel keeps its initramfs: $why"
     fi
-    if [ "$BOARD" = handheld ]; then
-        # the board has no HAT to ask (pins 0 and 1 are L and R), no serial port, and its own sound chip
-        lines="$lines enable_uart=0 force_eeprom_read=0 dtparam=audio=off"
-        # a closed plastic case with a battery in it: slow the processor down earlier than the usual 85 degrees
-        lines="$lines temp_limit=70"
-        sed '/^[[:space:]]*#/d' "$CFG.tmp" | grep -q 'dtoverlay=vc4-kms-v3d' || lines="$lines dtoverlay=vc4-kms-v3d"
-        lines="$lines dtoverlay=kirabako-handheld"
-    fi
     if [ -n "$lines" ]; then
         { echo "# --- kirabako ---"; echo "[all]"; for l in $lines; do echo "$l"; done; echo "# --- end kirabako ---"; } >> "$CFG.tmp"
     fi
     mv -f "$CFG.tmp" "$CFG"
-fi
-
-if [ "$BOARD" = handheld ]; then
-    mkdir -p "$R/boot/firmware/overlays"
-    cp "$HERE/handheld/kirabako-handheld.dtbo" "$R/boot/firmware/overlays/kirabako-handheld.dtbo"
-    say "the Kirabako handheld's board: screen, buttons, sound, battery, clock and cartridge slot"
-else
-    rm -f "$R/boot/firmware/overlays/kirabako-handheld.dtbo"
 fi
 
 # --- boot time: switch off what a console does not need (recorded, so it can be switched back on)

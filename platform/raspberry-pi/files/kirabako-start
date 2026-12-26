@@ -4,18 +4,9 @@
 R="${KB_ROOT:-}"
 CONF="$R/etc/kirabako.conf"
 AUDIO=auto
-BOARD=pi
-SPEAKERS=1
 [ -r "$CONF" ] && . "$CONF"
 MODEL="Raspberry Pi"
 if [ -r "$R/proc/device-tree/model" ]; then MODEL="$(tr -d '\000' < "$R/proc/device-tree/model")"; fi
-if [ "$BOARD" = handheld ]; then
-    MODEL="Kirabako"
-    AUDIO=handheld
-    # HOME held goes home, HOME + up/down is the volume, HOME + left/right the brightness
-    export KIRABAKO_SYSTEM_KEYS=1 KIRABAKO_HOME_KEY=HOME
-    export KIRABAKO_CMD_SETCLOCK="sudo -n /opt/kirabako/lib/kirabako-clock"
-fi
 export KIRABAKO_DEVICE_MODEL="$MODEL"
 export KIRABAKO_CMD_POWEROFF="sudo -n /usr/bin/systemctl poweroff"
 export KIRABAKO_CMD_REBOOT="sudo -n /usr/bin/systemctl reboot"
@@ -55,7 +46,6 @@ if ! fb_ready; then echo "kirabako-start: the display driver's screen did not ap
 i=0
 while [ "$i" -lt "${KB_SND_WAIT:-30}" ]; do
     case "$AUDIO" in
-        handheld) card_ready Kirabako && break ;;
         hdmi) card_ready vc4hdmi && break ;;
         headphones) card_ready Headphones && break ;;
         *) card_ready vc4hdmi && break
@@ -70,18 +60,6 @@ if [ "$AUDIO" = auto ]; then
     elif card_ready Headphones; then AUDIO=headphones; fi
 fi
 case "$AUDIO" in
-    handheld)
-        export KIRABAKO_ALSA_DEVICE="default:CARD=Kirabako"
-        # the sound chip (WM8960) starts with nothing connected to its outputs. One speaker plays both channels:
-        # with a second one on the board, put SPEAKERS=2 in /etc/kirabako.conf
-        mix() { ${KB_AMIXER:-amixer} -q -c Kirabako sset "$@" > /dev/null 2>&1 || echo "kirabako-start: sound setting $1 not taken" >&2; }
-        mix 'Left Output Mixer PCM' on
-        mix 'Right Output Mixer PCM' on
-        mix 'Playback' 255
-        mix 'Speaker' 121
-        mix 'Headphone' 109
-        if [ "$SPEAKERS" = 2 ]; then mix 'DAC Mono Mix' Stereo; else mix 'DAC Mono Mix' Mono; fi
-        ;;
     hdmi) export KIRABAKO_ALSA_DEVICE="default:CARD=vc4hdmi" ;;
     headphones) export KIRABAKO_ALSA_DEVICE="default:CARD=Headphones" ;;
     *) ;;

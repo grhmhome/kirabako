@@ -1,6 +1,5 @@
 #!/bin/sh
-# Mounts a USB card reader or stick, or the card in the handheld's cartridge slot (mmcblk1), as Kirabako's cartridge
-# card (read-only, so pulling it out is always safe).
+# Mounts a USB card reader or stick as Kirabako's cartridge card (read-only, so pulling it out is always safe).
 #   kirabako-card mount sda1 | kirabako-card unmount sda1
 # Started by kirabako-card@.service, which udev asks for whenever a USB disk partition with a file system appears.
 R="${KB_ROOT:-}"
@@ -8,14 +7,6 @@ ACTION="${1:-}"
 DEV="${2:-}"
 case "$DEV" in
     sd[a-z]|sd[a-z][0-9]|sd[a-z][0-9][0-9]) ;;
-    mmcblk1|mmcblk1p[0-9]|mmcblk1p[0-9][0-9])
-        # never the card the system itself runs from, whatever number it was given
-        ROOTDEV="$(awk '$5 == "/" { print $3; exit }' "$R/proc/self/mountinfo" 2>/dev/null)"
-        SYSDISK="$(readlink "$R/sys/dev/block/${ROOTDEV:-none}" 2>/dev/null)"
-        case "$SYSDISK" in
-            "") echo "kirabako-card: the system's own disk is not known: $DEV left alone" >&2; exit 2 ;;
-            */mmcblk1|*/mmcblk1/*) echo "kirabako-card: $DEV is the system's own card" >&2; exit 2 ;;
-        esac ;;
     *) echo "kirabako-card: not a cartridge card: $DEV" >&2; exit 2 ;;
 esac
 DIR="$R/media/kirabako/$DEV"

@@ -14,7 +14,7 @@
  *   KIRABAKO_CMD_SETCLOCK        sets date and time; run with "YYYY-MM-DD HH:MM" as its last argument
  *   KIRABAKO_SYSTEM_KEYS         "1": nothing else on this system handles the volume and MENU keys, so Kirabako does
  *                                (and it remembers the brightness)
- *   KIRABAKO_HOME_KEY           what is printed on that MENU button (default "MENU"; the Kirabako handheld: "HOME")
+ *   KIRABAKO_HOME_KEY           what is printed on that MENU button (default "MENU")
  *   KIRABAKO_CPU_GAMES           the kernel's cpufreq governor while a game runs, e.g. "performance"
  *   KIRABAKO_CPU_MENUS           ... and the rest of the time, e.g. "schedutil" (both must be set, or nothing is changed)
  *   KIRABAKO_FAKE_TIME           "YYYY-MM-DD HH:MM" or "unknown" instead of the real time (tests, screenshots)

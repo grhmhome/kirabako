@@ -1,6 +1,4 @@
 # Kirabako: a USB card reader or stick with a file system becomes the cartridge card (see kirabako-card).
 ACTION=="add", SUBSYSTEM=="block", KERNEL=="sd[a-z]*", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="kirabako-card@%k.service"
-# the handheld's cartridge slot is the second SD controller (the system's own card is mmcblk0)
-ACTION=="add", SUBSYSTEM=="block", KERNEL=="mmcblk1*", ENV{ID_FS_USAGE}=="filesystem", TAG+="systemd", ENV{SYSTEMD_WANTS}+="kirabako-card@%k.service"
 # the brightness may be set by Kirabako (its user is in the video group)
 ACTION=="add", SUBSYSTEM=="backlight", RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", RUN+="/bin/chmod g+w /sys/class/backlight/%k/brightness"

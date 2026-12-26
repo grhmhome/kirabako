@@ -7165,7 +7165,7 @@ static void test_speed(void) {
     st_devices_load(&v, dir);
     CHECK(v.ready && !v.d[ST_DEV_CUBEXX].measured && !v.d[ST_DEV_PI3].measured && v.d[ST_DEV_HERE].measured && v.d[ST_DEV_HERE].logic > 0.01 &&
           v.d[ST_DEV_HERE].drawing > 0.01, "this computer timed (%.2f %.2f %.2f), the consoles guessed", v.d[ST_DEV_HERE].logic, v.d[ST_DEV_HERE].drawing, v.d[ST_DEV_HERE].screen);
-    CHECK(ST_DEV_KIRABAKO == 0 && !v.d[0].measured, "the Studio starts with the slowest console, the Kirabako handheld");
+    CHECK(ST_DEV_PI3 == 0 && !v.d[0].measured, "the Studio starts with the slowest console, the Raspberry Pi 3B");
     for (int i = 1; i < ST_DEV_HERE; i++)
         CHECK(v.d[i].logic < v.d[0].logic && v.d[i].drawing < v.d[0].drawing && v.d[i].screen < v.d[0].screen, "%s is faster than it", v.d[i].name);
     v.d[ST_DEV_CUBEXX].logic = 10 * v.d[ST_DEV_HERE].logic;
@@ -7278,7 +7278,7 @@ static void test_ui_player_pages(void) {
     CHECK(app->play && !st_play_failed(app->play) && app->play_lang == 2, "in French, without asking");
     CHECK(click("Speed##play") && app->play_tab == 3 && app->perf.ready, "the Speed tab");
     frames(60);
-    CHECK(app->perf_dev == ST_DEV_KIRABAKO && at("Kirabako handheld##perf", &(int){ 0 }, &(int){ 0 }), "it starts with the minimum hardware");
+    CHECK(app->perf_dev == ST_DEV_PI3 && at("Raspberry Pi 3B##perf", &(int){ 0 }, &(int){ 0 }), "it starts with the slowest console");
     CHECK(app->play->nscreens >= 1 && at("RG CubeXX##perf", &(int){ 0 }, &(int){ 0 }) && at("Frame bar##perf", &(int){ 0 }, &(int){ 0 }), "the screen's times, and the other consoles");
     studio_shot("speedtab");
     CHECK(click("Raspberry Pi 3B##perf") && app->perf_dev == ST_DEV_PI3, "the Pi");

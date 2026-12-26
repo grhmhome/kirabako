@@ -51,7 +51,7 @@ typedef struct kb_padmap {
  * A=304 B=305 Y=306 X=307 L1=308 R1=309 SELECT=310 START=311 L2=314 R2=315, hat D-pad, left stick ABS 2/3
  * (as KNULLI configures it). MENU=312 is left to the system's hotkeys (MENU + volume = brightness). */
 void kb_padmap_anbernic_h700(kb_padmap *m);
-/* The Kirabako handheld's own buttons ("Kirabako buttons", platform/raspberry-pi/handheld): A=304 B=305 C=306
+/* Buttons on a board of one's own whose driver is called "Kirabako buttons" (gpio-keys): A=304 B=305 C=306
  * L=310 R=311 SELECT=314 START=315, D-pad 544..547. HOME=316 is a system key like the Anbernic's MENU. */
 void kb_padmap_kirabako(kb_padmap *m);
 /* The code of a built-in pad's HOME/MENU button, or 0: only where the map leaves it alone (a pad.cfg may use it). */

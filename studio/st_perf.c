@@ -7,11 +7,10 @@
 
 #include "kb_runtime.h"
 
-/* Guesses, not measurements. All three are Cortex-A53 machines. Bunker 9 and Ring Garden, timed on a real RG CubeXX
+/* Guesses, not measurements. Both are Cortex-A53 machines. Bunker 9 and Ring Garden, timed on a real RG CubeXX
  * (1.5 GHz), take ten to eleven times as long there as on the server computer where these jobs take 0.73, 0.46 and
- * 0.11 ms; the others are that by their clock: 1.0 GHz in the Compute Module 0, 1.2 GHz in the Pi 3B. */
+ * 0.11 ms; the Pi 3B is that by its clock, 1.2 GHz. */
 static const st_device GUESS[ST_DEV_COUNT] = {
-    [ST_DEV_KIRABAKO] = { "kirabako", "Kirabako handheld", 11.4, 7.2, 4.5, false },
     [ST_DEV_CUBEXX] = { "cubexx", "RG CubeXX", 7.6, 4.8, 3.0, false },
     [ST_DEV_PI3] = { "pi3", "Raspberry Pi 3B", 9.5, 6.0, 3.8, false },
     [ST_DEV_HERE] = { "here", "This computer", 1.0, 1.0, 1.0, true },

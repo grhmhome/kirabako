@@ -221,24 +221,23 @@ Start from `kirabako-new --template 3d`, then read [3D.md](3D.md). The short ver
 
 ## 9. Making it fast
 
-**The minimum hardware** every game should run well on is Kirabako's own handheld, a Raspberry Pi Compute Module 0:
+Games should run well on both consoles. The Raspberry Pi 3B is the slower one:
 
-| | Minimum (Kirabako handheld) | RG CubeXX | Raspberry Pi 3B |
-|---|---|---|---|
-| Processor | 4 × Cortex-A53, **1.0 GHz** | 4 × Cortex-A53, 1.5 GHz | 4 × Cortex-A53, 1.2 GHz |
-| Memory | **512 MB** (64 MB for a game) | 1 GB | 1 GB |
-| Screen | 720 × 720, 60 Hz, the picture at 3× | the same | HDMI |
-| Controls | D-pad, A B C, L R, START, SELECT | the same | a gamepad or keyboard |
+| | Raspberry Pi 3B | RG CubeXX |
+|---|---|---|
+| Processor | 4 × Cortex-A53, 1.2 GHz | 4 × Cortex-A53, 1.5 GHz |
+| Memory | 1 GB (64 MB for a game) | the same |
+| Screen | HDMI | 720 × 720, 60 Hz, the picture at 3× |
+| Controls | a gamepad or keyboard | D-pad, A B C, L R, START, SELECT |
 
 A game runs on **one** of those cores, many times slower than a desktop's. Measured on a real RG CubeXX: Bunker 9
-takes 5.4 ms a frame and Ring Garden 8.7 ms, ten to eleven times as long as on the development PC. The handheld has
-two thirds of the CubeXX's clock, so expect about **fifteen times** the PC's time there (an estimate until the first
-one is built). A frame has 16.7 ms, and showing the picture takes some of that.
+takes 5.4 ms a frame and Ring Garden 8.7 ms, ten to eleven times as long as on the development PC. On the Pi they take 6.1 and
+10.4 ms. A frame has 16.7 ms, and showing the picture takes some of that.
 
-- **Kirabako Studio** estimates this for you: play the game, open **Speed**. It starts with the Kirabako handheld.
+- **Kirabako Studio** estimates this for you: play the game, open **Speed**. It starts with the Raspberry Pi 3B.
 - On a fast desktop, aim for **0.8 ms per frame or less** (`kb.perf()`, or `kirabako-bench` for the built-in titles).
 - On an RG CubeXX, the log says how long a frame took after every game (`speed: ... ms a picture`): aim for **8 ms or less** and
-  the game has room on the handheld too.
+  the game has room on the Pi too.
 - Press **SELECT** in Comet Circuit to see an overlay, and copy the idea: `kb.perf()` gives frames per second and
   milliseconds per frame; `kb.d3.stats()` gives triangles drawn and culled and pixels written by the last pass.
 - **Pixels cost more than triangles.** Draw near things first so the depth buffer rejects what is hidden behind

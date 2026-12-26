@@ -6,7 +6,7 @@ done from this folder:
 ```sh
 make                      # bin/game-macos-arm64.dylib on an Apple Silicon Mac, bin/game-linux-x86_64.so on a PC...
 make run                  # plays it
-make CC=aarch64-linux-gnu-gcc TARGET=linux-arm64     # for the RG CubeXX, the Pi and the handheld, from Linux
+make CC=aarch64-linux-gnu-gcc TARGET=linux-arm64     # for the RG CubeXX and the Pi, from Linux
 make CC=x86_64-w64-mingw32-gcc TARGET=windows-x86_64 # for Windows, from Linux or a Mac (brew install mingw-w64)
 make kbx                  # native-template.kbx with every library built so far
 ```

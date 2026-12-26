@@ -156,7 +156,6 @@ Start with the [tutorial](docs/STUDIO_TUTORIAL.md). Then: [events](docs/STUDIO_E
 |---|---|---|
 | **Anbernic RG CubeXX** | an SD card that starts straight into Kirabako: [guide](platform/rg-cubexx/README.md) | runs on the real console |
 | **Raspberry Pi 3B** | installs on Raspberry Pi OS Lite, starts in 8 to 10 seconds: [guide](platform/raspberry-pi/README.md) | runs on the real board |
-| **Kirabako's own handheld** | a Compute Module 0 design: [parts and pins](platform/raspberry-pi/handheld/README.md) | designed, not built |
 
 The files for the devices are built on Linux: `platform/raspberry-pi/build.sh` and `platform/rg-cubexx/image/build-image.sh`.
 [PROJECT_STATUS.md](PROJECT_STATUS.md) says what has been tested where.
@@ -190,7 +189,7 @@ int main(void) {
 | `games/` | the example cartridges, and the scripts that make their art and music |
 | `sdk/`, `tools/` | project templates; `kirabako-new`, `-run`, `-pack`, `-convert` |
 | `emulator/` | the desktop simulator and its debugger |
-| `platform/` | RG CubeXX, Raspberry Pi, handheld, Linux and Windows |
+| `platform/` | RG CubeXX, Raspberry Pi, Linux and Windows |
 | `tests/` | the tests. Golden frames check that every platform draws exactly the same pixels |
 
 How it all fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

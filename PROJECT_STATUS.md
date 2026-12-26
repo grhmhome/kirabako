@@ -16,7 +16,6 @@ This page says what exists and where it has been tried. Nothing here claims a de
 | Windows x86_64 | Yes, cross-compiled | Under Wine, earlier version | Yes; not reported: sound, controllers, SD cards |
 | Raspberry Pi 3B | Yes | In an emulator | Yes: HDMI picture and sound, USB pads and card readers, power off. First picture 8.4 s after the kernel starts |
 | Anbernic RG CubeXX | Yes | In a virtual machine | Yes: starts straight into Kirabako, first picture 2.3 s after the kernel starts, steady 60 Hz |
-| Kirabako handheld (Compute Module 0) | Yes | Drivers and buttons in an emulator | Not built |
 
 ## Parts
 

@@ -26,7 +26,6 @@ B="$T/bundle"
 mkdir -p "$B/bin" "$B/cartridges"
 cp "$PI/install.sh" "$PI/uninstall.sh" "$PI/README.md" "$B/"
 cp -r "$PI/files" "$B/files"
-cp -r "$PI/handheld" "$B/handheld"
 printf '#!/bin/sh\nenv | grep -E "^KIRABAKO_" | sort > "$KB_ROOT/out-env"\necho "args $*" >> "$KB_ROOT/out-env"\n' > "$B/bin/kirabako"
 echo kbx > "$B/cartridges/one.kbx"
 echo appledouble > "$B/cartridges/._one.kbx"
@@ -258,7 +257,7 @@ check "card: unmount (lazy) and folder removed" "grep -qx 'umount -l $R/media/ki
 U="$R/etc/systemd/system/kirabako.service"
 check "service: does not wait for login sessions (and so the network)" "! grep -v '^#' '$U' | grep -q systemd-user-sessions && grep -qx 'After=local-fs.target' '$U'"
 check "service: own tty1, falls back to the login prompt" "grep -qx 'TTYPath=/dev/tty1' '$U' && grep -qx 'OnFailure=getty@tty1.service' '$U' && grep -qx 'Conflicts=getty@tty1.service' '$U' && grep -qx 'User=kirabako' '$U'"
-check "udev rules only for USB disks and the second SD slot" "grep -q 'KERNEL==\"sd\[a-z\]\*\"' '$R/etc/udev/rules.d/99-kirabako-card.rules' && grep -q 'KERNEL==\"mmcblk1\*\"' '$R/etc/udev/rules.d/99-kirabako-card.rules' && ! grep -q 'mmcblk0\*\|mmcblk\[' '$R/etc/udev/rules.d/99-kirabako-card.rules'"
+check "udev rules only for USB disks" "grep -q 'KERNEL==\"sd\[a-z\]\*\"' '$R/etc/udev/rules.d/99-kirabako-card.rules' && ! grep -q mmcblk '$R/etc/udev/rules.d/99-kirabako-card.rules'"
 if command -v systemd-analyze > /dev/null 2>&1; then
     if systemd-analyze verify --man=no "$PI/files/kirabako-card@.service" > /dev/null 2>&1 || true; then ok "systemd-analyze ran"; fi
 fi
@@ -340,52 +339,14 @@ sed -i '/^initramfs initrd.img/d' "$R/boot/firmware/config.txt"
 check "initramfs skipped again once nothing needs it" "cfg_has0"
 "$SH" "$R/opt/kirabako/uninstall.sh" > /dev/null
 
-# --- the Kirabako handheld's board: a Compute Module 0 is recognised by its name
-CONF="$R/boot/firmware/config.txt"
-check "Pi 3B: none of the handheld's settings" "! grep -q kirabako-handheld '$CONF' && [ ! -e '$R/boot/firmware/overlays/kirabako-handheld.dtbo' ]"
-printf 'Raspberry Pi Compute Module 0 Rev 1.0\000' > "$R/proc/device-tree/model"
-"$SH" "$B/install.sh" > "$T/out6" 2>&1
-check "handheld: found by itself, overlay installed and switched on" "grep -qx 'BOARD=handheld' '$R/etc/kirabako.conf' && grep -qx 'dtoverlay=kirabako-handheld' '$CONF' && cmp -s '$PI/handheld/kirabako-handheld.dtbo' '$R/boot/firmware/overlays/kirabako-handheld.dtbo'"
-check "handheld: its own sound chip, no serial port, no HAT asked" "grep -qx 'dtparam=audio=off' '$CONF' && grep -qx 'enable_uart=0' '$CONF' && grep -qx 'force_eeprom_read=0' '$CONF' && grep -qx 'temp_limit=70' '$CONF' && [ \$(grep -c 'dtoverlay=vc4-kms-v3d' '$CONF') = 1 ]"
-check "handheld: no serial console, no HDMI mode" "! grep -q 'console=serial0\|video=HDMI' '$R/boot/firmware/cmdline.txt' && grep -q 'root=PARTUUID' '$R/boot/firmware/cmdline.txt'"
-mkdir -p "$R/dev/snd" "$R/proc/asound"
-ln -sfn card0 "$R/proc/asound/Kirabako"; touch "$R/dev/snd/controlC0"
-printf '#!/bin/sh\necho "amixer $*" >> "$KB_LOG"\n' > "$S/amixer"; chmod +x "$S/amixer"
-: > "$KB_LOG"
-"$SH" "$R/opt/kirabako/lib/kirabako-start" > /dev/null 2>&1
-check "handheld: start: system keys, HOME, sound card" "grep -qx 'KIRABAKO_SYSTEM_KEYS=1' '$R/out-env' && grep -qx 'KIRABAKO_HOME_KEY=HOME' '$R/out-env' && grep -qx 'KIRABAKO_ALSA_DEVICE=default:CARD=Kirabako' '$R/out-env' && grep -qx 'KIRABAKO_DEVICE_MODEL=Kirabako' '$R/out-env'"
-check "handheld: start: the sound chip's outputs connected, one speaker plays both sides" "grep -qx 'amixer -q -c Kirabako sset Left Output Mixer PCM on' '$KB_LOG' && grep -qx 'amixer -q -c Kirabako sset DAC Mono Mix Mono' '$KB_LOG'"
+# --- the processor's speed, on an installation of its own
+"$SH" "$B/install.sh" > /dev/null 2>&1
 mkdir -p "$R/sys/devices/system/cpu/cpufreq/policy0"; echo ondemand > "$R/sys/devices/system/cpu/cpufreq/policy0/scaling_governor"
 "$SH" "$R/opt/kirabako/lib/kirabako-start" > /dev/null 2>&1
 check "start: full processor speed in games, the system's choice in the menus" "grep -qx 'KIRABAKO_CPU_GAMES=performance' '$R/out-env' && grep -qx 'KIRABAKO_CPU_MENUS=ondemand' '$R/out-env'"
-printf '#!/bin/sh\necho "timedatectl $*" >> "$KB_LOG"\n' > "$S/timedatectl"; chmod +x "$S/timedatectl"
-: > "$KB_LOG"
-"$SH" "$R/opt/kirabako/lib/kirabako-clock" '2026-12-25 14:05'
-check "handheld: the clock is set" "[ \$? = 0 ] && grep -qx 'timedatectl set-time 2026-12-25 14:05:00' '$KB_LOG'"
-"$SH" "$R/opt/kirabako/lib/kirabako-clock" '2026-12-25; reboot' 2> /dev/null
-check "handheld: the clock helper takes nothing but a date and time" "[ \$? = 2 ] && [ \$(grep -c set-time '$KB_LOG') = 1 ]"
-# the cartridge slot, and never the system's own card
-CARD="$R/opt/kirabako/lib/kirabako-card"
-mkdir -p "$R/proc/self" "$R/sys/dev/block"
-echo '24 1 179:2 / / rw,noatime shared:1 - ext4 /dev/root rw' > "$R/proc/self/mountinfo"
-ln -sfn ../../devices/platform/soc/3f202000.mmc/mmc_host/mmc0/mmc0:aaaa/block/mmcblk0/mmcblk0p2 "$R/sys/dev/block/179:2"
-: > "$KB_LOG"
-KB_FAKE_FS=exfat "$SH" "$CARD" mount mmcblk1p1 > /dev/null
-check "handheld: a card in the cartridge slot is mounted read-only" "grep -q 'mount -t exfat -o ro,nosuid,nodev,noexec,fmask=0022,dmask=0022 /dev/mmcblk1p1' '$KB_LOG'"
-"$SH" "$CARD" unmount mmcblk1p1 > /dev/null
-ln -sfn ../../devices/platform/soc/3f300000.mmc/mmc_host/mmc1/mmc1:aaaa/block/mmcblk1/mmcblk1p2 "$R/sys/dev/block/179:2"
-: > "$KB_LOG"
-KB_FAKE_FS=vfat "$SH" "$CARD" mount mmcblk1p1 2> /dev/null
-check "handheld: the system's own card refused even with that number" "[ \$? = 2 ] && ! grep -q mount '$KB_LOG'"
-rm -f "$R/sys/dev/block/179:2"
-KB_FAKE_FS=vfat "$SH" "$CARD" mount mmcblk1p1 2> /dev/null
-check "handheld: refused when the system's disk is not known" "[ \$? = 2 ]"
-"$SH" "$B/install.sh" --board pi > /dev/null 2>&1
-check "--board pi: the handheld's settings gone" "grep -qx 'BOARD=pi' '$R/etc/kirabako.conf' && ! grep -q 'kirabako-handheld\|dtparam=audio=off' '$CONF' && [ ! -e '$R/boot/firmware/overlays/kirabako-handheld.dtbo' ]"
-"$SH" "$B/install.sh" --board handheld > /dev/null 2>&1
+KB_FAKE_FS=vfat "$SH" "$R/opt/kirabako/lib/kirabako-card" mount mmcblk0p1 2> /dev/null
+check "card: the system's own SD card is never taken for a cartridge" "[ \$? = 2 ]"
 "$SH" "$R/opt/kirabako/uninstall.sh" > /dev/null
-check "handheld: uninstall takes the overlay away" "[ ! -e '$R/boot/firmware/overlays/kirabako-handheld.dtbo' ] && ! grep -q kirabako-handheld '$CONF'"
-printf 'Raspberry Pi 3 Model B Rev 1.2\000' > "$R/proc/device-tree/model"
 
 # --- fstab edge cases: no boot line, a line without a check number, a missing file
 printf '%s\n' 'PARTUUID=1-02  /  ext4  defaults  0  1' > "$R/etc/fstab"

@@ -10,9 +10,9 @@
 
 #include "st_play.h"
 
-/* the first is the one the Studio starts with: Kirabako's own handheld (Raspberry Pi Compute Module 0), the slowest
- * console Kirabako is made for. A game that is fast enough there is fast enough on all of them. */
-typedef enum { ST_DEV_KIRABAKO, ST_DEV_CUBEXX, ST_DEV_PI3, ST_DEV_HERE, ST_DEV_COUNT } st_device_id;
+/* the first is the one the Studio starts with: the slowest console Kirabako is made for. A game that is fast enough
+ * there is fast enough on all of them. */
+typedef enum { ST_DEV_PI3, ST_DEV_CUBEXX, ST_DEV_HERE, ST_DEV_COUNT } st_device_id;
 typedef struct st_device {
     char id[12], name[28];
     double logic, drawing, screen;      /* milliseconds each of kb_speed_mark's jobs takes there */
