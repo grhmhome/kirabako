@@ -1,0 +1,9 @@
+{
+  "name": "space",
+  "tile_size": 16,
+  "tiles": 1,
+  "palette": 0,
+  "solid": "0",
+  "flags": {},
+  "autotiles": []
+}

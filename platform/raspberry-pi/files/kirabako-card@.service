@@ -1,0 +1,11 @@
+# One USB card (partition %i) mounted for Kirabako; stops (and unmounts) by itself when the device goes away.
+[Unit]
+Description=Kirabako cartridge card %i
+BindsTo=dev-%i.device
+After=dev-%i.device
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/kirabako/lib/kirabako-card mount %i
+ExecStop=/opt/kirabako/lib/kirabako-card unmount %i

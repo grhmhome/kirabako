@@ -1,0 +1,156 @@
+#!/bin/sh
+# Kirabako launcher for KNULLI-based handhelds (Anbernic RG CubeXX).
+#
+# This file replaces KNULLI's own S31emulationstation through /boot/boot/overlay, so the console
+# boots straight into Kirabako OS instead of EmulationStation. KNULLI keeps doing everything else:
+# kernel, drivers, Wi-Fi, sound server, battery, the power button (short = sleep, hold = off),
+# volume keys and brightness (volume + L2).
+#
+# EmulationStation is started instead when:
+#   - Kirabako's Settings > Device > "Open KNULLI" was used (until the next restart), or
+#   - /userdata/system/kirabako/use-knulli exists (permanently), or
+#   - Kirabako fails to start three times in a row (so the console always stays usable).
+
+[ -f /etc/profile.d/xdg.sh ] && . /etc/profile.d/xdg.sh
+[ -f /etc/profile.d/dbus.sh ] && . /etc/profile.d/dbus.sh
+
+# (the KB_* variables are only overridden by tests/test_cubexx_launcher.sh)
+KB_BIN="${KB_BIN:-/usr/bin/kirabako}"
+KB_DIR="${KB_DIR:-/userdata/system/kirabako}"
+KB_LOG="${KB_LOG:-/userdata/system/logs/kirabako.log}"
+KB_RUN="${KB_RUN:-/var/run}"
+KB_BOARD_FILE="${KB_BOARD_FILE:-/boot/boot/knulli.board}"
+KB_BOOT="${KB_BOOT:-/boot}"
+FLAG="$KB_RUN/kirabako-frontend"
+STOP="$KB_RUN/kirabako.stop"
+LOOP_PID="$KB_RUN/kirabako-launcher.pid"
+
+board_model() {
+    BOARD=$(cat "$KB_BOARD_FILE" 2>/dev/null)
+    case "$BOARD" in
+        rg-cubexx) echo "Anbernic RG CubeXX" ;;
+        rg35xx-plus) echo "Anbernic RG35XX Plus" ;;
+        rg35xx-h) echo "Anbernic RG35XX H" ;;
+        rg35xx-sp) echo "Anbernic RG35XX SP" ;;
+        rg40xx-h) echo "Anbernic RG40XX H" ;;
+        rg40xx-v) echo "Anbernic RG40XX V" ;;
+        rg34xx) echo "Anbernic RG34XX" ;;
+        "") echo "KNULLI handheld" ;;
+        *) echo "Anbernic $BOARD" ;;
+    esac
+}
+
+# Copy the log to the KNULLI drive so it can be read on a computer (once per boot, and on failures).
+save_log() {
+    [ -f "$KB_LOG" ] || return 0
+    if [ "$KB_BOOT" = /boot ]; then mount -o remount,rw /boot 2>/dev/null || return 0; fi
+    cp -f "$KB_LOG" "$KB_BOOT/kirabako-log.txt" 2>/dev/null
+    sync
+    if [ "$KB_BOOT" = /boot ]; then mount -o remount,ro /boot 2>/dev/null; fi
+}
+
+start_es() {
+    echo "$(date '+%F %T') starting EmulationStation" >> "$KB_LOG"
+    emulationstation-standalone &
+}
+
+kirabako_loop() {
+    export HOME=/userdata/system
+    export KIRABAKO_CONFIG_DIR="$KB_DIR"
+    export KIRABAKO_DEVICE_MODEL="$(board_model)"
+    export KIRABAKO_CMD_SLEEP="knulli-suspend"
+    export KIRABAKO_CMD_POWEROFF="knulli-shutdown -s"
+    export KIRABAKO_CMD_REBOOT="knulli-shutdown -r"
+    export KIRABAKO_CMD_BRIGHTNESS="knulli-brightness %d"
+    export KIRABAKO_CMD_BRIGHTNESS_GET="knulli-brightness"
+    export KIRABAKO_FRONTEND_NAME="KNULLI"
+    export KIRABAKO_FRONTEND_FLAG="$FLAG"
+    export KIRABAKO_PAD_PROFILE="anbernic-h700"
+    [ -f "$KB_DIR/pad.cfg" ] && export KIRABAKO_PADMAP="$KB_DIR/pad.cfg"
+    # Cartridges: /userdata/kirabako is on the card's SHARE partition (copy .kbx files or cartridge
+    # folders there from a computer); the example cartridge ships inside the overlay. A second card in
+    # the right-hand slot shows up as the SD Card cartridge (KNULLI mounts it under /media).
+    mkdir -p /userdata/kirabako 2>/dev/null
+    export KIRABAKO_GAMES_DIRS="/userdata/kirabako:$KB_DIR/cartridges:/usr/share/kirabako/cartridges"
+    export KIRABAKO_CARD_DIRS="${KIRABAKO_CARD_DIRS:-/media/*}"
+
+    # the boot progress bar draws on the framebuffer too; it must be gone before we start
+    killall -q progressbar 2>/dev/null
+
+    ( sleep 20; save_log ) &
+    fails=0
+    while :; do
+        t0=$(date +%s)
+        echo "$(date '+%F %T') starting Kirabako ($KIRABAKO_DEVICE_MODEL)" >> "$KB_LOG"
+        "$KB_BIN" --data-dir "$KB_DIR" >> "$KB_LOG" 2>&1
+        rc=$?
+        echo "$(date '+%F %T') Kirabako exited with status $rc" >> "$KB_LOG"
+        [ -e "$STOP" ] && exit 0
+        if [ -e "$FLAG" ]; then start_es; exit 0; fi
+        if [ $(( $(date +%s) - t0 )) -lt 15 ]; then fails=$((fails + 1)); else fails=0; fi
+        if [ "$fails" -ge 3 ]; then
+            echo "$(date '+%F %T') Kirabako failed to start 3 times; falling back to EmulationStation" >> "$KB_LOG"
+            save_log
+            start_es
+            exit 0
+        fi
+        sleep 1
+    done
+}
+
+case "$1" in
+    start)
+        enabled="$(knulli-settings-get system.es.atstartup 2>/dev/null)"
+        [ "$enabled" = "0" ] && exit 0
+        mkdir -p "$KB_DIR" "$(dirname "$KB_LOG")"
+        rm -f "$STOP"
+        # keep the log small
+        [ -f "$KB_LOG" ] && [ "$(wc -c < "$KB_LOG")" -gt 262144 ] && mv -f "$KB_LOG" "$KB_LOG.old"
+        if [ -e "$FLAG" ] || [ -e "$KB_DIR/use-knulli" ] || [ ! -x "$KB_BIN" ]; then
+            start_es
+        else
+            kirabako_loop &
+            echo $! > "$LOOP_PID"
+        fi
+        ;;
+
+    stop)
+        touch "$STOP"
+        # Kirabako saves its settings on SIGTERM
+        if pidof kirabako > /dev/null; then
+            killall -TERM kirabako 2>/dev/null
+            timeout -k 2 5 tail -q --pid="$(pidof kirabako | awk '{print $1}')" -f /dev/null 2>/dev/null
+        fi
+        [ -f "$LOOP_PID" ] && kill "$(cat "$LOOP_PID")" 2>/dev/null
+        rm -f "$LOOP_PID"
+        # and whatever KNULLI's own script would stop
+        emulationstation-standalone --stop-rebooting 2>/dev/null
+        killall emulationstation 2>/dev/null
+        if pidof emulationstation >/dev/null; then
+            timeout -k 5 20 tail -q --pid="$(pidof emulationstation | awk '{print $1}')" -f /dev/null
+        fi
+        ;;
+
+    suspend)
+        pidof kirabako >/dev/null && killall -STOP kirabako
+        PGID=$(ps -o pgid= -p "$(pidof emulationstation | awk '{print $1}')" 2>/dev/null | tr -d ' ')
+        [ -n "$PGID" ] && kill -STOP -"$PGID"
+        ;;
+
+    resume)
+        pidof kirabako >/dev/null && killall -CONT kirabako
+        PGID=$(ps -o pgid= -p "$(pidof emulationstation | awk '{print $1}')" 2>/dev/null | tr -d ' ')
+        [ -n "$PGID" ] && kill -CONT -"$PGID"
+        ;;
+
+    restart|reload)
+        "$0" stop
+        "$0" start
+        ;;
+
+    *)
+        echo "Usage: $0 {start|stop|restart|suspend|resume}"
+        exit 1
+esac
+
+exit 0

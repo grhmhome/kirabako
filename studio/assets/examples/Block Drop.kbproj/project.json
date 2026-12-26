@@ -1,0 +1,78 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Block Drop",
+  "id": "studio.block-drop",
+  "developer": "Kirabako Studio example",
+  "version": "1.0.0",
+  "description": "Falling blocks and smooth jazz. Fill a row to clear it; every ten rows the blocks fall faster and the colours change.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "................",
+    "................",
+    "................",
+    "........222.....",
+    "........222.....",
+    "................",
+    "......22222.....",
+    "......22222.....",
+    "444.....444...44",
+    "111.....222...22",
+    "111.....222...22",
+    "11133......44.22",
+    "11133......44.22",
+    "................",
+    "33333.2222244.44",
+    "33333.2222244.44" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Block Drop", "colors": ["#11131f", "#3b4a7a", "#d8664f", "#5fc4b0", "#f6efdc"] }
+  ],
+  "sprites": ["title-picture"],
+  "tilesets": ["background"],
+  "scripts": [{ "name": "blocks", "file": "blocks" }],
+  "flags": [],
+  "objects": [
+    { "name": "game", "sprite": -1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "blocks" }
+  ],
+  "sfx": [
+    { "name": "move", "wave": "square", "freq": [440, 440], "envelope": [0, 10, 30], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 25 },
+    { "name": "turn", "wave": "square", "freq": [660, 880], "envelope": [0, 15, 40], "duty": 25, "vibrato": [0, 0], "arp": [0, 0], "volume": 30 },
+    { "name": "lock", "wave": "triangle", "freq": [180, 90], "envelope": [0, 20, 80], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "drop", "wave": "noise", "freq": [900, 200], "envelope": [0, 10, 120], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 40 },
+    { "name": "line", "wave": "square", "freq": [784, 784], "envelope": [0, 60, 220], "duty": 50, "vibrato": [10, 60], "arp": [5, 60], "volume": 45 },
+    { "name": "four", "wave": "square", "freq": [523, 1046], "envelope": [0, 180, 300], "duty": 50, "vibrato": [20, 80], "arp": [12, 120], "volume": 50 },
+    { "name": "level", "wave": "triangle", "freq": [392, 784], "envelope": [0, 200, 300], "duty": 50, "vibrato": [30, 60], "arp": [7, 100], "volume": 55 },
+    { "name": "over", "wave": "saw", "freq": [330, 80], "envelope": [0, 300, 600], "duty": 50, "vibrato": [40, 40], "arp": [0, 0], "volume": 50 },
+    { "name": "start", "wave": "square", "freq": [523, 523], "envelope": [0, 80, 150], "duty": 50, "vibrato": [0, 0], "arp": [7, 70], "volume": 45 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Late Night Blocks", "bpm": 96, "steps": 256, "channels": [
+      { "wave": "triangle", "volume": 55, "decay": 0, "notes": "0,0,74,1,77,1,81,1,79,1,1,1,1,1,0,0,0,0,76,1,79,1,82,1,81,1,79,1,76,1,1,0,77,1,1,1,1,1,1,1,76,1,72,1,69,1,1,0,0,0,66,1,69,1,72,1,75,1,74,1,72,1,69,0,70,1,1,74,1,1,77,1,81,1,1,1,79,1,77,0,76,1,1,79,1,1,82,1,81,1,79,1,76,1,72,0,69,1,1,1,1,1,1,1,0,0,0,0,72,1,74,1,76,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,74,1,77,1,81,1,84,1,1,1,81,1,77,0,0,0,73,1,77,1,80,1,78,1,77,1,73,1,70,0,72,1,1,1,76,1,79,1,83,1,81,1,79,1,76,0,78,1,1,1,74,1,69,1,72,1,1,1,1,1,0,0,0,0,74,1,77,1,81,1,79,1,1,1,1,1,0,0,0,0,76,1,79,1,82,1,81,1,79,1,76,1,1,0,77,1,1,1,1,1,1,1,69,1,72,1,76,1,1,0,77,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0", "effects": "6:bend,8:vibrato,28:vibrato,32:vibrato,56:bend,72:vibrato,96:vibrato,112:vibrato,136:vibrato,160:vibrato,168:bend,184:trill,198:bend,200:vibrato,220:vibrato,224:vibrato,240:vibrato" },
+      { "wave": "triangle", "volume": 55, "decay": 450, "notes": "43,1,1,0,45,1,1,0,46,1,1,0,47,1,1,0,48,1,1,0,43,1,1,0,40,1,1,0,36,1,1,0,41,1,1,0,45,1,1,0,48,1,1,0,51,1,1,0,50,1,1,0,48,1,1,0,45,1,1,0,42,1,1,0,43,1,1,0,46,1,1,0,50,1,1,0,49,1,1,0,48,1,1,0,46,1,1,0,45,1,1,0,43,1,1,0,41,1,1,0,43,1,1,0,45,1,1,0,48,1,1,0,41,1,1,0,40,1,1,0,39,1,1,0,38,1,1,0,46,1,1,0,50,1,1,0,53,1,1,0,50,1,1,0,51,1,1,0,49,1,1,0,46,1,1,0,43,1,1,0,45,1,1,0,48,1,1,0,52,1,1,0,48,1,1,0,50,1,1,0,48,1,1,0,45,1,1,0,42,1,1,0,43,1,1,0,45,1,1,0,46,1,1,0,47,1,1,0,48,1,1,0,43,1,1,0,40,1,1,0,36,1,1,0,41,1,1,0,45,1,1,0,48,1,1,0,45,1,1,0,41,1,1,0,48,1,1,0,41,1,1,0,0,0,0,0" },
+      { "wave": "sine", "volume": 22, "decay": 600, "notes": "0,0,58,1,1,1,0,0,0,0,65,1,1,1,0,0,0,0,58,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,57,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,60,1,1,1,0,0,0,0,66,1,1,1,0,0,0,0,58,1,1,1,0,0,0,0,65,1,1,1,0,0,0,0,58,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,57,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,57,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,62,1,1,1,0,0,0,0,69,1,1,1,0,0,0,0,61,1,1,1,0,0,0,0,67,1,1,1,0,0,0,0,60,1,1,1,0,0,0,0,67,1,1,1,0,0,0,0,60,1,1,1,0,0,0,0,66,1,1,1,0,0,0,0,58,1,1,1,0,0,0,0,65,1,1,1,0,0,0,0,58,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,57,1,1,1,0,0,0,0,64,1,1,1,0,0,0,0,57,1,1,1,0,0,0,0,64,1,1,1,0,0" },
+      { "wave": "noise", "volume": 18, "decay": 80, "notes": "36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79,36,0,0,0,79,0,0,79,79,0,0,0,79,0,0,79", "effects": "4:short,7:short,8:short,12:short,15:short,20:short,23:short,24:short,28:short,31:short,36:short,39:short,40:short,44:short,47:short,52:short,55:short,56:short,60:short,63:short,68:short,71:short,72:short,76:short,79:short,84:short,87:short,88:short,92:short,95:short,100:short,103:short,104:short,108:short,111:short,116:short,119:short,120:short,124:short,127:short,132:short,135:short,136:short,140:short,143:short,148:short,151:short,152:short,156:short,159:short,164:short,167:short,168:short,172:short,175:short,180:short,183:short,184:short,188:short,191:short,196:short,199:short,200:short,204:short,207:short,212:short,215:short,216:short,220:short,223:short,228:short,231:short,232:short,236:short,239:short,244:short,247:short,248:short,252:short,255:short" }
+    ] }
+  ],
+  "look": { "font": "mono", "box": "plain", "background": 0, "border": 4, "ink": 4, "highlight": 3, "speed": 40, "top": false, "blip": "" },
+  "menus": { "pause": true, "lives": 0, "title_menu": false, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "Start", "do": "new" } ] },
+  "dialogues": [],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "title": { "on": true, "title": "BLOCK DROP", "line": "Fill a row to clear it", "prompt": "Press A to start",
+    "sprite": 0, "anim": "play", "scale": 3, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "" },
+  "ending": { "on": true, "title": "GAME OVER", "line": "Lines cleared: {lines}", "prompt": "Press A to play again",
+    "sprite": 0, "anim": "play", "scale": 2, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "" },
+  "variables": [
+    { "name": "lines", "value": 0, "show": false }
+  ],
+  "events": [],
+  "maps": ["well"],
+  "songs": []
+}

@@ -1,0 +1,12 @@
+{
+  "name": "slime",
+  "width": 16,
+  "height": 16,
+  "frames": 2,
+  "palette": 0,
+  "origin": [8, 15],
+  "hitbox": [2, 7, 12, 9],
+  "animations": [
+    { "name": "wobble", "first": 0, "count": 2, "fps": 4, "loop": true }
+  ]
+}

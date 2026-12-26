@@ -1,0 +1,12 @@
+{
+  "name": "mothership",
+  "width": 48,
+  "height": 24,
+  "frames": 2,
+  "palette": 0,
+  "origin": [24, 23],
+  "hitbox": [4, 2, 40, 20],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 4, "loop": true }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "name": "coin",
+  "width": 16,
+  "height": 16,
+  "frames": 2,
+  "palette": 0,
+  "origin": [8, 15],
+  "hitbox": [4, 4, 8, 8],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 4, "loop": true }
+  ]
+}

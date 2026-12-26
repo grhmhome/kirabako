@@ -1,0 +1,174 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Lantern Meadow",
+  "id": "studio.lantern-meadow",
+  "developer": "Kirabako Studio example",
+  "version": "1.0.0",
+  "description": "A four-level platformer: light the lanterns, find the seeds, open the tower's gate. The complete Kirabako Studio example.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "......0000......",
+    ".....0....0.....",
+    "......0000......",
+    ".....000000.....",
+    "....01111110....",
+    "....01344310....",
+    "....01444410....",
+    "....01434410....",
+    "....01444410....",
+    "....01344310....",
+    "....01111110....",
+    ".....000000.....",
+    ".......00.......",
+    ".......00.......",
+    "......0000......",
+    ".....000000....." ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Meadow", "colors": ["#1b2a1f", "#45663a", "#8fb35a", "#e2d68a", "#fbf6e3"] },
+    { "name": "Moonlit Pond", "colors": ["#14121f", "#3b3561", "#6f7fb0", "#b9d3e0", "#f4f1ff"] },
+    { "name": "Lantern Tower", "colors": ["#1a0f1f", "#5a2a4a", "#b5506a", "#f0a868", "#fff2d6"] }
+  ],
+  "sprites": ["hero", "slime", "bat", "seed", "lantern", "thorn", "nest", "totem", "plank", "lamp-post", "clouds-far", "clouds-near", "stars-far", "stars-near", "title-picture", "end-picture"],
+  "tilesets": ["meadow"],
+  "scripts": [{ "name": "hint", "file": "hint" }, { "name": "lantern", "file": "lantern" }, { "name": "bat nest", "file": "bat-nest" }, { "name": "totem", "file": "totem" }],
+  "flags": [
+    { "name": "hint", "script": "hint" }
+  ],
+  "objects": [
+    { "name": "hero", "sprite": 0, "behaviour": "platformer", "speed": 90, "jump": 52, "gravity": 60, "value": 0, "range": 0, "idle": "still", "move": "run", "script": "" },
+    { "name": "hero (top-down)", "sprite": 0, "behaviour": "topdown", "speed": 80, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "still", "move": "run", "script": "" },
+    { "name": "seed", "sprite": 3, "behaviour": "collectible", "speed": 0, "jump": 0, "gravity": 0, "value": 1, "range": 0, "idle": "glint", "move": "", "script": "" },
+    { "name": "slime", "sprite": 1, "behaviour": "patrol", "speed": 24, "jump": 0, "gravity": 60, "value": 0, "range": 0, "idle": "", "move": "wobble", "script": "" },
+    { "name": "bat", "sprite": 2, "behaviour": "chaser", "speed": 22, "jump": 0, "gravity": 0, "value": 0, "range": 56, "idle": "flap", "move": "flap", "script": "" },
+    { "name": "bat nest", "sprite": 6, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "bat nest" },
+    { "name": "lantern", "sprite": 4, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "dark", "move": "lit", "script": "lantern" },
+    { "name": "thorn", "sprite": 5, "behaviour": "hazard", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "totem", "sprite": 7, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "totem" },
+    { "name": "plank", "sprite": 8, "behaviour": "lift", "speed": 30, "jump": 0, "gravity": 0, "value": 0, "range": 136, "idle": "", "move": "", "script": "" },
+    { "name": "lamp post", "sprite": 9, "behaviour": "checkpoint", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "out", "move": "burning", "script": "" }
+  ],
+  "sfx": [
+    { "name": "jump", "wave": "square", "freq": [280, 620], "envelope": [0, 20, 90], "duty": 25, "vibrato": [0, 0], "arp": [0, 0], "volume": 50 },
+    { "name": "collect", "wave": "square", "freq": [988, 988], "envelope": [0, 50, 160], "duty": 50, "vibrato": [0, 0], "arp": [7, 60], "volume": 45 },
+    { "name": "hurt", "wave": "noise", "freq": [320, 110], "envelope": [0, 40, 220], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 70 },
+    { "name": "stomp", "wave": "square", "freq": [520, 140], "envelope": [0, 30, 90], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "next map", "wave": "triangle", "freq": [392, 784], "envelope": [0, 180, 320], "duty": 50, "vibrato": [30, 60], "arp": [0, 0], "volume": 60 },
+    { "name": "win", "wave": "square", "freq": [523, 523], "envelope": [0, 200, 400], "duty": 50, "vibrato": [20, 55], "arp": [12, 160], "volume": 50 },
+    { "name": "start", "wave": "square", "freq": [523, 523], "envelope": [0, 120, 180], "duty": 50, "vibrato": [0, 0], "arp": [12, 80], "volume": 50 },
+    { "name": "lantern", "wave": "sine", "freq": [660, 660], "envelope": [5, 90, 450], "duty": 50, "vibrato": [20, 50], "arp": [5, 70], "volume": 60 },
+    { "name": "gate", "wave": "triangle", "freq": [196, 392], "envelope": [20, 300, 500], "duty": 50, "vibrato": [40, 40], "arp": [0, 0], "volume": 65 },
+    { "name": "thunder", "wave": "noise", "freq": [90, 40], "envelope": [30, 250, 1100], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 80 },
+    { "name": "squelch", "wave": "saw", "freq": [210, 90], "envelope": [0, 30, 160], "duty": 50, "vibrato": [60, 220], "arp": [0, 0], "volume": 50 },
+    { "name": "chime", "wave": "sine", "freq": [1047, 1047], "envelope": [0, 40, 300], "duty": 50, "vibrato": [0, 0], "arp": [7, 90], "volume": 45 },
+    { "name": "letter", "wave": "square", "freq": [880, 880], "envelope": [0, 10, 20], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 20 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Lantern Theme", "bpm": 90, "steps": 32, "channels": [
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "76,1,1,79,81,1,1,1,79,1,76,1,74,1,1,1,72,1,1,76,74,1,72,1,69,1,1,1,1,1,0,0" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "45,1,1,1,1,1,1,1,41,1,1,1,1,1,1,1,48,1,1,1,1,1,1,1,43,1,1,1,1,1,1,1" },
+      { "wave": "sine", "volume": 35, "decay": 400, "notes": "60,0,64,0,69,0,64,0,65,0,69,0,72,0,69,0,64,0,67,0,72,0,67,0,62,0,67,0,71,0,67,0" },
+      { "wave": "noise", "volume": 0, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] },
+    { "name": "Meadow Song", "bpm": 132, "steps": 64, "channels": [
+      { "wave": "square", "volume": 60, "decay": 220, "notes": "72,0,76,0,79,0,76,0,77,0,81,0,79,1,1,0,76,0,74,0,72,0,74,0,76,1,74,1,0,0,0,0,72,0,76,0,79,0,84,0,83,0,81,0,79,1,1,0,77,0,76,0,74,0,76,0,72,1,1,1,0,0,0,0" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "48,0,43,0,48,0,43,0,41,0,48,0,41,0,48,0,48,0,43,0,48,0,43,0,43,0,50,0,43,0,50,0,48,0,43,0,48,0,43,0,41,0,48,0,41,0,48,0,43,0,50,0,43,0,47,0,48,0,43,0,48,0,0,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 40, "decay": 80, "notes": "48,0,79,0,48,0,79,0,48,0,79,0,48,0,79,79,48,0,79,0,48,0,79,0,48,0,79,0,48,79,79,79,48,0,79,0,48,0,79,0,48,0,79,0,48,0,79,79,48,0,79,0,48,0,79,0,48,0,79,0,48,0,0,0" }
+    ] },
+    { "name": "Night Tower", "bpm": 100, "steps": 32, "channels": [
+      { "wave": "saw", "volume": 40, "decay": 300, "notes": "69,0,0,72,0,0,71,0,0,0,68,0,0,0,0,0,69,0,0,76,0,0,74,0,0,0,72,0,71,0,0,0" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "45,0,45,0,45,0,45,0,40,0,40,0,40,0,40,0,41,0,41,0,41,0,41,0,40,0,40,0,44,0,40,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 35, "decay": 80, "notes": "36,0,0,0,79,0,0,0,36,0,0,0,79,0,0,79,36,0,0,0,79,0,0,0,36,0,36,0,79,0,79,79" }
+    ] },
+    { "name": "Home at Last", "bpm": 120, "steps": 32, "channels": [
+      { "wave": "square", "volume": 60, "decay": 0, "notes": "72,76,79,84,1,1,83,1,81,1,79,1,76,1,1,1,77,1,81,1,79,1,76,1,74,1,1,1,72,1,1,1" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "48,1,1,1,52,1,1,1,53,1,1,1,48,1,1,1,41,1,1,1,48,1,1,1,43,1,1,1,48,1,1,1" },
+      { "wave": "triangle", "volume": 30, "decay": 150, "notes": "64,67,72,67,64,67,72,67,65,69,72,69,64,67,72,67,65,69,72,69,64,67,72,67,62,67,71,67,64,67,72,67" },
+      { "wave": "noise", "volume": 0, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] }
+  ],
+  "look": { "font": "sans", "box": "round", "background": 0, "border": 3, "ink": 4, "highlight": 3, "speed": 45, "top": false, "blip": "letter" },
+  "menus": { "pause": true, "lives": 0, "title_menu": true, "saves": 1, "autosave": true,
+    "title_items": [
+      { "text": "New game", "do": "new" },
+      { "text": "Continue", "do": "continue" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" } ] },
+  "dialogues": [
+    { "name": "Totem", "lines": [
+      { "who": "Totem", "portrait": 7, "text": "Hmm? A little light-bringer, all the way out here in the garden." },
+      { "who": "Totem", "portrait": 7, "text": "You have lit {lanterns} lanterns so far. Shall I tell you how the gate opens?" } ],
+      "choices": [
+        { "text": "Yes, please", "next": "Totem secret", "var": "listened", "value": 1 },
+        { "text": "Not now", "next": "", "var": "", "value": 0 } ] },
+    { "name": "Totem secret", "lines": [
+      { "who": "Totem", "portrait": 7, "text": "Gather every seed in this garden. When the last one is picked, I let the gate fall." },
+      { "who": "Hero", "portrait": 0, "text": "Every seed. Got it!" } ] },
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": 4, "text": "Left and Right run, A jumps (hold it to jump higher). Up and Down climb ladders." },
+      { "who": "", "portrait": 4, "text": "Light the lanterns and pick up the seeds. Stomp on slimes, keep away from thorns and bats." },
+      { "who": "", "portrait": 4, "text": "In the garden, talk to the totem with A. START pauses the game." } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "title": { "on": true, "title": "LANTERN MEADOW", "line": "Light the way home", "prompt": "Press A to start",
+    "sprite": 14, "anim": "flicker", "scale": 3, "size": 2, "palette": 2, "background": 0, "ink": 4, "score": false, "music": "Lantern Theme" },
+  "ending": { "on": true, "title": "HOME AT LAST!", "line": "You lit {lanterns} lanterns", "prompt": "Press A to play again",
+    "sprite": 15, "anim": "flicker", "scale": 3, "size": 2, "palette": 1, "background": 0, "ink": 4, "score": true, "music": "Home at Last",
+    "best_scores": true },
+  "variables": [
+    { "name": "lanterns", "value": 0, "show": true },
+    { "name": "listened", "value": 0, "show": false }
+  ],
+  "events": [
+    { "for": "game", "index": 0, "when": "start", "param": 0,
+      "do": [
+        { "do": "message", "a": 30, "text": "Light every lantern!" }
+      ] },
+    { "for": "game", "index": 0, "when": "button", "param": 7,
+      "do": [
+        { "do": "message", "a": 20, "text": "So far: {score} points, {lanterns} lanterns" }
+      ] },
+    { "for": "map", "index": 1, "when": "timer", "param": 70,
+      "do": [
+        { "do": "shake", "a": 4 },
+        { "do": "sound", "ref": "thunder" }
+      ] },
+    { "for": "map", "index": 2, "when": "start", "param": 0,
+      "do": [
+        { "do": "wait", "a": 25 },
+        { "do": "message", "a": 20, "text": "Bats! Keep moving" }
+      ] },
+    { "for": "map", "index": 3, "when": "start", "param": 0,
+      "do": [
+        { "do": "message", "a": 30, "text": "{lanterns} lanterns lit" }
+      ] },
+    { "for": "map", "index": 3, "when": "start", "param": 0, "if": { "var": "lanterns", "op": ">=", "value": 5 },
+      "do": [
+        { "do": "score", "a": 10 },
+        { "do": "sound", "ref": "win" },
+        { "do": "music", "ref": "Lantern Theme" }
+      ] },
+    { "for": "object", "index": 3, "when": "touch", "param": 0,
+      "do": [
+        { "do": "sound", "ref": "squelch" }
+      ] },
+    { "for": "object", "index": 8, "when": "talk", "param": 0,
+      "do": [
+        { "do": "dialogue", "ref": "Totem" }
+      ] },
+    { "for": "object", "index": 8, "when": "talk", "param": 0, "if": { "var": "listened", "op": "=", "value": 1 },
+      "do": [
+        { "do": "wait", "a": 1 },
+        { "do": "message", "a": 20, "text": "The totem hums softly" }
+      ] }
+  ],
+  "maps": ["meadow", "moonlit-pond", "lantern-tower", "lantern-garden"],
+  "songs": []
+}

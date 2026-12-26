@@ -1,0 +1,17 @@
+{
+  "kirabako": 1,
+  "id": "com.example.native-template",
+  "name": "Native Template",
+  "developer": "Your Name",
+  "version": "0.1.0",
+  "description": "Describe your game here.",
+  "type": "demo",
+  "runtime": "native",
+  "native": {
+    "macos-arm64": "bin/game-macos-arm64.dylib",
+    "linux-arm64": "bin/game-linux-arm64.so",
+    "linux-x86_64": "bin/game-linux-x86_64.so",
+    "windows-x86_64": "bin/game-windows-x86_64.dll"
+  },
+  "engine": "0.1.0"
+}

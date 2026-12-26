@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs as root after Kirabako stops (ExecStopPost). If the player chose "Linux console" in Settings → Device,
+# Kirabako left a flag file: start the login prompt on tty1. Always copies the log to the boot partition.
+R="${KB_ROOT:-}"
+FLAG="${RUNTIME_DIRECTORY:-$R/run/kirabako}/frontend"
+"$R/opt/kirabako/lib/kirabako-copylog"
+if [ -e "$FLAG" ]; then
+    rm -f "$FLAG"
+    ${KB_SYSTEMCTL:-systemctl} --no-block start getty@tty1.service
+fi
+exit 0

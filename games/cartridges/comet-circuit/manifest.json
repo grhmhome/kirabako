@@ -1,0 +1,16 @@
+{
+  "kirabako": 1,
+  "id": "dev.kirabako.comet-circuit",
+  "name": "Comet Circuit",
+  "developer": "Kirabako",
+  "version": "1.0.0",
+  "description": "A 3D kart race over hills and banked corners. Drift for mini-boosts, hit the boost pads, beat five rivals in a Grand Prix or race your own ghost in Time Trial. Spline-built track, chunked meshes and two render passes, all in Lua.",
+  "type": "game",
+  "runtime": "lua",
+  "entry": "game/main.lua",
+  "engine": "0.1.0",
+  "palette": ["#1a1c2c", "#3b5d38", "#7ba05b", "#a7d8ef", "#fff1d0"],
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "R", "START", "SELECT"],
+  "audio": true,
+  "icon": "icon.png"
+}

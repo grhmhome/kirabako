@@ -1,0 +1,55 @@
+#!/bin/sh
+# power sleep | off | reboot. Sleep returns when the console is awake again. The other two return at once and carry on
+# by themselves, so that Kirabako (which may be the one asking) can save and end in the meantime.
+. /etc/kirabako/env
+# the screen, without ever waiting long for it: whatever is wrong with it, the power button has to work
+screen() {
+    rm -f /run/screen-done
+    ( kbsys screen "$1"; : > /run/screen-done ) &
+    i=0
+    while [ ! -e /run/screen-done ] && [ $i -lt 20 ]; do sleep 0.1; i=$((i + 1)); done
+}
+case "$1" in
+sleep)
+    [ -e /run/stopping ] && exit 1
+    mkdir /run/sleeping 2>/dev/null || exit 1
+    sync
+    screen off
+    # something busy at that moment (a charger just plugged in) makes the kernel refuse: ask a few times
+    for i in 1 2 3; do
+        echo mem > /sys/power/state
+        r=$?
+        [ $r = 0 ] && break
+        sleep 1
+    done
+    screen on
+    # the press that woke the console is not a command: kbsys turns a deaf ear while this folder exists
+    ( sleep 1; rmdir /run/sleeping ) &
+    exit $r ;;
+off|reboot)
+    if [ "$2" != now ]; then
+        mkdir /run/stopping 2>/dev/null || exit 0
+        # it runs, and somebody switches it off on purpose: this start counts as a good one (see /init)
+        pidof kirabako >/dev/null && [ -n "$KB_CARD" ] && rm -f /card/Kirabako/System/tries
+        setsid "$0" "$1" now </dev/null >>/run/kbsys.log 2>&1 &
+        exit 0
+    fi
+    screen off
+    killall -TERM kirabako
+    i=0
+    while pidof kirabako >/dev/null && [ $i -lt 40 ]; do sleep 0.1; i=$((i + 1)); done
+    killall -KILL kirabako
+    if [ "$(date +%Y)" -ge 2025 ]; then
+        for r in /dev/rtc*; do [ -c "$r" ] && hwclock -w -u -f "$r"; done
+    fi
+    # the last thing written: what this session logged
+    [ -n "$KB_CARD" ] && { tail -c 60000 /run/kirabako.log; echo "== system"; tail -c 8000 /run/kbsys.log; } > /card/Kirabako/last-session.txt
+    sync
+    for m in /media/*; do umount "$m"; done
+    umount /card || { echo "the card is still in use"; mount -o remount,ro /card || umount -l /card; }
+    sync
+    if [ "$1" = off ]; then poweroff -f; else reboot -f; fi
+    sleep 5
+    echo o > /proc/sysrq-trigger ;;
+*)  echo "usage: power sleep|off|reboot"; exit 2 ;;
+esac

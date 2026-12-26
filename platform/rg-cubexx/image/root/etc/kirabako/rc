@@ -1,0 +1,95 @@
+#!/bin/sh
+# Starts Kirabako on the RG CubeXX and keeps it running. Called by /init with the card mounted at /card
+# (KB_CARD empty = no card). Never returns: the kernel stops when its first program ends.
+. /etc/kirabako/env
+S=/card/Kirabako/System
+P=/etc/kirabako/power
+V="$(cat /etc/kirabako/version)"
+
+# a second device the driver makes out of the same buttons; KNULLI takes it away too
+for n in dierct-keys-polled direct-keys-polled; do
+    [ -e "/sys/bus/platform/drivers/$n/$n" ] && printf %s "$n" > "/sys/bus/platform/drivers/$n/unbind"
+done
+# processor: no faster than the maker's default. In the menus the kernel chooses the speed by how much there is to do;
+# Kirabako asks for full speed while a game runs (KIRABAKO_CPU_GAMES in env)
+for c in /sys/devices/system/cpu/cpufreq/policy*; do
+    echo 1512000 > "$c/scaling_max_freq"
+    echo "$KIRABAKO_CPU_MENUS" > "$c/scaling_governor"
+done 2>/dev/null
+if [ -n "$KB_CARD" ]; then
+    mkdir -p /card/Palettes
+    cmp -s /etc/kirabako/README.txt /card/README.txt || cp /etc/kirabako/README.txt /card/README.txt
+fi 2>/dev/null
+L=/sys/class/power_supply/axp2202-battery/work_led
+[ -e "$L" ] && echo 1 > "$L"
+
+# the clock: the kernel has read the first one; if that one lost the time, another may know it
+if [ "$(date +%Y)" -lt 2025 ]; then
+    for r in /dev/rtc*; do
+        [ -c "$r" ] || continue
+        hwclock -s -u -f "$r" 2>/dev/null
+        [ "$(date +%Y)" -ge 2025 ] && break
+    done
+fi
+echo "clock: $(date '+%F %T')"
+
+/etc/kirabako/sound
+# the screen's driver may still be starting
+i=0
+while [ ! -e /dev/fb0 ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+# the boot loader leaves the screen rather dark; from then on Kirabako remembers what was chosen
+grep -q '^brightness' "$KB_DATA/settings.cfg" 2>/dev/null || kbsys brightness 50 2>/dev/null
+kbsys daemon 2>>/run/kbsys.log &
+
+report() {   # everything that helps to find out what is wrong, on the card where a computer can read it
+    [ -n "$KB_CARD" ] || return 0
+    {
+        echo "Kirabako $V on $KIRABAKO_DEVICE_MODEL, $(date '+%F %T')"
+        echo; echo "== start"; cat /run/boot.log
+        echo; echo "== Kirabako"; tail -c 60000 /run/kirabako.log
+        echo; echo "== system"; tail -c 8000 /run/kbsys.log
+        echo; echo "== buttons"; grep -E '^N:|^H:' /proc/bus/input/devices
+        echo; echo "== screen"; cat /sys/class/graphics/fb0/name /sys/class/graphics/fb0/modes /sys/class/graphics/fb0/virtual_size /sys/class/graphics/fb0/bits_per_pixel
+        echo; echo "== sound"; cat /proc/asound/cards; amixer -c 0
+        echo; echo "== battery"; cat /sys/class/power_supply/*/uevent
+        echo; echo "== processor"; for c in /sys/devices/system/cpu/cpufreq/policy*; do for k in scaling_governor scaling_cur_freq scaling_max_freq scaling_available_frequencies; do echo "$k $(cat "$c/$k")"; done; done; grep -H . /sys/class/thermal/thermal_zone*/temp
+        echo; echo "== memory, cards"; free; df; cat /proc/partitions
+        echo; echo "== kernel"; dmesg | tail -n 150
+    } > /tmp/log 2>&1
+    cp /tmp/log /card/kirabako-log.txt; rm -f /tmp/log
+    sync
+}
+
+start_ok() {   # still running after ten seconds: this version works
+    sleep 10
+    [ -e /run/stopping ] && return
+    pidof kirabako >/dev/null && rm -f "$S/tries"
+    sleep 10
+    [ -e /run/stopping ] || report
+}
+start_ok &
+
+fails=0
+while :; do
+    t0="$(cut -d. -f1 /proc/uptime)"
+    echo "---- start" >> /run/kirabako.log
+    kirabako --data-dir "$KB_DATA" >> /run/kirabako.log 2>&1
+    rc=$?
+    # being switched off or restarted: /etc/kirabako/power does the rest
+    while [ -e /run/stopping ]; do sleep 1; done
+    echo "---- ended with status $rc" >> /run/kirabako.log
+    unset KIRABAKO_NOTICE
+    if [ $(($(cut -d. -f1 /proc/uptime) - t0)) -lt 15 ]; then fails=$((fails + 1)); else fails=0; fi
+    if [ "$fails" -ge 3 ]; then
+        report
+        if [ -n "$KB_CARD" ] && [ -f "$S/current.kbu" ]; then
+            echo 3 > "$S/tries"   # an update is at fault: /init takes it out at the next start
+            sync
+            $P reboot
+        fi
+        kbsys message "KIRABAKO COULD NOT START||What went wrong is on the card,|in kirabako-log.txt.||Hold the power button to switch off." 2>>/run/kbsys.log
+        while :; do sleep 60; done
+    fi
+    [ -f /run/kirabako.log ] && [ "$(wc -c < /run/kirabako.log)" -gt 400000 ] && tail -c 60000 /run/kirabako.log > /run/k && mv /run/k /run/kirabako.log
+    sleep 1
+done

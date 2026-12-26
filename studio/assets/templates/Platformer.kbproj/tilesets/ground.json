@@ -1,0 +1,17 @@
+{
+  "name": "ground",
+  "tile_size": 16,
+  "tiles": 8,
+  "palette": 0,
+  "solid": "1,1,0,0,0,0,0,0",
+  "flags": {
+    "2": ["hazard"],
+    "3": ["goal"],
+    "4": ["ladder"],
+    "7": ["goal"]
+  },
+  "autotiles": [],
+  "animated": [
+    { "width": 1, "fps": 3, "frames": [3, 7] }
+  ]
+}

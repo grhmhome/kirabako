@@ -1,0 +1,15 @@
+#!/bin/sh
+# Opens the way from the sound chip to the speaker and the headphone jack (which of the two is the driver's business).
+# The same five switches that KNULLI sets on this console; volumes stay as the driver starts them, and Kirabako's own
+# volume does the rest.
+. /etc/kirabako/env
+i=0
+while [ ! -e /dev/snd/pcmC0D0p ] && [ $i -lt 25 ]; do sleep 0.2; i=$((i + 1)); done
+{
+    amixer -c 0 sset "OutputL Mixer DACL" on
+    amixer -c 0 sset "OutputL Mixer DACR" off
+    amixer -c 0 sset "OutputR Mixer DACL" off
+    amixer -c 0 sset "OutputR Mixer DACR" on
+    amixer -c 0 sset LINEOUT on
+} >/run/sound.log 2>&1
+exit 0

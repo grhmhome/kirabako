@@ -1,0 +1,120 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Pebble Cup",
+  "id": "studio.pebble-cup",
+  "developer": "Me",
+  "version": "1.0.0",
+  "description": "A little kart cup in 3D: two circuits, three rivals, drifting and turbo pads. Made with the 3D map editor and one script.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "................",
+    "................",
+    "................",
+    "................",
+    "......444.......",
+    ".....4400.......",
+    ".4.22.444.......",
+    ".4.22.11........",
+    ".4322311333333..",
+    ".43333333333033.",
+    "..3000333330403.",
+    "...040.....040..",
+    "...00......000..",
+    "................",
+    "................",
+    "................" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Sunny", "colors": ["#1d2b3a", "#3f8f5b", "#8c93a8", "#f4b13e", "#fbf4e2"] },
+    { "name": "Moonlight", "colors": ["#0e1030", "#2f3c82", "#7d63b4", "#ff8fa8", "#ffefc9"] }
+  ],
+  "sprites": ["kart"],
+  "tilesets": [],
+  "scripts": [{ "name": "race", "file": "race" }],
+  "flags": [],
+  "objects": [],
+  "materials3d": [
+    { "name": "Grass", "kind": "glow", "colours": [0, 1], "sprite": -1, "steps": 3, "floor": 0, "flat": false, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Road", "kind": "glow", "colours": [0, 2], "sprite": -1, "steps": 3, "floor": 0, "flat": false, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Kerb", "kind": "glow", "colours": [2, 4], "sprite": -1, "steps": 3, "floor": 0, "flat": false, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Gold", "kind": "glow", "colours": [0, 3], "sprite": -1, "steps": 3, "floor": 0, "flat": true, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Cream", "kind": "glow", "colours": [2, 4], "sprite": -1, "steps": 3, "floor": 0, "flat": true, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Slate", "kind": "glow", "colours": [0, 2], "sprite": -1, "steps": 3, "floor": 0, "flat": true, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Mint", "kind": "glow", "colours": [0, 1], "sprite": -1, "steps": 3, "floor": 0, "flat": true, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Leaves", "kind": "colour", "colours": [0, 0], "sprite": -1, "steps": 3, "floor": 0, "flat": true, "dither": true, "unlit": false, "two_sided": false },
+    { "name": "Turbo", "kind": "colour", "colours": [3, 3], "sprite": -1, "steps": 3, "floor": 0, "flat": true, "dither": true, "unlit": false, "two_sided": false }
+  ],
+  "models": [
+    { "name": "Kart", "file": "kart", "z_up": false, "as_made": false, "size": 10 }
+  ],
+  "sfx": [
+    { "name": "turbo", "wave": "square", "freq": [200, 900], "envelope": [5, 80, 200], "duty": 25, "vibrato": [0, 0], "arp": [0, 0], "volume": 40 },
+    { "name": "bump", "wave": "noise", "freq": [260, 90], "envelope": [0, 30, 90], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "lap", "wave": "square", "freq": [660, 660], "envelope": [2, 60, 220], "duty": 50, "vibrato": [0, 0], "arp": [5, 80], "volume": 40 },
+    { "name": "fanfare", "wave": "square", "freq": [523, 523], "envelope": [2, 160, 500], "duty": 25, "vibrato": [4, 60], "arp": [7, 140], "volume": 45 }
+  ],
+  "audio": [],
+  "tunes": [],
+  "look": { "font": "sans", "box": "round", "background": 0, "border": 4, "ink": 4, "highlight": 3, "speed": 40, "top": false, "blip": "" },
+  "menus": { "pause": true, "lives": 0, "title_menu": true, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "Race", "do": "new" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" },
+      { "text": "Settings", "do": "settings" } ] },
+  "dialogues": [
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": -1, "text": "Left and Right steer. Hold A for the gas; B brakes, then backs up." },
+      { "who": "", "portrait": -1, "text": "Hold L or R in a bend to drift. Let go after a long drift for a burst of speed!" },
+      { "who": "", "portrait": -1, "text": "Drive over the glowing pads for a turbo, and keep off the grass: it is slow." },
+      { "who": "", "portrait": -1, "text": "Three laps, two circuits. 10 points for winning, then 7, 5 and 3." } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { "A": "Gas", "B": "Brake", "L": "Drift", "R": "Drift", "START": "Pause" } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "hud": [
+  ],
+  "title": { "on": true, "title": "PEBBLE CUP", "line": "Two circuits, three rivals", "prompt": "",
+    "sprite": 0, "anim": "play", "scale": 3, "size": 3, "palette": 0, "background": 1, "ink": 4, "score": false, "music": "Pebble Dash" },
+  "ending": { "on": true, "title": "THE CUP IS OVER", "line": "{score} points out of 20", "prompt": "Press A to play again",
+    "sprite": 0, "anim": "play", "scale": 2, "size": 2, "palette": 0, "background": 1, "ink": 4, "score": false, "music": "" },
+  "variables": [
+    { "name": "place", "value": 0, "show": false }
+  ],
+  "events": [
+    { "for": "map", "index": 0, "when": "reach", "param": 52,
+      "do": [
+        { "do": "lua", "text": "game.player.boost = 1.2" },
+        { "do": "sound", "ref": "turbo" }
+      ] },
+    { "for": "map", "index": 0, "when": "reach", "param": 53,
+      "do": [
+        { "do": "lua", "text": "game.player.boost = 1.2" },
+        { "do": "sound", "ref": "turbo" }
+      ] },
+    { "for": "map", "index": 0, "when": "reach", "param": 54,
+      "do": [
+        { "do": "lua", "text": "game.player.boost = 1.2" },
+        { "do": "sound", "ref": "turbo" }
+      ] },
+    { "for": "map", "index": 1, "when": "reach", "param": 60,
+      "do": [
+        { "do": "lua", "text": "game.player.boost = 1.2" },
+        { "do": "sound", "ref": "turbo" }
+      ] },
+    { "for": "map", "index": 1, "when": "reach", "param": 61,
+      "do": [
+        { "do": "lua", "text": "game.player.boost = 1.2" },
+        { "do": "sound", "ref": "turbo" }
+      ] },
+    { "for": "map", "index": 1, "when": "reach", "param": 62,
+      "do": [
+        { "do": "lua", "text": "game.player.boost = 1.2" },
+        { "do": "sound", "ref": "turbo" }
+      ] }
+  ],
+  "maps": ["meadow-ring", "moonlit-loop"],
+  "songs": ["pebble-dash"]
+}

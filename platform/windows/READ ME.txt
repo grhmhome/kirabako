@@ -1,0 +1,36 @@
+KIRABAKO FOR WINDOWS
+Windows 10 (version 1903 or later) or Windows 11, on a 64-bit Intel or AMD PC. Nothing to install.
+
+FIRST: unpack the whole zip file (right-click it, Extract All) to a folder of your own, such as Documents. Do not
+run the programs from inside the zip, and keep everything in this folder together.
+
+  Kirabako Studio.exe       make games without code (or with Lua)
+  Kirabako Simulator.exe    the console itself: Library, SD Card, Settings. Drop a game (.kbx) on its window.
+
+The first time, Windows may show "Windows protected your PC", because the programs are not signed by a registered
+company. Choose More info, then Run anyway.
+
+WHERE THINGS GO
+  Studio projects           Documents\Kirabako Projects
+  Settings, saved games     %APPDATA%\Kirabako   (paste that into Explorer's address bar)
+  Simulator screenshots     Pictures\Kirabako    (F12)
+
+To remove Kirabako, delete this folder, and those if you do not want to keep them.
+
+KEYS
+  Arrows, Z = A, X = B, C = C, A = L, S = R, Enter = START, right Shift = SELECT. Game controllers work too.
+  F11 is full screen. In the simulator, F1 to F12 do more: see docs\BUILDING.md.
+
+THE SDK (for a terminal opened in this folder: type cmd in Explorer's address bar)
+  kirabako-new my-game                   start a Lua game          (--template 3d, --template native)
+  kirabako-run my-game                   play it
+  kirabako-pack check my-game            check it the way the console does
+  kirabako-pack pack my-game my-game.kbx make the one file for a card
+  kirabako-convert --help                pictures, tile maps and sounds from other programs
+(In PowerShell, write .\kirabako-run and so on.)
+Start with docs\SDK_GUIDE.md. The example games are in games\cartridges. C games need a compiler: docs\WINDOWS.md.
+
+GAMES FOR OTHER COMPUTERS
+The Studio's Export page makes Windows games. For a Mac or Linux game too, put a kirabako-run from that computer in
+Documents\Kirabako Projects\Players. The other way round: this folder's kirabako-run.exe, put in the Players folder on
+a Mac, lets the Studio there make Windows games.

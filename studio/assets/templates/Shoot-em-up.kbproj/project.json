@@ -1,0 +1,91 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Shoot-'em-up",
+  "id": "studio.shoot-em-up",
+  "developer": "Me",
+  "version": "1.0.0",
+  "description": "A shoot-'em-up template: a ship that fires lasers, enemies that come in waves, faster as the score grows, three lives. Four short scripts (Scripts tab) do the work: ship, laser, saucer and waves; each line is explained.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    ".......00.......",
+    "......0440......",
+    "......0440......",
+    ".....043340.....",
+    ".....043340.....",
+    "....04333340....",
+    "....04322340....",
+    "...0433223340...",
+    "..043333333340..",
+    ".04333333333340.",
+    "0433343333433340",
+    "0433300330033340",
+    "0440.000000.0440",
+    ".00..022220..00.",
+    ".....002200.....",
+    "......0000......" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Kawaii", "colors": ["#4a1028", "#c8203c", "#f0609a", "#ffb8d4", "#fff6fa"] }
+  ],
+  "sprites": ["ship", "laser", "saucer", "spark"],
+  "tilesets": ["space"],
+  "scripts": [{ "name": "ship", "file": "ship" }, { "name": "laser", "file": "laser" }, { "name": "saucer", "file": "saucer" }, { "name": "spark", "file": "spark" }, { "name": "waves", "file": "waves" }],
+  "flags": [],
+  "objects": [
+    { "name": "ship", "sprite": 0, "behaviour": "topdown", "speed": 110, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "idle", "move": "walk", "script": "ship" },
+    { "name": "laser", "sprite": 1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "laser" },
+    { "name": "saucer", "sprite": 2, "behaviour": "hazard", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "saucer" },
+    { "name": "spark", "sprite": 3, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "spark" },
+    { "name": "waves", "sprite": -1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "waves" }
+  ],
+  "sfx": [
+    { "name": "letter", "wave": "square", "freq": [880, 880], "envelope": [0, 10, 20], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 20 },
+    { "name": "jump", "wave": "square", "freq": [300, 620], "envelope": [0, 40, 80], "duty": 40, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "collect", "wave": "triangle", "freq": [988, 1976], "envelope": [0, 30, 90], "duty": 50, "vibrato": [0, 0], "arp": [12, 40], "volume": 50 },
+    { "name": "hurt", "wave": "noise", "freq": [300, 80], "envelope": [0, 60, 200], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "stomp", "wave": "square", "freq": [500, 150], "envelope": [0, 30, 90], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "win", "wave": "square", "freq": [523, 1046], "envelope": [0, 200, 300], "duty": 50, "vibrato": [0, 0], "arp": [7, 80], "volume": 45 },
+    { "name": "shot", "wave": "square", "freq": [1400, 600], "envelope": [0, 20, 60], "duty": 25, "vibrato": [0, 0], "arp": [0, 0], "volume": 30 },
+    { "name": "boom", "wave": "noise", "freq": [500, 60], "envelope": [0, 60, 250], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Theme", "bpm": 150, "steps": 32, "channels": [
+      { "wave": "square", "volume": 60, "decay": 0, "notes": "69,0,69,72,0,69,76,0,67,0,67,71,0,67,74,0,65,0,65,69,0,65,72,0,64,0,64,68,0,71,76,0" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "45,45,0,45,45,0,45,0,43,43,0,43,43,0,43,0,41,41,0,41,41,0,41,0,40,40,0,40,40,0,40,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 50, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] }
+  ],
+  "look": { "font": "sans", "box": "round", "background": 0, "border": 3, "ink": 4, "highlight": 3, "speed": 45, "top": false, "blip": "letter" },
+  "menus": { "pause": true, "lives": 3, "title_menu": true, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "New game", "do": "new" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" },
+      { "text": "Settings", "do": "settings" } ] },
+  "dialogues": [
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": 0, "text": "The arrows fly the ship. Hold A to fire." },
+      { "who": "", "portrait": 0, "text": "Every saucer you hit is 10 points. They come faster as your score grows. Three hits and the game is over." } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { "A": "Fire", "START": "Pause" } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "particles": [
+    { "name": "stars", "kind": "weather", "count": 10, "rate": 12, "duration": 0, "angle": 90, "spread": 0,
+      "speed": [60, 150], "gravity": 0, "drag": 0, "life": [20, 40], "size": 1, "jitter": 0, "colours": [2] },
+    { "name": "explosion", "kind": "burst", "count": 24, "rate": 30, "duration": 0, "angle": 0, "spread": 180,
+      "speed": [60, 180], "gravity": 0, "drag": 80, "life": [3, 6], "size": 2, "jitter": 3, "colours": [4, 3, 2, 1] }
+  ],
+  "title": { "on": true, "title": "SHOOT-'EM-UP", "line": "A Kirabako Studio template", "prompt": "",
+    "sprite": 0, "anim": "", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Theme" },
+  "ending": { "on": true, "title": "YOU WIN!", "line": "Thanks for playing", "prompt": "Press A to play again",
+    "sprite": 0, "anim": "", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "" },
+  "variables": [],
+  "events": [],
+  "maps": ["space"],
+  "songs": []
+}

@@ -1,0 +1,12 @@
+{
+  "name": "zap",
+  "width": 6,
+  "height": 6,
+  "frames": 2,
+  "palette": 0,
+  "origin": [3, 3],
+  "hitbox": [1, 1, 4, 4],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 10, "loop": true }
+  ]
+}

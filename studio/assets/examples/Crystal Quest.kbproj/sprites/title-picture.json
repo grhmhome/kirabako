@@ -1,0 +1,12 @@
+{
+  "name": "title picture",
+  "width": 64,
+  "height": 48,
+  "frames": 2,
+  "palette": 0,
+  "origin": [32, 47],
+  "hitbox": [0, 0, 64, 48],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 2, "loop": true }
+  ]
+}

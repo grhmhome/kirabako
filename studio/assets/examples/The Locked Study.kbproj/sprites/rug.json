@@ -1,0 +1,12 @@
+{
+  "name": "rug",
+  "width": 56,
+  "height": 20,
+  "frames": 1,
+  "palette": 0,
+  "origin": [28, 19],
+  "hitbox": [0, 0, 56, 20],
+  "animations": [
+    { "name": "still", "first": 0, "count": 1, "fps": 1, "loop": true }
+  ]
+}

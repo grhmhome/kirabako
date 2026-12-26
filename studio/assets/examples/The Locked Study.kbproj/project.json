@@ -1,0 +1,89 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "The Locked Study",
+  "id": "studio.locked-study",
+  "developer": "Kirabako Studio example",
+  "version": "1.0.0",
+  "description": "A small point-and-click adventure: you wake up in a locked study. Examine, take and use things to find the way out.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "...000000000....",
+    "...022222222....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...022222222....",
+    "...021111142....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...021111112....",
+    "...022222222...." ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Study", "colors": ["#1d1418", "#5c3b33", "#a96c46", "#e2ba7a", "#fcf4e5"] }
+  ],
+  "sprites": ["pointer", "small-key", "brass-key", "note", "desk", "bookshelf", "painting", "safe", "door", "fern", "clock", "rug", "title-picture"],
+  "tilesets": ["study"],
+  "scripts": [{ "name": "rug", "file": "rug" }, { "name": "desk", "file": "desk" }, { "name": "bookshelf", "file": "bookshelf" }, { "name": "safe", "file": "safe" }, { "name": "painting", "file": "painting" }, { "name": "door", "file": "door" }, { "name": "fern", "file": "fern" }, { "name": "clock", "file": "clock" }, { "name": "room", "file": "room" }, { "name": "pointer", "file": "pointer" }],
+  "flags": [],
+  "objects": [
+    { "name": "rug", "sprite": 11, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "rug" },
+    { "name": "desk", "sprite": 4, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "desk" },
+    { "name": "bookshelf", "sprite": 5, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "bookshelf" },
+    { "name": "safe", "sprite": 7, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "safe" },
+    { "name": "painting", "sprite": 6, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "painting" },
+    { "name": "door", "sprite": 8, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "door" },
+    { "name": "fern", "sprite": 9, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "fern" },
+    { "name": "clock", "sprite": 10, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "clock" },
+    { "name": "room", "sprite": -1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "room" },
+    { "name": "pointer", "sprite": 0, "behaviour": "topdown", "speed": 100, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "pointer" }
+  ],
+  "sfx": [
+    { "name": "get", "wave": "square", "freq": [660, 660], "envelope": [0, 60, 200], "duty": 50, "vibrato": [0, 0], "arp": [5, 70], "volume": 40 },
+    { "name": "tick", "wave": "square", "freq": [1200, 1200], "envelope": [0, 5, 20], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 25 },
+    { "name": "slide", "wave": "noise", "freq": [300, 150], "envelope": [40, 120, 200], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 30 },
+    { "name": "open", "wave": "triangle", "freq": [330, 660], "envelope": [0, 150, 350], "duty": 50, "vibrato": [20, 50], "arp": [7, 120], "volume": 55 },
+    { "name": "wrong", "wave": "square", "freq": [200, 150], "envelope": [0, 100, 100], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 35 },
+    { "name": "door", "wave": "saw", "freq": [110, 70], "envelope": [30, 400, 500], "duty": 50, "vibrato": [30, 30], "arp": [0, 0], "volume": 45 },
+    { "name": "start", "wave": "triangle", "freq": [440, 440], "envelope": [0, 100, 200], "duty": 50, "vibrato": [0, 0], "arp": [5, 90], "volume": 45 },
+    { "name": "win", "wave": "triangle", "freq": [523, 523], "envelope": [0, 300, 600], "duty": 50, "vibrato": [20, 50], "arp": [12, 200], "volume": 50 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Quiet Study", "bpm": 84, "steps": 64, "channels": [
+      { "wave": "triangle", "volume": 50, "decay": 0, "notes": "64,1,1,1,67,1,69,1,71,1,1,1,69,1,67,1,64,1,1,1,62,1,64,1,67,1,1,1,1,1,0,0,64,1,1,1,67,1,69,1,71,1,1,1,74,1,71,1,69,1,1,1,67,1,64,1,64,1,1,1,1,1,0,0", "effects": "0:vibrato,8:vibrato,16:vibrato,24:vibrato,32:vibrato,40:vibrato,48:vibrato,56:vibrato" },
+      { "wave": "sine", "volume": 50, "decay": 0, "notes": "52,1,1,1,1,1,1,1,48,1,1,1,1,1,1,1,45,1,1,1,1,1,1,1,47,1,1,1,1,1,1,1,52,1,1,1,1,1,1,1,48,1,1,1,1,1,1,1,45,1,1,1,1,1,1,1,52,1,1,1,1,1,1,1" },
+      { "wave": "sine", "volume": 25, "decay": 300, "notes": "67,0,0,0,0,0,0,0,64,0,0,0,0,0,0,0,60,0,0,0,0,0,0,0,63,0,0,0,0,0,0,0,67,0,0,0,0,0,0,0,64,0,0,0,0,0,0,0,60,0,0,0,0,0,0,0,67,0,0,0,0,0,0,0", "effects": "0:echo,8:echo,16:echo,24:echo,32:echo,40:echo,48:echo,56:echo" },
+      { "wave": "noise", "volume": 0, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] }
+  ],
+  "look": { "font": "mono", "box": "plain", "background": 0, "border": 4, "ink": 4, "highlight": 3, "speed": 40, "top": false, "blip": "" },
+  "menus": { "pause": true, "lives": 0, "title_menu": false, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "Start", "do": "new" } ] },
+  "dialogues": [],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "title": { "on": true, "title": "THE LOCKED STUDY", "line": "B: change verb. A: do it.", "prompt": "Press A to start",
+    "sprite": 12, "anim": "play", "scale": 3, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Quiet Study" },
+  "ending": { "on": true, "title": "YOU ESCAPED!", "line": "In {clicks} clicks", "prompt": "Press A to play again",
+    "sprite": 12, "anim": "play", "scale": 3, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "" },
+  "variables": [
+    { "name": "small key", "value": 0, "show": false },
+    { "name": "note", "value": 0, "show": false },
+    { "name": "brass key", "value": 0, "show": false },
+    { "name": "clicks", "value": 0, "show": false }
+  ],
+  "events": [],
+  "maps": ["study"],
+  "songs": []
+}

@@ -1,0 +1,72 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Lantern Parade",
+  "id": "studio.lantern-parade",
+  "developer": "Me",
+  "version": "1.0.0",
+  "description": "A rhythm game: press the four buttons as the lanterns reach the line. Two songs, two levels; the steps are drawn in the music editor.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "......44444.....",
+    "......44444.....",
+    "........2.......",
+    ".....22222242...",
+    "....222222242...",
+    "....222222242...",
+    "....2224444422..",
+    "....2224444422..",
+    "....2224444422..",
+    "....2224444422..",
+    "....2222422422..",
+    "....222222242...",
+    ".....22222242...",
+    "......44444.....",
+    "................",
+    "................" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Lantern light", "colors": ["#141029", "#3a2c5e", "#c7446b", "#f79a4b", "#fff1cf"] }
+  ],
+  "sprites": ["street", "lantern-a", "lantern-b", "drummer", "flute"],
+  "tilesets": ["nothing"],
+  "scripts": [{ "name": "parade", "file": "parade" }],
+  "flags": [],
+  "objects": [
+    { "name": "street", "sprite": 0, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "still", "move": "", "script": "" }
+  ],
+  "sfx": [
+    { "name": "tick", "wave": "square", "freq": [880, 880], "envelope": [0, 10, 40], "duty": 25, "vibrato": [0, 0], "arp": [0, 0], "volume": 25 },
+    { "name": "cheer", "wave": "square", "freq": [523, 523], "envelope": [2, 200, 600], "duty": 25, "vibrato": [4, 60], "arp": [7, 160], "volume": 45 },
+    { "name": "fail", "wave": "triangle", "freq": [300, 90], "envelope": [2, 100, 500], "duty": 50, "vibrato": [8, 60], "arp": [0, 0], "volume": 50 }
+  ],
+  "audio": [],
+  "tunes": [],
+  "look": { "font": "mono", "box": "double", "background": 0, "border": 4, "ink": 4, "highlight": 3, "speed": 40, "top": false, "blip": "" },
+  "menus": { "pause": false, "lives": 0, "title_menu": true, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "Play", "do": "new" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" },
+      { "text": "Settings", "do": "settings" } ] },
+  "dialogues": [
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": -1, "text": "Lanterns come down four lanes: Left, Down, B and A. Press a lane's button as its lantern reaches the line." },
+      { "who": "", "portrait": -1, "text": "Every one you catch keeps the parade alight. Miss too many and the lanterns go out." },
+      { "who": "", "portrait": -1, "text": "If the beat feels early or late on your screen, change the timing with L and R when you choose a song." } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": false, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { "A": "Lane 4", "B": "Lane 3", "START": "Pause" } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "hud": [
+  ],
+  "title": { "on": true, "title": "LANTERN PARADE", "line": "Follow the beat", "prompt": "",
+    "sprite": 1, "anim": "play", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "" },
+  "ending": { "on": true, "title": "GOOD NIGHT!", "line": "The parade is over", "prompt": "Press A to play again",
+    "sprite": 1, "anim": "play", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "" },
+  "variables": [],
+  "events": [],
+  "maps": ["the-parade"],
+  "songs": ["lantern-parade", "firecracker-alley"]
+}

@@ -1,0 +1,16 @@
+{
+  "kirabako": 1,
+  "id": "dev.kirabako.lantern-hop",
+  "name": "Lantern Hop",
+  "developer": "Kirabako",
+  "version": "1.0.0",
+  "description": "A little lantern hops across two short levels collecting sparks. The example cartridge: sprites, tile maps, particles, sound effects, music and scenes, all in Lua.",
+  "type": "game",
+  "runtime": "lua",
+  "entry": "game/main.lua",
+  "engine": "0.1.0",
+  "palette": ["#1b1a2e", "#3f3d6b", "#8a6fb0", "#f2b880", "#fff4d6"],
+  "controls": ["LEFT", "RIGHT", "A", "START"],
+  "audio": true,
+  "icon": "icon.png"
+}

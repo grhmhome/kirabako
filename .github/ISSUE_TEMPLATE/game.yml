@@ -1,0 +1,23 @@
+name: I made a game
+description: Show a game you made for Kirabako
+labels: [game]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Name
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What is it? Add a picture and a link or the .kbx
+    validations:
+      required: true
+  - type: checkboxes
+    id: mine
+    attributes:
+      label: Rights
+      options:
+        - label: I made the names, art, music and code, or may use them
+          required: true

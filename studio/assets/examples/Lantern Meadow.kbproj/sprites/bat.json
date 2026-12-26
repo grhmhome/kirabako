@@ -1,0 +1,12 @@
+{
+  "name": "bat",
+  "width": 16,
+  "height": 16,
+  "frames": 2,
+  "palette": 0,
+  "origin": [8, 11],
+  "hitbox": [3, 5, 10, 7],
+  "animations": [
+    { "name": "flap", "first": 0, "count": 2, "fps": 6, "loop": true }
+  ]
+}

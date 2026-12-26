@@ -1,0 +1,12 @@
+{
+  "name": "guardian",
+  "width": 32,
+  "height": 32,
+  "frames": 2,
+  "palette": 0,
+  "origin": [16, 31],
+  "hitbox": [4, 4, 24, 26],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 3, "loop": true }
+  ]
+}

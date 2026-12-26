@@ -1,0 +1,133 @@
+# Kirabako Studio: the Lua cheat sheet (the Studio's Cheat sheet window, and docs/LEARN_LUA.md).
+# "## " starts a section; every other line is   code ::: what it means   (lines starting with # are notes).
+
+## The basics
+-- a note ::: Words for people. The console skips everything after -- on the line.
+local lives = 3 ::: A variable: a name that remembers a value. local keeps it to this file.
+lives = lives - 1 ::: Change a variable: take its value, subtract 1, keep the answer.
+"hello" ::: Text (a string) goes between quotes: "double" or 'single'.
+"Score: " .. score ::: Two dots join text (and numbers) together.
+true   false ::: Yes and no. Questions (x > 3) give one of these.
+nil ::: Nothing: a variable or field that was never given a value.
++  -  *  / ::: Add, subtract, multiply, divide (7 / 2 is 3.5).
+//   % ::: Divide without the fraction (7 // 2 is 3); what is left over (7 % 2 is 1).
+==  ~=  <  >  <=  >= ::: Is the same, is not the same, less, more, at most, at least.
+and   or   not ::: Both must be true; one is enough; the opposite.
+x = x or 0 ::: x, or 0 when x is nil (a starting value).
+
+## Choosing and repeating
+if x > 10 then ... end ::: Do the middle only when the question is true.
+if a then ... elseif b then ... else ... end ::: The first question that is true wins; else when none is.
+for i = 1, 10 do ... end ::: Repeat ten times, with i = 1, 2, 3 ... 10.
+for i = 10, 1, -1 do ... end ::: Count backwards (step -1).
+while x < 100 do ... end ::: Repeat for as long as the question is true.
+break ::: Leave the loop now.
+return ::: Leave the function now (return value gives an answer back).
+
+## Functions
+function hello() ... end ::: A function: a name for some steps.
+local function add(a, b) return a + b end ::: Parameters (a, b) go in; return gives the answer back.
+add(2, 3) ::: Use (call) a function: here it gives 5.
+
+## Tables (lists and things with parts)
+local bag = {} ::: A new, empty table.
+local list = { "sword", "key", "gem" } ::: A list: list[1] is "sword". Lists start at 1.
+#list ::: How many things are in the list.
+table.insert(list, "map") ::: Add to the end of the list.
+table.remove(list, 1) ::: Take out the first one (the rest move up).
+local coin = { x = 40, y = 60 } ::: A table with named parts.
+coin.x = coin.x + 1 ::: Read or change a named part.
+for i, v in ipairs(list) do ... end ::: Go through a list in order: i is the number, v the thing.
+for k, v in pairs(t) do ... end ::: Go through every part of a table (in no special order).
+
+## Maths
+math.floor(3.7) ::: Drop the fraction: 3.
+math.abs(-5) ::: Without the minus: 5.
+math.min(a, b)   math.max(a, b) ::: The smaller / the bigger of two numbers.
+math.sqrt(n) ::: Square root (for distances: math.sqrt(dx*dx + dy*dy)).
+math.sin(t)   math.cos(t) ::: Smooth swings between -1 and 1 (bobbing, circles).
+math.pi ::: 3.14159...: half a turn.
+tostring(12)   tonumber("12") ::: A number as text; text as a number.
+
+## A whole program (Learn Lua's screen, SDK games)
+function init() ... end ::: Runs once, when the game starts.
+function update() ... end ::: Runs 60 times a second: change things here.
+function draw() ... end ::: Runs 60 times a second after update: draw everything here.
+
+## Drawing (kb)
+kb.cls(0) ::: Clear the screen to colour 0. Colours are 0 to 4 (the palette's five).
+kb.text("Hi", x, y, colour) ::: Words. kb.textc("Hi", x, y) centres them on x.
+kb.text("BIG", x, y, colour, 2) ::: Words twice as big (up to 8).
+kb.rectfill(x, y, w, h, colour) ::: A filled box (kb.rect: just its outline).
+kb.circfill(x, y, r, colour) ::: A filled circle of radius r (kb.circ: outline).
+kb.line(x1, y1, x2, y2, colour) ::: A line.
+kb.pset(x, y, colour) ::: One pixel.
+x, y ::: x counts from the left (0 to 239), y from the top (0 to 239).
+
+## Buttons (kb)
+kb.btn("A") ::: True while A is held. Buttons: A B C L R UP DOWN LEFT RIGHT START SELECT.
+kb.btnp("A") ::: True only in the moment A is pressed (once per press).
+Z   X   arrows   Return ::: On a computer: Z is A, X is B, the arrows are the D-pad, Return is Start.
+
+## Sound, random and time (kb)
+kb.tone("square", 440, 0.2, 0.5):play() ::: A sound: wave, pitch, seconds, loudness; :play() plays it. Waves: square triangle saw sine noise.
+kb.sweep("square", 300, 700, 0.15):play() ::: A sound sliding from one pitch to another (jumps, coins).
+kb.song_beat() ::: Where the music (a song from the Studio's music editor) is, in beats: a music game's clock.
+kb.song_mute(2, true) ::: Mute track 2 of the playing song (and false to bring it back): music that follows the game.
+kb.rnd() ::: A random number from 0 to almost 1. kb.rnd(10): from 0 to almost 10.
+kb.rndi(1, 6) ::: A random whole number from 1 to 6 (a dice).
+kb.time() ::: Seconds since the game started.
+kb.overlap(ax, ay, aw, ah, bx, by, bw, bh) ::: Do two boxes touch? True or false.
+
+## An object's script (Studio games)
+function on_start(self) ... end ::: When the object appears on the map.
+function on_update(self) ... end ::: Every frame, for every copy of the object.
+function on_touch(self, player) ... end ::: When the player starts touching it.
+function on_talk(self, player) ... end ::: When the player stands next to it and presses A.
+function on_hurt(self) ... end ::: The player's script: being hurt (return true: you handled it).
+function on_draw(self) ... end ::: Draw extra things with the map (map pixels).
+function on_hud(self) ... end ::: Draw over everything (screen pixels): a health bar, a menu.
+self.x   self.y ::: Where the object is (its sprite's origin, in map pixels).
+self.vx   self.vy ::: Its speed (pixels a second), for objects with a behaviour.
+self.face ::: 1 looks right, -1 looks left.
+self.alive ::: false when it has been removed.
+self.hidden = true ::: Not drawn, but still there (an object that only runs things).
+self.anything = 5 ::: Keep your own values on self: each copy has its own.
+
+## The game (Studio games)
+game.player ::: The player object (or nil on a map without one).
+game.add_score(10)   game.score() ::: Add points; read the score.
+game.var("keys")   game.set_var("keys", 2)   game.add_var("keys", 1) ::: Variables every script and event share.
+game.message("Hello!", 2) ::: Words at the bottom for 2 seconds.
+game.say("Hi!", "Name") ::: A box of words with a name (the game waits).
+game.dialogue("Shop") ::: Show a dialogue written on Game → Dialogue.
+game.sound("coin") ::: Play a sound: one you made, or jump coin hit power-up explosion blip door thunder.
+game.music("Theme")   game.music(nil) ::: Loop a tune; stop the music.
+game.spawn("ball", x, y) ::: Make a new object of that type; it gives the new object back.
+game.remove(obj) ::: Take an object off the map.
+game.objects("coin") ::: A list of the coins still on the map (game.objects(): every object).
+game.touching(a, b) ::: Do two objects touch?
+game.shoot("star", self, "facing", 3) ::: This object shoots a "star" (an object with the behaviour Shot), at most 3 at once; also "player", "up", "down", "left", "right".
+game.count("bat") ::: How many bats are on the map.
+game.checkpoint() ::: The player starts again from here from now on.
+game.hurt(game.player) ::: Hurt the player.
+game.go_map("Cave")   game.next_map()   game.win() ::: Change map; next map; win the game.
+game.shake(0.3) ::: Shake the screen.
+game.particles("sparkle", self, 0, -8) ::: Particles from Art → Particles, on an object (or at x, y: game.particles("sparkle", x, y)).
+game.flash(4, 0.2)   game.fade_out(1, 0)   game.fade_in(1) ::: Flash the screen in a colour; fade the colours away and back.
+game.cycle(1, 3, 8)   game.cycle_stop() ::: Turn colours 1 to 3 round every 8 frames (water, lava); stop.
+game.hud_show("key icon", false) ::: Hide an item of the game's own HUD (Game → HUD); true shows it again.
+game.cutscene("Intro") ::: Play a cutscene from Game → Cutscenes; an event waits until it is over.
+game.save()   game.load(1) ::: Save the game being played; carry on the game in slot 1.
+game.text("Hi", x, y, colour)   game.box(x, y, w, h) ::: Words and boxes in your game's own font and style.
+game.data.anything = "x" ::: A table every script shares, for things that are not numbers.
+
+## Common mistakes
+if x = 3 then ::: Wrong: one = puts a value in. Ask with two: if x == 3 then
+x != 3 ::: Lua writes "is not" as ~= (x ~= 3).
+'end' expected ::: Every function, if, for and while needs its own end.
+attempt to index a nil value ::: Something before a dot does not exist: check its name and that it was set.
+attempt to call a nil value ::: A function name is spelt wrong, or the function does not exist.
+attempt to perform arithmetic on a nil value ::: A variable used in a sum was never given a number.
+Score vs score ::: Names care about capitals: Score and score are two different things.
+list[0] ::: Lists start at 1 in Lua: the first is list[1].

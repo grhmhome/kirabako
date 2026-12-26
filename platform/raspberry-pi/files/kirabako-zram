@@ -1,0 +1,34 @@
+#!/bin/sh
+# Swap in compressed memory (zram) for Kirabako's fast boot, in place of Raspberry Pi OS's rpi-swap, whose
+# generator held every start back by seconds. Run (as root) by kirabako-zram.service alongside the rest of the
+# start, so nothing waits for it. As large as the RAM, at most 2 GB, priority 100 (what rpi-swap sets up).
+#   kirabako-zram start | stop
+# KB_ROOT is for tests only (a fake root folder).
+R="${KB_ROOT:-}"
+STATE="$R/run/kirabako-zram"
+case "${1:-}" in
+    start)
+        kb="$(awk '/^MemTotal:/ { print $2; exit }' "$R/proc/meminfo" 2> /dev/null)"
+        [ -n "$kb" ] || { echo "kirabako-zram: cannot read the memory size" >&2; exit 1; }
+        mb=$((kb / 1024))
+        [ "$mb" -gt 2048 ] && mb=2048
+        modprobe zram 2> /dev/null || true
+        dev="$(zramctl --find --size "${mb}M")" || { echo "kirabako-zram: no zram device" >&2; exit 1; }
+        if ! mkswap "$dev" > /dev/null || ! swapon -p 100 "$dev"; then
+            zramctl --reset "$dev" 2> /dev/null
+            echo "kirabako-zram: could not use $dev as swap" >&2
+            exit 1
+        fi
+        echo "$dev" > "$STATE"
+        echo "kirabako-zram: ${mb} MB of swap in compressed memory on $dev"
+        ;;
+    stop)
+        [ -f "$STATE" ] || exit 0
+        dev="$(cat "$STATE")"
+        swapoff "$dev" 2> /dev/null
+        zramctl --reset "$dev" 2> /dev/null
+        rm -f "$STATE"
+        ;;
+    *) echo "usage: kirabako-zram start|stop" >&2; exit 2 ;;
+esac
+exit 0

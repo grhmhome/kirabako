@@ -1,0 +1,9 @@
+{
+  "name": "room",
+  "tile_size": 16,
+  "tiles": 2,
+  "palette": 0,
+  "solid": "0,1",
+  "flags": {},
+  "autotiles": []
+}

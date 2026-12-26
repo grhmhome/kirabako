@@ -1,0 +1,9 @@
+{
+  "name": "fields",
+  "tile_size": 16,
+  "tiles": 5,
+  "palette": 0,
+  "solid": "0,0,0,1,1",
+  "flags": {},
+  "autotiles": []
+}

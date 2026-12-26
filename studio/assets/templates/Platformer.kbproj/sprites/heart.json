@@ -1,0 +1,12 @@
+{
+  "name": "heart",
+  "width": 7,
+  "height": 6,
+  "frames": 1,
+  "palette": 0,
+  "origin": [3, 5],
+  "hitbox": [0, 0, 7, 6],
+  "animations": [
+    { "name": "still", "first": 0, "count": 1, "fps": 1, "loop": true }
+  ]
+}

@@ -1,0 +1,31 @@
+name: Something is wrong
+description: Kirabako, the Studio, a tool or a built-in game does not do what it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can someone else see it?
+      placeholder: |
+        1. Start ...
+        2. Press ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Mac, Windows, Linux, Raspberry Pi, RG CubeXX, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Text it printed, or the error log
+      render: text

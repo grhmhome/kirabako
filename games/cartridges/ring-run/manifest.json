@@ -1,0 +1,16 @@
+{
+  "kirabako": 1,
+  "id": "dev.kirabako.ring-run",
+  "name": "Ring Run",
+  "developer": "Kirabako",
+  "version": "1.0.0",
+  "description": "Fly a little glider through glowing rings and keep clear of the rocks. The example 3D cartridge: kb.d3, OBJ models, fog, billboards and a custom shade table, all in Lua.",
+  "type": "game",
+  "runtime": "lua",
+  "entry": "game/main.lua",
+  "engine": "0.1.0",
+  "palette": ["#0b1026", "#2a3a6e", "#4f86c6", "#9fe0e8", "#fff8e0"],
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A", "START"],
+  "audio": true,
+  "icon": "icon.png"
+}

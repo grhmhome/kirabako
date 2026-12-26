@@ -1,0 +1,96 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Crystal Quest",
+  "id": "studio.crystal-quest",
+  "developer": "Kirabako Studio example",
+  "version": "1.0.0",
+  "description": "A small turn-based role-playing game: Ren and Mio fight slimes and wolves with swords, fire and potions on the way to the Shadow Knight.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    ".......34.......",
+    ".......34.......",
+    "......3344......",
+    "......3344......",
+    ".....333444.....",
+    ".....333444.....",
+    "....33334444....",
+    "....33334444....",
+    "....33334444....",
+    ".....333444.....",
+    ".....333444.....",
+    "......3344......",
+    "......3344......",
+    ".......34.......",
+    ".......34.......",
+    "................" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Crystal", "colors": ["#15131f", "#34466a", "#5e9a68", "#eab47c", "#fcf4ea"] }
+  ],
+  "sprites": ["ren", "mio", "slime", "wolf", "knight", "crystal", "inn", "title-picture"],
+  "tilesets": ["fields"],
+  "scripts": [{ "name": "battle", "file": "battle" }, { "name": "monster", "file": "monster" }, { "name": "inn", "file": "inn" }, { "name": "party", "file": "party" }],
+  "flags": [],
+  "objects": [
+    { "name": "battle", "sprite": -1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "battle" },
+    { "name": "party", "sprite": 0, "behaviour": "topdown", "speed": 64, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "party" },
+    { "name": "slime pack", "sprite": 2, "behaviour": "chaser", "speed": 22, "jump": 0, "gravity": 0, "value": 0, "range": 30, "idle": "play", "move": "play", "script": "monster" },
+    { "name": "wolf pack", "sprite": 3, "behaviour": "chaser", "speed": 36, "jump": 0, "gravity": 0, "value": 0, "range": 64, "idle": "play", "move": "play", "script": "monster" },
+    { "name": "knight", "sprite": 4, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "monster" },
+    { "name": "crystal", "sprite": 5, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "" },
+    { "name": "inn", "sprite": 6, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "inn" }
+  ],
+  "sfx": [
+    { "name": "encounter", "wave": "square", "freq": [220, 880], "envelope": [0, 40, 250], "duty": 50, "vibrato": [60, 200], "arp": [0, 0], "volume": 45 },
+    { "name": "tick", "wave": "square", "freq": [1000, 1000], "envelope": [0, 5, 25], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 25 },
+    { "name": "hit", "wave": "noise", "freq": [800, 200], "envelope": [0, 20, 120], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "fire", "wave": "noise", "freq": [200, 1200], "envelope": [20, 150, 250], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 50 },
+    { "name": "ouch", "wave": "square", "freq": [200, 90], "envelope": [0, 40, 120], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "heal", "wave": "sine", "freq": [523, 1046], "envelope": [0, 150, 250], "duty": 50, "vibrato": [30, 80], "arp": [0, 0], "volume": 45 },
+    { "name": "victory", "wave": "square", "freq": [523, 523], "envelope": [0, 300, 300], "duty": 50, "vibrato": [0, 0], "arp": [7, 150], "volume": 45 },
+    { "name": "start", "wave": "triangle", "freq": [392, 392], "envelope": [0, 120, 200], "duty": 50, "vibrato": [0, 0], "arp": [7, 90], "volume": 45 },
+    { "name": "win", "wave": "square", "freq": [523, 523], "envelope": [0, 400, 700], "duty": 50, "vibrato": [20, 55], "arp": [12, 250], "volume": 45 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Overworld", "bpm": 110, "steps": 64, "channels": [
+      { "wave": "triangle", "volume": 55, "decay": 0, "notes": "72,1,1,74,76,1,79,1,77,1,76,74,76,1,1,1,72,1,1,74,76,1,72,1,74,1,1,1,1,1,0,0,69,1,1,72,77,1,76,1,74,1,72,70,72,1,1,1,69,1,72,77,76,1,74,1,72,1,1,1,1,1,0,0", "effects": "24:vibrato,56:vibrato" },
+      { "wave": "square", "volume": 25, "decay": 200, "notes": "48,0,55,0,48,0,55,0,41,0,48,0,48,0,55,0,48,0,55,0,45,0,52,0,43,0,50,0,43,0,50,0,41,0,48,0,41,0,48,0,46,0,53,0,41,0,48,0,41,0,48,0,43,0,50,0,48,0,55,0,48,0,0,0" },
+      { "wave": "sine", "volume": 25, "decay": 300, "notes": "64,0,0,0,64,0,0,0,69,0,0,0,67,0,0,0,64,0,0,0,64,0,0,0,65,0,0,0,65,0,0,0,60,0,0,0,60,0,0,0,62,0,0,0,64,0,0,0,60,0,0,0,62,0,0,0,64,0,0,0,64,0,0,0" },
+      { "wave": "noise", "volume": 0, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] },
+    { "name": "Battle", "bpm": 160, "steps": 32, "channels": [
+      { "wave": "square", "volume": 40, "decay": 0, "notes": "69,0,69,72,76,0,74,72,71,0,71,74,76,1,1,0,69,0,69,72,76,0,79,77,76,1,1,1,1,1,0,0", "effects": "24:trill" },
+      { "wave": "square", "volume": 25, "decay": 0, "notes": "45,1,0,45,1,1,45,0,43,1,0,43,1,1,43,0,41,1,0,41,1,1,41,0,40,1,0,40,1,1,0,0", "effects": "0:minor,3:minor,6:minor,8:major,11:major,14:major,16:major,19:major,22:major,24:major,27:major" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 40, "decay": 80, "notes": "36,0,79,0,36,0,79,79,36,0,79,0,36,36,79,0,36,0,79,0,36,0,79,79,36,0,79,0,36,36,36,36", "effects": "2:short,6:short,7:short,10:short,14:short,18:short,22:short,23:short,26:short" }
+    ] },
+    { "name": "Final Battle", "bpm": 170, "steps": 32, "channels": [
+      { "wave": "saw", "volume": 35, "decay": 0, "notes": "62,62,65,62,68,1,67,1,62,62,65,62,69,1,1,1,62,62,65,62,68,1,67,1,65,64,62,61,62,1,1,1", "effects": "12:slide-down,28:trill" },
+      { "wave": "square", "volume": 30, "decay": 0, "notes": "38,0,38,50,38,0,38,50,38,0,38,50,38,0,38,50,34,0,34,46,34,0,34,46,33,0,33,45,33,0,33,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 45, "decay": 80, "notes": "36,36,79,0,36,36,79,0,36,36,79,0,36,36,79,79,36,36,79,0,36,36,79,0,36,36,79,0,36,36,36,36", "effects": "2:short,6:short,10:short,14:short,15:short,18:short,22:short,26:short" }
+    ] }
+  ],
+  "look": { "font": "mono", "box": "plain", "background": 0, "border": 4, "ink": 4, "highlight": 3, "speed": 40, "top": false, "blip": "" },
+  "menus": { "pause": false, "lives": 0, "title_menu": false, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "Start", "do": "new" } ] },
+  "dialogues": [],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "title": { "on": true, "title": "CRYSTAL QUEST", "line": "Two heroes, one crystal", "prompt": "Press A to start",
+    "sprite": 7, "anim": "play", "scale": 3, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Overworld" },
+  "ending": { "on": true, "title": "THE CRYSTAL SHINES", "line": "The party reached level {level}", "prompt": "Press A to play again",
+    "sprite": 5, "anim": "play", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Overworld" },
+  "variables": [
+    { "name": "level", "value": 1, "show": false }
+  ],
+  "events": [],
+  "maps": ["fields"],
+  "songs": []
+}

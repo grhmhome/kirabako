@@ -1,0 +1,19 @@
+What this card is made of
+=========================
+
+Kirabako (the console program, its games, kbsys and the start scripts): MIT licence.
+  Inside the console program: Lua 5.4.7 (MIT, Lua.org, PUC-Rio), stb_vorbis (public domain or MIT, Sean Barrett).
+
+Taken unchanged from KNULLI for the RG CubeXX, release 20260511
+(https://github.com/knulli-cfw/knulli-linux, where the sources and build recipes are):
+  Boot loaders (Allwinner boot0, Arm Trusted Firmware, U-Boot)   U-Boot: GPL-2.0-or-later
+  Linux 4.9.170 for the Allwinner H700                            GPL-2.0
+  GNU C library                                                   LGPL-2.1-or-later
+  alsa-lib, amixer (alsa-utils)                                   LGPL-2.1-or-later, GPL-2.0-or-later
+  fsck.fat (dosfstools)                                           GPL-3.0-or-later
+
+BusyBox 1.36.1, unchanged: GPL-2.0 (https://busybox.net, https://github.com/mirror/busybox; the configuration it was
+built with is platform/rg-cubexx/image/busybox.config in the Kirabako project).
+
+These programs come without any warranty. The full licence texts are at https://www.gnu.org/licenses/.
+Anbernic and RG CubeXX are names of their owner, who has nothing to do with this card.

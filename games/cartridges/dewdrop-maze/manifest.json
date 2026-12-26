@@ -1,0 +1,16 @@
+{
+  "kirabako": 1,
+  "id": "dev.kirabako.dewdrop-maze",
+  "name": "Dewdrop Maze",
+  "developer": "Kirabako",
+  "version": "1.0.0",
+  "description": "Pip the firefly gathers the dewdrops of a night garden while four moths chase her. Light a lantern to turn the tables. The example maze-chase cartridge.",
+  "type": "game",
+  "runtime": "lua",
+  "entry": "game/main.lua",
+  "engine": "0.1.0",
+  "palette": ["#0b1424", "#1f4a36", "#4d8a52", "#f4cf62", "#fff6df"],
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A", "START"],
+  "audio": true,
+  "icon": "icon.png"
+}

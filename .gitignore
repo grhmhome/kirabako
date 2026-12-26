@@ -1,0 +1,16 @@
+build*/
+/dist/
+/sdk/native-template/bin/
+# screenshots left in the project's own folder; pictures anywhere else belong to games, projects and pages
+/*.png
+.DS_Store
+compile_commands.json
+test_os_data/
+test_display_data/
+test_docs_data/
+# made by the build scripts; downloads belong on the Releases page
+/platform/*/dist/
+/platform/rg-cubexx/image/knulli-base.tar.xz
+*.kbx
+*.img.gz
+*.kbu

@@ -1,0 +1,34 @@
+name: Build and test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest,     name: Mac (Apple silicon) }
+          - { os: ubuntu-24.04-arm, name: Linux arm64 }
+          - { os: ubuntu-24.04,     name: Linux x86_64 }
+    runs-on: ${{ matrix.os }}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: SDL2 (Mac)
+        if: runner.os == 'macOS'
+        run: brew install sdl2
+      - name: SDL2 (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKIRABAKO_WERROR=ON
+      - name: Build
+        run: cmake --build build -j4
+      - name: Test
+        # test_pacing measures real time, which a shared machine does not keep
+        run: ctest --test-dir build --output-on-failure -E test_pacing

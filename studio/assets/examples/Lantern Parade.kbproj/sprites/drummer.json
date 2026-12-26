@@ -1,0 +1,12 @@
+{
+  "name": "drummer",
+  "width": 17,
+  "height": 24,
+  "frames": 2,
+  "palette": 0,
+  "origin": [8, 23],
+  "hitbox": [0, 0, 17, 24],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 4, "loop": true }
+  ]
+}

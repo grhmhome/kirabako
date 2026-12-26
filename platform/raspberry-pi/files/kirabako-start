@@ -1,0 +1,92 @@
+#!/bin/sh
+# Starts Kirabako with the Raspberry Pi's settings (from /etc/kirabako.conf). Run by kirabako.service as the
+# kirabako user. KB_ROOT is for tests only (a fake root folder).
+R="${KB_ROOT:-}"
+CONF="$R/etc/kirabako.conf"
+AUDIO=auto
+BOARD=pi
+SPEAKERS=1
+[ -r "$CONF" ] && . "$CONF"
+MODEL="Raspberry Pi"
+if [ -r "$R/proc/device-tree/model" ]; then MODEL="$(tr -d '\000' < "$R/proc/device-tree/model")"; fi
+if [ "$BOARD" = handheld ]; then
+    MODEL="Kirabako"
+    AUDIO=handheld
+    # HOME held goes home, HOME + up/down is the volume, HOME + left/right the brightness
+    export KIRABAKO_SYSTEM_KEYS=1 KIRABAKO_HOME_KEY=HOME
+    export KIRABAKO_CMD_SETCLOCK="sudo -n /opt/kirabako/lib/kirabako-clock"
+fi
+export KIRABAKO_DEVICE_MODEL="$MODEL"
+export KIRABAKO_CMD_POWEROFF="sudo -n /usr/bin/systemctl poweroff"
+export KIRABAKO_CMD_REBOOT="sudo -n /usr/bin/systemctl reboot"
+# the processor: full speed while a game runs, as the system had it in the menus (kirabako.service lets Kirabako set it)
+GOV="$(cat "$R/sys/devices/system/cpu/cpufreq/policy0/scaling_governor" 2> /dev/null)"
+[ "$GOV" = performance ] && GOV=ondemand
+if [ -n "$GOV" ]; then export KIRABAKO_CPU_GAMES=performance KIRABAKO_CPU_MENUS="$GOV"; fi
+export KIRABAKO_FRONTEND_NAME="Linux console"
+export KIRABAKO_FRONTEND_FLAG="${RUNTIME_DIRECTORY:-$R/run/kirabako}/frontend"
+# installed cartridges: the data folder, the "kirabako" folder on the boot partition (fill it from your computer),
+# then the examples that come with Kirabako
+export KIRABAKO_GAMES_DIRS="$R/var/lib/kirabako/cartridges:$R/boot/firmware/kirabako/cartridges:$R/opt/kirabako/cartridges"
+# a USB card reader or stick is mounted here by kirabako-card (read-only, so it can be pulled out at any time)
+export KIRABAKO_CARD_DIRS="$R/media/kirabako/*"
+# At boot the service starts before the drivers have finished loading, so wait for them (briefly):
+# - the screen: with the KMS driver (dtoverlay=vc4-kms-v3d, Raspberry Pi OS's default) the firmware's temporary
+#   framebuffer comes first, in the wrong size, and goes away when the driver takes over: wait (up to 10 s) for
+#   the driver's own, whose name ends in "drmfb" (vc4drmfb). Without KMS any /dev/fb0 will do (up to 5 s)
+# - the sound card: listed in /proc/asound and its control device ready to open (udev sets that up), up to 3 s;
+#   auto gives the HDMI screen's sound up to a second longer once the headphone jack is there
+fb_ready() {
+    [ -w "$R/dev/fb0" ] || return 1
+    [ "$KMS" = yes ] || return 0
+    n="$(cat "$R/sys/class/graphics/fb0/name" 2> /dev/null)"
+    case "$n" in simple*) return 1 ;; *drmfb) return 0 ;; *) return 1 ;; esac
+}
+card_ready() {   # card_ready NAME: /proc/asound/NAME links to cardN, and /dev/snd/controlCN can be opened
+    c="$(readlink "$R/proc/asound/$1" 2> /dev/null)" || return 1
+    [ -n "$c" ] && [ -w "$R/dev/snd/controlC${c#card}" ]
+}
+KMS=no
+if grep -qs '^[[:space:]]*dtoverlay=vc4-kms' "$R/boot/firmware/config.txt"; then KMS=yes; fi
+if [ "$KMS" = yes ]; then limit="${KB_FB_WAIT:-100}"; else limit="${KB_FB_WAIT:-50}"; fi
+i=0
+while ! fb_ready && [ "$i" -lt "$limit" ]; do sleep 0.1; i=$((i + 1)); done
+if ! fb_ready; then echo "kirabako-start: the display driver's screen did not appear; using /dev/fb0 as it is" >&2; fi
+i=0
+while [ "$i" -lt "${KB_SND_WAIT:-30}" ]; do
+    case "$AUDIO" in
+        handheld) card_ready Kirabako && break ;;
+        hdmi) card_ready vc4hdmi && break ;;
+        headphones) card_ready Headphones && break ;;
+        *) card_ready vc4hdmi && break
+           card_ready Headphones && [ "$i" -ge 10 ] && break ;;
+    esac
+    sleep 0.1; i=$((i + 1))
+done
+# auto: the HDMI screen's sound if the Pi has an HDMI sound card (ALSA's plain default device stays silent on
+# Raspberry Pi OS Lite), otherwise the headphone jack, otherwise ALSA's default
+if [ "$AUDIO" = auto ]; then
+    if card_ready vc4hdmi; then AUDIO=hdmi
+    elif card_ready Headphones; then AUDIO=headphones; fi
+fi
+case "$AUDIO" in
+    handheld)
+        export KIRABAKO_ALSA_DEVICE="default:CARD=Kirabako"
+        # the sound chip (WM8960) starts with nothing connected to its outputs. One speaker plays both channels:
+        # with a second one on the board, put SPEAKERS=2 in /etc/kirabako.conf
+        mix() { ${KB_AMIXER:-amixer} -q -c Kirabako sset "$@" > /dev/null 2>&1 || echo "kirabako-start: sound setting $1 not taken" >&2; }
+        mix 'Left Output Mixer PCM' on
+        mix 'Right Output Mixer PCM' on
+        mix 'Playback' 255
+        mix 'Speaker' 121
+        mix 'Headphone' 109
+        if [ "$SPEAKERS" = 2 ]; then mix 'DAC Mono Mix' Stereo; else mix 'DAC Mono Mix' Mono; fi
+        ;;
+    hdmi) export KIRABAKO_ALSA_DEVICE="default:CARD=vc4hdmi" ;;
+    headphones) export KIRABAKO_ALSA_DEVICE="default:CARD=Headphones" ;;
+    *) ;;
+esac
+# button overrides (same format as on the RG CubeXX)
+if [ -f "$R/var/lib/kirabako/pad.cfg" ]; then export KIRABAKO_PADMAP="$R/var/lib/kirabako/pad.cfg"; fi
+mkdir -p "$R/var/lib/kirabako/cartridges" 2>/dev/null
+exec "$R/opt/kirabako/bin/kirabako" --data-dir "$R/var/lib/kirabako" ${KIRABAKO_ARGS:-}

@@ -1,0 +1,16 @@
+{
+  "kirabako": 1,
+  "id": "com.example.my-game",
+  "name": "My Game",
+  "developer": "Your Name",
+  "version": "0.1.0",
+  "description": "Describe your game here.",
+  "type": "game",
+  "runtime": "lua",
+  "entry": "game/main.lua",
+  "engine": "0.1.0",
+  "palette": "Kawaii",
+  "controls": ["UP", "DOWN", "LEFT", "RIGHT", "A"],
+  "audio": true,
+  "icon": "icon.png"
+}

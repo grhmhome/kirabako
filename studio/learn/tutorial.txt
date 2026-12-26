@@ -1,0 +1,302 @@
+# Kirabako Studio: your first game, step by step (the Tutorial window, and docs/STUDIO_TUTORIAL.md).
+# "=== chapter" starts a chapter (title:, about:). "=== step" starts a step: lines "name: value", then "words:"
+# (paragraphs, a blank line between them) to the next "===".
+#   id:      what the Studio checks to tick the step off (st_tutorial.c); "read" steps tick themselves
+#   go:      the page Show me opens: guide settings screens vars palette sprite tileset sfx map object export
+#   point:   the buttons the window points at, "A | B" (labels; "##key" matches a label ending in it)
+#   minutes: about how long it takes
+# Lines starting with # are notes for whoever edits this file.
+
+=== chapter
+title: Getting ready
+about: What you will make, and the game's name.
+
+=== step
+id: read
+title: What you will make
+go: guide
+minutes: 2
+words:
+In about an hour you will make a small platform game from nothing: a hero who runs and jumps, berries to collect, a slime to stomp on, a flag at the end of each level, sounds and a title screen. At the end you will have a cartridge that plays on the Kirabako console.
+
+This window stays open while you work. Each step says what to do. Show me opens the right page, and a glowing box shows which button to press. When you have done a step, it is ticked off by itself. Next goes on.
+
+You can close this window at any time (your game is kept) and open it again with Tutorial at the bottom right. Save often: Save is at the top, or press Cmd+S.
+
+=== step
+id: name
+title: Give your game a name
+go: settings
+point: Game settings
+minutes: 1
+words:
+Every game needs a name. Open Game settings (Show me) and type a name into the Name box, for example Berry Hop. The console's Library shows it under your game's icon.
+
+Leave the ID as it is for now. It is how the console tells games apart.
+
+=== step
+id: read
+title: Choose colours (you can skip this)
+go: palette
+minutes: 2
+words:
+A Kirabako game has five colours. The Colours page (Show me) shows them: click one and change it with the sliders, or try another set from the list. The pictures you draw use the five places, not the colours themselves, so you can change the colours later and everything follows.
+
+Nothing to tick here: press Next when you are happy.
+
+=== chapter
+title: Tiles: what levels are made of
+about: Squares to build the ground with, and a flag for the end of a level.
+
+=== step
+id: tileset
+title: Make a tile set
+go: tileset
+point: + Tile set
+minutes: 1
+words:
+Levels are built from tiles: small squares you paint the map with, like a mosaic. Go to the Art tab (Show me). Under Tile sets, the Tile size box says 16: that is a good size. Press + Tile set.
+
+A tile set appears with one empty tile, and a big drawing canvas.
+
+=== step
+id: ground
+title: Draw the ground
+go: tileset
+point: ##solid
+minutes: 4
+words:
+Draw a tile of ground on the big canvas: choose a colour from the five at the side and click or drag on the squares. Earth at the bottom and a line of grass at the top looks good, but anything works.
+
+Then press the button under the tiles that says collision: off, so that it says on. Collision on means the tile is solid: the hero can stand on it and cannot walk through it.
+
+=== step
+id: goal
+title: Draw a flag that ends the level
+go: tileset
+point: + Tile | + Flag
+minutes: 4
+words:
+Press + Tile to add a second tile, and draw a flag on a pole on it. Leave its collision off, so the hero can walk into it.
+
+Now give it the goal flag: press + Flag and choose goal. Flags tell the game what a tile does. Touching a tile with the goal flag finishes the map.
+
+=== chapter
+title: Sprites: pictures of things that move
+about: The hero, a berry and a slime, and a little walking animation.
+
+=== step
+id: hero
+title: Draw your hero
+go: sprite
+point: + Sprite
+minutes: 5
+words:
+Sprites are the pictures of things that move: the hero, enemies, things to pick up. On the Art tab, under Sprites, the boxes say 16 and 16: the size in pixels. Press + Sprite.
+
+Draw your hero on the canvas. Clear squares are see-through. Make it fill most of the square: big eyes and a clear shape read well on a small screen.
+
+In the Sprite name box beside the canvas, type hero.
+
+=== step
+id: walk
+title: Make it walk
+go: sprite
+point: Duplicate | + Animation
+minutes: 4
+words:
+An animation is a few pictures shown one after another. Press Duplicate (under the canvas, by the frames): a copy of your hero appears as frame 2. Change its legs a little, as if it is taking a step.
+
+A sprite starts with one animation, idle: its first frame, for standing still. Press + Animation for a second one. It plays all the frames (First 0, count 2) eight times a second. In its Animation box, change its name to walk. The game shows walk while the hero moves. Onion shows the frame before, faintly, to help you draw.
+
+=== step
+id: berry
+title: Draw a berry
+go: sprite
+point: + Sprite
+minutes: 2
+words:
+Press + Sprite again and draw a berry (or a coin, or a star: anything to collect). Call it berry. It can be smaller than the square: draw it in the middle.
+
+=== step
+id: slime
+title: Draw a slime
+go: sprite
+point: + Sprite
+minutes: 2
+words:
+One more: press + Sprite and draw an enemy, a round slime with two eyes for example. Call it slime.
+
+=== chapter
+title: Objects: what things do
+about: The hero is a player, the berry is collected, the slime walks to and fro.
+
+=== step
+id: player
+title: Make the player
+go: object
+point: + Object
+minutes: 2
+words:
+A sprite is only a picture. An object is a thing in the game: a picture plus a behaviour, which says how it moves and what it does. Go to the Objects tab (Show me) and press + Object.
+
+The first object is the player, already set to Player: platformer (seen from the side: it runs and jumps). Check that its sprite is your hero (the Sprite button), and choose walk for Moving.
+
+=== step
+id: berry_obj
+title: Make the berry
+go: object
+point: Collectible##beh
+minutes: 2
+words:
+Press + Object again. Call this one berry, choose your berry sprite with the Sprite button, and choose the behaviour Collectible. Collectibles disappear when the player touches them and add their Score value to the score.
+
+=== step
+id: enemy_obj
+title: Make the slime
+go: object
+point: Enemy: patrol##beh
+minutes: 2
+words:
+Press + Object once more. Call it slime, choose your slime sprite and the behaviour Enemy: patrol. A patrol enemy walks to and fro and turns at walls and edges. Touching it hurts the player, but jumping on it from above stomps it.
+
+=== chapter
+title: Your first level
+about: A map: ground, the hero, berries, a slime and the flag.
+
+=== step
+id: map
+title: Make a map
+go: map
+point: + Map
+minutes: 1
+words:
+Maps are your levels. Go to the World tab (Show me). The size boxes say how many tiles wide and high a new map is: 30 by 15, two screens wide, so the level scrolls (15 by 15 is exactly one screen). Press + Map.
+
+=== step
+id: paint
+title: Paint the ground
+go: map
+minutes: 4
+words:
+On the right, click your ground tile. Then click and drag on the map to paint. Paint a floor along the bottom, two or three rows deep. Leave a gap or two to jump over, and paint some floating blocks to jump onto.
+
+Erase (above the map) takes tiles away; Paint goes back to painting. The hero can jump about two tiles high.
+
+=== step
+id: place_player
+title: Put the hero on the map
+go: map
+point: ##place0
+minutes: 1
+words:
+Under Objects on the right, click player. Then click the map, on the left, just above the floor. That is where the hero starts.
+
+=== step
+id: place_more
+title: Berries and a slime
+go: map
+minutes: 3
+words:
+Click berry on the right and click the map in a few places: put at least three berries, some on the floating blocks. Then click slime and put one on the floor, away from where the hero starts.
+
+=== step
+id: place_goal
+title: Put the flag at the end
+go: map
+minutes: 1
+words:
+Click your flag tile on the right and paint it once at the far right end of the level, standing on the floor. Reaching it finishes the level.
+
+=== step
+id: play
+title: Play it!
+go: map
+point: Play
+minutes: 4
+words:
+Press Play at the top. Your game runs in a window over the Studio. Click the game, then use the arrow keys to run and Z to jump (X is the other button). Collect the berries, jump on the slime, reach the flag.
+
+Too hard or too easy? Stop the game and change things: on the Objects tab, the player's Speed and Jump height; on the map, the gaps. Press Play again any time. While the game runs, changes you make are put into it by themselves.
+
+=== chapter
+title: Sound, words and a rule of your own
+about: A sound for collecting, a berry counter and an event.
+
+=== step
+id: sound
+title: A sound for the berries
+go: sfx
+point: + Sound effect
+minutes: 3
+words:
+Go to the Sound tab (Show me) and press + Sound effect. Press Coin for a ready-made coin sound (press it again for another one, or Mutate to change it a little). Play plays it.
+
+Now name it collect in the Sound name box. A project sound with the same name as one of the game's own sounds plays instead of it: collect is the sound for picking things up.
+
+=== step
+id: variable
+title: A berry counter
+go: vars
+point: + Variable
+minutes: 2
+words:
+A variable is a number the game remembers. On the Game tab, open Variables (Show me) and press + Variable. Name it berries, leave Starts at as 0, and press its On screen button so it says yes. Now BERRIES 0 shows in the corner while you play.
+
+=== step
+id: event
+title: Count the berries with an event
+go: object
+point: ##obj
+minutes: 5
+words:
+Events are rules, with no code: when something happens, do something. On the Objects tab click berry, then Edit events.
+
+Press + Event and choose When the player touches it. Then press + Action and choose Add to a variable. Choose berries and leave 1. That reads: when the player touches a berry, add 1 to berries.
+
+Play the game and watch the counter go up. Show as Lua shows the same rule as Lua code, if you are curious.
+
+=== chapter
+title: Finishing touches
+about: A second level, a title screen, and a cartridge.
+
+=== step
+id: map2
+title: A second level
+go: map
+point: + Map
+minutes: 5
+words:
+Press + Map again on the World tab to make map 2. Paint it with ground, put the hero on it (every map needs the player), add berries, slimes and a flag at the end. Make it a little harder than the first.
+
+When the flag is reached on map 1, the game goes on to map 2. After the last map comes the end screen.
+
+=== step
+id: title
+title: A title screen
+go: screens
+point: Title & end screens
+minutes: 2
+words:
+On the Game tab open Title & end screens (Show me). The title screen shows before the game starts. Change the line under the title if you like, then choose your hero as its picture (the Picture button) and make it 4 times bigger. The preview shows what you will see.
+
+=== step
+id: export
+title: Make the cartridge
+go: export
+point: Export##go
+minutes: 2
+words:
+On the Game tab open Export (Show me). Type a short description, and press Start from a sprite for the icon if you like. Then press Export.
+
+The Studio checks the game and makes a .kbx cartridge file. Copy it to a Kirabako SD card or to the simulator's Library, and your game is on the console.
+
+=== step
+id: read
+title: Well done!
+go: guide
+minutes: 1
+words:
+You made a game: tiles, sprites, objects, maps, a sound, a variable and an event. Everything else in the Studio is more of the same ideas.
+
+Ideas for what next: a second enemy that chases (Enemy: chaser); spikes (a tile with the hazard flag); a sign that talks (a dialogue, and an event When the player talks to it); music (Sound tab, + Tune); more levels. The event reference (Events page, Reference) explains every event, and Learn Lua (Scripts tab) is there when you want to write code.

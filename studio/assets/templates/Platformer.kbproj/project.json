@@ -1,0 +1,148 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Platformer",
+  "id": "studio.platformer",
+  "developer": "Me",
+  "version": "1.0.0",
+  "description": "A platformer template: two levels with coins, slimes, stars to throw, moving planks, a checkpoint, spikes, hills that move behind, a song and best scores. Change the art (Art), levels (World), speeds (Objects), music (Sound) and words (Game).",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "......0000......",
+    ".....033330.....",
+    "....03333330....",
+    "....03040430....",
+    "....03444430....",
+    ".....034430.....",
+    "......0000......",
+    ".....022220.....",
+    "....02222220....",
+    "...0302222030...",
+    "...0.022220.0...",
+    ".....022220.....",
+    ".....01..10.....",
+    ".....01..10.....",
+    "....011..110....",
+    "................" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Kawaii", "colors": ["#4a1028", "#c8203c", "#f0609a", "#ffb8d4", "#fff6fa"] }
+  ],
+  "sprites": ["hero", "coin", "slime", "bat", "sign", "plank", "checkpoint", "star", "hills", "heart", "heart-empty"],
+  "tilesets": ["ground"],
+  "scripts": [],
+  "flags": [],
+  "objects": [
+    { "name": "hero", "sprite": 0, "behaviour": "platformer", "speed": 90, "jump": 56, "gravity": 60, "value": 0, "range": 0, "idle": "idle", "move": "walk", "script": "" },
+    { "name": "coin", "sprite": 1, "behaviour": "collectible", "speed": 0, "jump": 0, "gravity": 0, "value": 10, "range": 0, "idle": "play", "move": "", "script": "" },
+    { "name": "slime", "sprite": 2, "behaviour": "patrol", "speed": 30, "jump": 0, "gravity": 60, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "" },
+    { "name": "bat", "sprite": 3, "behaviour": "chaser", "speed": 35, "jump": 0, "gravity": 0, "value": 0, "range": 90, "idle": "play", "move": "play", "script": "" },
+    { "name": "sign", "sprite": 4, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "plank", "sprite": 5, "behaviour": "lift", "speed": 30, "jump": 0, "gravity": 0, "value": 0, "range": 72, "idle": "", "move": "", "script": "" },
+    { "name": "plank going up", "sprite": 5, "behaviour": "lift", "speed": 30, "jump": 0, "gravity": 0, "value": 0, "range": 88, "idle": "", "move": "", "script": "", "way": 1 },
+    { "name": "checkpoint", "sprite": 6, "behaviour": "checkpoint", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "down", "move": "up", "script": "" },
+    { "name": "star", "sprite": 7, "behaviour": "shot", "speed": 150, "jump": 0, "gravity": 0, "value": 0, "range": 110, "idle": "play", "move": "play", "script": "" }
+  ],
+  "sfx": [
+    { "name": "letter", "wave": "square", "freq": [880, 880], "envelope": [0, 10, 20], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 20 },
+    { "name": "jump", "wave": "square", "freq": [300, 620], "envelope": [0, 40, 80], "duty": 40, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "collect", "wave": "triangle", "freq": [988, 1976], "envelope": [0, 30, 90], "duty": 50, "vibrato": [0, 0], "arp": [12, 40], "volume": 50 },
+    { "name": "hurt", "wave": "noise", "freq": [300, 80], "envelope": [0, 60, 200], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "stomp", "wave": "square", "freq": [500, 150], "envelope": [0, 30, 90], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "win", "wave": "square", "freq": [523, 1046], "envelope": [0, 200, 300], "duty": 50, "vibrato": [0, 0], "arp": [7, 80], "volume": 45 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Theme", "bpm": 132, "steps": 32, "channels": [
+      { "wave": "square", "volume": 60, "decay": 0, "notes": "72,1,76,1,79,1,76,1,77,1,81,1,79,1,1,1,76,1,79,1,84,1,83,1,81,1,79,1,76,1,1,1" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "48,0,55,0,48,0,55,0,53,0,60,0,55,0,47,0,45,0,52,0,45,0,52,0,53,0,55,0,48,0,55,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 50, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] }
+  ],
+  "look": { "font": "sans", "box": "round", "background": 0, "border": 3, "ink": 4, "highlight": 3, "speed": 45, "top": false, "blip": "letter" },
+  "menus": { "pause": true, "lives": 3, "title_menu": true, "saves": 1, "autosave": true,
+    "title_items": [
+      { "text": "New game", "do": "new" },
+      { "text": "Continue", "do": "continue" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" },
+      { "text": "Settings", "do": "settings" } ] },
+  "dialogues": [
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": 1, "text": "Left and Right run. A jumps: hold it to jump higher. Up and Down climb ladders." },
+      { "who": "", "portrait": 1, "text": "Pick up coins. Stomp on slimes from above, or throw stars with B. Keep away from the bat and the spikes." },
+      { "who": "", "portrait": 1, "text": "Reach the flag at the end of each level. START pauses; the game saves at every level." } ] },
+    { "name": "Sign", "lines": [
+      { "who": "Sign", "portrait": -1, "text": "Jump on a slime to stomp it. Bats chase you when you come close: throw a star with B!" } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { "A": "Jump", "B": "Throw a star", "START": "Pause" } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "particles": [
+    { "name": "sparkle", "kind": "burst", "count": 12, "rate": 30, "duration": 0, "angle": 270, "spread": 180,
+      "speed": [30, 90], "gravity": 60, "drag": 30, "life": [3, 6], "size": 1, "jitter": 2, "colours": [4, 3, 2] }
+  ],
+  "hud": [
+    { "name": "hearts", "kind": "icons", "x": 5, "y": 5, "w": 60, "h": 6, "text": "",
+      "value": "lives", "var": "", "max": 3, "digits": 0, "clock": false, "sprite": 9, "sprite2": 10, "spacing": 2,
+      "ink": 4, "back": -1, "edge": -1, "game_font": false, "scale": 1, "if": "", "op": "=", "is": 0 },
+    { "name": "score", "kind": "number", "x": 199, "y": 5, "w": 60, "h": 6, "text": "",
+      "value": "score", "var": "", "max": 3, "digits": 6, "clock": false, "sprite": -1, "sprite2": -1, "spacing": 2,
+      "ink": 4, "back": -1, "edge": 0, "game_font": false, "scale": 1, "if": "", "op": "=", "is": 0 },
+    { "name": "coins left", "kind": "number", "x": 5, "y": 15, "w": 60, "h": 6, "text": "COINS ",
+      "value": "left", "var": "", "max": 3, "digits": 0, "clock": false, "sprite": -1, "sprite2": -1, "spacing": 2,
+      "ink": 4, "back": -1, "edge": 0, "game_font": false, "scale": 1, "if": "", "op": "=", "is": 0 }
+  ],
+  "title": { "on": true, "title": "PLATFORMER", "line": "A Kirabako Studio template", "prompt": "",
+    "sprite": 0, "anim": "idle", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Theme",
+    "transition": { "kind": "fade", "colour": 0, "time": 4 } },
+  "ending": { "on": true, "title": "YOU WIN!", "line": "Thanks for playing", "prompt": "Press A to play again",
+    "sprite": 0, "anim": "walk", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "",
+    "transition": { "kind": "fade", "colour": 0, "time": 4 },
+    "best_scores": true },
+  "variables": [],
+  "events": [
+    { "for": "object", "index": 4, "when": "talk", "param": 0,
+      "do": [
+        { "do": "dialogue", "ref": "Sign" }
+      ] },
+    { "for": "game", "index": 0, "when": "start", "param": 0,
+      "do": [
+        { "do": "message", "a": 20, "text": "Run to the flag!" }
+      ] },
+    { "for": "object", "index": 1, "when": "touch", "param": 0,
+      "do": [
+        { "do": "particles", "ref": "sparkle" }
+      ] },
+    { "for": "object", "index": 0, "when": "button", "param": 1,
+      "do": [
+        { "do": "shoot", "b": 2, "ref": "star" }
+      ] },
+    { "for": "object", "index": 2, "when": "removed", "param": 0,
+      "do": [
+        { "do": "particles", "ref": "sparkle" },
+        { "do": "score", "a": 20 }
+      ] },
+    { "for": "object", "index": 3, "when": "removed", "param": 0,
+      "do": [
+        { "do": "particles", "ref": "sparkle" },
+        { "do": "score", "a": 20 }
+      ] },
+    { "for": "map", "index": 0, "when": "none_left", "param": 1,
+      "do": [
+        { "do": "score", "a": 100 },
+        { "do": "message", "a": 20, "text": "Every coin! +100" },
+        { "do": "sound", "ref": "win" }
+      ] },
+    { "for": "map", "index": 1, "when": "none_left", "param": 1,
+      "do": [
+        { "do": "score", "a": 100 },
+        { "do": "message", "a": 20, "text": "Every coin! +100" },
+        { "do": "sound", "ref": "win" }
+      ] }
+  ],
+  "maps": ["level-1", "level-2"],
+  "songs": ["level-song"]
+}

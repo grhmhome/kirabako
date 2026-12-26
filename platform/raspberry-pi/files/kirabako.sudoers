@@ -1,0 +1,2 @@
+# Kirabako may switch the Raspberry Pi off, restart it (Settings → Device) and set the handheld's clock, nothing else.
+kirabako ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot, /opt/kirabako/lib/kirabako-clock

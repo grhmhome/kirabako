@@ -1,0 +1,195 @@
+// Kirabako handheld: everything on its circuit board around the Raspberry Pi Compute Module 0 Lite (no Wi-Fi).
+// See README.md in this folder for the pin list. Compile: dtc -@ -I dts -O dtb -o kirabako-handheld.dtbo kirabako-handheld.dts
+// config.txt: dtoverlay=vc4-kms-v3d, then dtoverlay=kirabako-handheld
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "brcm,bcm2835";
+
+	/* ---- pins ---- */
+	fragment@0 {
+		target = <&gpio>;
+		__overlay__ {
+			kb_key_pins: kb_key_pins {      /* buttons connect the pin to ground: inputs with pull-ups */
+				brcm,pins = <0 1 5 6 7 8 9 10 11 13 15 16 17>;
+				brcm,function = <0>;
+				brcm,pull = <2>;
+			};
+			kb_out_pins: kb_out_pins {      /* 4: power off (low = off); 14: screen reset */
+				brcm,pins = <14>;
+				brcm,function = <1>;
+				brcm,pull = <0>;
+			};
+			kb_light_pins: kb_light_pins {  /* 12: backlight, PWM0 */
+				brcm,pins = <12>;
+				brcm,function = <4>;
+				brcm,pull = <0>;
+			};
+			kb_card_pins: kb_card_pins {    /* 22 clock, 23 command, 24-27 data: SD1 */
+				brcm,pins = <22 23 24 25 26 27>;
+				brcm,function = <7>;
+				brcm,pull = <0 2 2 2 2 2>;
+			};
+		};
+	};
+	/* 14 and 15 are the serial port's pins otherwise */
+	fragment@1 {
+		target = <&uart1>;
+		__overlay__ { status = "disabled"; };
+	};
+
+	/* ---- buttons, power ---- */
+	fragment@2 {
+		target-path = "/";
+		__overlay__ {
+			kb_keys: kirabako-buttons {
+				compatible = "gpio-keys";
+				label = "Kirabako buttons";
+				pinctrl-names = "default";
+				pinctrl-0 = <&kb_key_pins>;
+				l     { label = "L";      linux,code = <310>; gpios = <&gpio 0 1>;  debounce-interval = <5>; };
+				r     { label = "R";      linux,code = <311>; gpios = <&gpio 1 1>;  debounce-interval = <5>; };
+				up    { label = "UP";     linux,code = <544>; gpios = <&gpio 5 1>;  debounce-interval = <5>; };
+				down  { label = "DOWN";   linux,code = <545>; gpios = <&gpio 6 1>;  debounce-interval = <5>; };
+				left  { label = "LEFT";   linux,code = <546>; gpios = <&gpio 7 1>;  debounce-interval = <5>; };
+				right { label = "RIGHT";  linux,code = <547>; gpios = <&gpio 8 1>;  debounce-interval = <5>; };
+				a     { label = "A";      linux,code = <304>; gpios = <&gpio 9 1>;  debounce-interval = <5>; };
+				b     { label = "B";      linux,code = <305>; gpios = <&gpio 10 1>; debounce-interval = <5>; };
+				c     { label = "C";      linux,code = <306>; gpios = <&gpio 11 1>; debounce-interval = <5>; };
+				select{ label = "SELECT"; linux,code = <314>; gpios = <&gpio 13 1>; debounce-interval = <5>; };
+				start { label = "START";  linux,code = <315>; gpios = <&gpio 16 1>; debounce-interval = <5>; };
+				home  { label = "HOME";   linux,code = <316>; gpios = <&gpio 17 1>; debounce-interval = <5>; };
+			};
+			kb_power: kirabako-power-key {          /* the power switch chip's "pressed" signal */
+				compatible = "gpio-keys";
+				label = "Kirabako power";
+				power { label = "POWER"; linux,code = <116>; gpios = <&gpio 15 1>; debounce-interval = <20>; };
+			};
+			kb_off: kirabako-power-off {            /* the last thing Linux does: tell that chip to cut the power */
+				compatible = "gpio-poweroff";
+				gpios = <&gpio 4 1>;
+				timeout-ms = <3000>;
+			};
+			kb_light: kirabako-backlight {
+				compatible = "pwm-backlight";
+				pwms = <&pwm 0 50000 0>;                /* 20 kHz: above hearing */
+				brightness-levels = <0 1023>;
+				num-interpolated-steps = <1023>;
+				default-brightness-level = <600>;
+			};
+			kb_mclk: kirabako-mclk {                /* the sound chip's own 24 MHz crystal oscillator */
+				compatible = "fixed-clock";
+				#clock-cells = <0>;
+				clock-frequency = <24000000>;
+			};
+		};
+	};
+	fragment@3 {
+		target = <&pwm>;
+		__overlay__ {
+			pinctrl-names = "default";
+			pinctrl-0 = <&kb_light_pins>;
+			assigned-clock-rates = <100000000>;
+			status = "okay";
+		};
+	};
+
+	/* ---- screen: TDO TL040HDS31, 720 x 720, two data lanes, on DSI1 ---- */
+	fragment@4 {
+		target = <&dsi1>;
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+			port {
+				kb_dsi_out: endpoint { remote-endpoint = <&kb_panel_in>; };
+			};
+			kb_panel: panel@0 {
+				compatible = "tdo,4.0-dsi-tl040hds31";
+				reg = <0>;
+				pinctrl-names = "default";
+				pinctrl-0 = <&kb_out_pins>;
+				reset-gpios = <&gpio 14 1>;
+				backlight = <&kb_light>;
+				port {
+					kb_panel_in: endpoint { remote-endpoint = <&kb_dsi_out>; };
+				};
+			};
+		};
+	};
+
+	/* ---- the cartridge slot: a second SD card, looked for once a second ---- */
+	fragment@5 {
+		target = <&mmcnr>;
+		__overlay__ { status = "disabled"; };
+	};
+	fragment@6 {
+		target = <&mmc>;
+		__overlay__ {
+			pinctrl-names = "default";
+			pinctrl-0 = <&kb_card_pins>;
+			bus-width = <4>;
+			broken-cd;
+			no-sdio;
+			no-mmc;
+			status = "okay";
+		};
+	};
+	fragment@7 {
+		target-path = "/aliases";
+		__overlay__ { mmc1 = "/soc/mmc@7e300000"; };
+	};
+
+	/* ---- on the I2C bus (pins 2, 3): sound, battery gauge, clock ---- */
+	fragment@8 {
+		target = <&i2c1>;
+		__overlay__ {
+			#address-cells = <1>;
+			#size-cells = <0>;
+			clock-frequency = <400000>;
+			status = "okay";
+			kb_codec: wm8960@1a {
+				compatible = "wlf,wm8960";
+				reg = <0x1a>;
+				#sound-dai-cells = <0>;
+				AVDD-supply = <&vdd_3v3_reg>;
+				DBVDD-supply = <&vdd_3v3_reg>;
+				DCVDD-supply = <&vdd_3v3_reg>;
+				SPKVDD1-supply = <&vdd_5v0_reg>;
+				SPKVDD2-supply = <&vdd_5v0_reg>;
+				clocks = <&kb_mclk>;
+				clock-names = "mclk";
+				wlf,shared-lrclk;
+				wlf,hp-cfg = <2 2 3>;                   /* plugging in headphones silences the speaker (JD2) */
+			};
+			fuel-gauge@36 {
+				compatible = "maxim,max17048";
+				reg = <0x36>;
+			};
+			rtc@51 {
+				compatible = "nxp,pcf8563";
+				reg = <0x51>;
+			};
+		};
+	};
+	fragment@9 {
+		target = <&i2s_clk_producer>;
+		__overlay__ { status = "okay"; };
+	};
+	fragment@10 {
+		target = <&sound>;
+		__overlay__ {
+			compatible = "simple-audio-card";
+			simple-audio-card,name = "Kirabako";
+			simple-audio-card,format = "i2s";
+			simple-audio-card,widgets = "Speaker", "Speaker", "Headphone", "Headphone Jack";
+			simple-audio-card,routing =
+				"Headphone Jack", "HP_L", "Headphone Jack", "HP_R",
+				"Speaker", "SPK_LP", "Speaker", "SPK_LN";
+			status = "okay";
+			simple-audio-card,cpu { sound-dai = <&i2s_clk_producer>; };
+			simple-audio-card,codec { sound-dai = <&kb_codec>; };
+		};
+	};
+};

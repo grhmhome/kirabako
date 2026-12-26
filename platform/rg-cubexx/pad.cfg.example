@@ -1,0 +1,17 @@
+# Kirabako button overrides. Copy to /userdata/system/kirabako/pad.cfg and restart.
+# Format: evdev-code = A | B | C | L | R | START | SELECT | UP | DOWN | LEFT | RIGHT | HOME | NONE
+# HOME presses START+SELECT together (hold it 1 s to return to the Kirabako menu).
+#
+# Anbernic H700 built-in pad (RG CubeXX), as Kirabako maps it by default:
+#   306 = A (Y)    305 = B (B)    307 = B (X)     304 = C (A)     (from left to right: A B C)
+#   308 = L (L1)   309 = R (R1)   314 = L (L2)    315 = R (R2)
+#   310 = SELECT   311 = START    312 = MENU (left to KNULLI: MENU + volume = brightness)
+#   D-pad: hat axes 16/17.  Left stick: ABS 2/3 (stick=2,3).  Right stick: ABS 4/5.
+#
+# Examples (without the # in front). The first four: A and B as printed on the console, X and Y are C.
+# 304=A
+# 305=B
+# 306=C
+# 307=C
+# 312=HOME
+# stick=NONE

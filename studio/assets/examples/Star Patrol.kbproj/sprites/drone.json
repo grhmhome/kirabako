@@ -1,0 +1,12 @@
+{
+  "name": "drone",
+  "width": 16,
+  "height": 16,
+  "frames": 2,
+  "palette": 0,
+  "origin": [8, 8],
+  "hitbox": [2, 2, 12, 12],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 6, "loop": true }
+  ]
+}

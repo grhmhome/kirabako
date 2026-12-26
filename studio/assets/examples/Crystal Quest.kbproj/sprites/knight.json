@@ -1,0 +1,12 @@
+{
+  "name": "knight",
+  "width": 24,
+  "height": 24,
+  "frames": 2,
+  "palette": 0,
+  "origin": [12, 23],
+  "hitbox": [3, 2, 18, 22],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 2, "loop": true }
+  ]
+}

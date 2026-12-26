@@ -1,0 +1,104 @@
+# The Studio game API for the code editor's autocomplete and its inline help: one entry a line,
+# "how it is written ::: what it does". Every game.* function in studio/runtime/main.lua must be here
+# (tests/test_studio.c checks). The console's kb.* come from docs/LUA_API.md.
+game.player ::: The player object (nil on a map without one): game.player.x, game.player.y ...
+game.flat() ::: true on a 2D map, false on a 3D one.
+game.thing(name) ::: On a 3D map: the first thing with that name (x, y up, z deep, in blocks; turn; vx, vy, vz its speed; alive; hidden).
+game.things(name) ::: On a 3D map: every thing with that name, or all of them (no name), as a list.
+game.ground_at(x, z) ::: On a 3D map: the shaped ground's height there in blocks, or nil where there is none.
+game.data ::: A table every script shares, emptied when a new game starts: game.data.coins = 3
+game.score() ::: The score now.
+game.add_score(n) ::: Adds n to the score (less than 0 takes it away).
+game.var(name) ::: A variable's value ("score" is the score); 0 if it was never set.
+game.set_var(name, n) ::: Sets a variable to a whole number.
+game.add_var(name, n) ::: Adds n to a variable (1 if n is left out).
+game.fill(text) ::: The text with {name} replaced by the score or a variable: game.fill("{score} seeds")
+game.hurt(object) ::: Hurts an object as touching a hazard does (the player loses a life, or starts again).
+game.shoot(name, from, aim, most) ::: The object `from` shoots a new object `name` (behaviour Shot): aim is "facing", "player", "up", "down", "left" or "right"; at most so many of them at once (left out: any number). Returns it, or nil.
+game.count(name) ::: How many objects of that type are on the map.
+game.checkpoint(x, y) ::: From now on the player starts again from x, y on this map (left out: where they are now).
+game.best_scores() ::: The best scores kept on this console (End screen: Best scores), the best first: each has name and score.
+game.message(text, seconds) ::: A message at the bottom of the screen for some seconds (2 if left out).
+game.sound(name) ::: Plays a project sound (Sound tab), or a built-in one: "jump", "coin", "hit" ...
+game.song_notes(song, track) ::: The notes of a song's track (its name or number), in order: each has beat, length, pitch, vel. For music games: kb.song_beat() says where the song is.
+game.music(name) ::: Loops a tune, song or audio file as the music; game.music(nil) stops it.
+game.shake(seconds) ::: Shakes the screen (0.3 seconds if left out).
+game.particles(name, x, y) ::: Particles from Art → Particles at map pixels x, y; or game.particles(name, object, dx, dy) to follow an object. Returns them.
+game.stop_particles(which) ::: Stops streams and weather: what game.particles returned, all of a name, or (no argument) all.
+game.tr(text) ::: The text in the language being played (Game → Languages lists texts written this way): game.tr("Open")
+game.language() ::: The name of the language being played.
+game.settings() ::: Opens the game's Settings menu (Game → Player settings); the game waits. False when it has none.
+game.flash(colour, seconds) ::: Covers the screen in a palette colour (0..4) that fades away over the seconds.
+game.fade_out(seconds, colour) ::: Fades the colours to one palette colour (0 if left out); it stays so until game.fade_in.
+game.fade_in(seconds) ::: Fades the colours back after game.fade_out.
+game.cycle(first, last, frames) ::: Turns palette slots first..last round, a step every so many frames (water, lava). Returns the cycle.
+game.cycle_stop() ::: Stops every colour cycle and puts the colours back.
+game.hud_show(name, on) ::: Hides (false) or shows again (true) an item of the game's own HUD (Game → HUD).
+game.cutscene(name) ::: Plays a cutscene from Game → Cutscenes; an event (or a script that can wait) waits until it is over.
+game.in_cutscene() ::: True while a cutscene plays.
+game.wait(seconds) ::: Waits (in events and code they run): the rest happens later.
+game.spawn(name, x, y) ::: Makes a new object of that type at map pixels x, y, and returns it.
+game.objects(name) ::: A list of the objects still there (of one type, or all): for _, o in ipairs(game.objects("coin")) do ... end
+game.remove(object) ::: Takes an object away.
+game.touching(a, b) ::: True when two objects' boxes touch.
+game.get_tile(x, y, layer) ::: The tile at map cell x, y (-1 none); layer "main" (default), "back" or "front".
+game.set_tile(x, y, id, layer) ::: Changes the tile at map cell x, y (-1 clears it).
+game.find_tile(id, layer) ::: Where the first such tile is: map pixels x, y at the middle of its bottom edge, or nil.
+game.next_map() ::: Goes to the next map, as reaching a goal does.
+game.go_map(name) ::: Goes to the map with that name.
+game.map_name() ::: The name of the map being played.
+game.win() ::: The game is won: the end screen.
+game.end_game() ::: The end screen without the win sound (game over).
+game.freeze(on) ::: Stops (true) or starts (false) the behaviours, hurting and collecting while a script shows its own screen.
+game.frozen() ::: True while frozen.
+game.deaths() ::: How many times the player has died.
+game.log(text) ::: A line in the log when testing (Play in editor).
+game.draw_sprite(name, anim, x, y, flip, scale) ::: Draws a sprite: an animation's frame now (or a frame number), at screen or map pixels.
+game.text(text, x, y, colour) ::: Words in the project's font (Menus & text).
+game.text_width(text) ::: How wide those words are in the project's font.
+game.box(x, y, w, h) ::: A box in the project's style (as dialogue boxes are drawn).
+game.dialogue(name, done) ::: Shows a dialogue; in an event it waits and returns the choice's number, in a script it calls done(choice) at the end.
+game.say(text, who, portrait) ::: One box of words, without making a dialogue: game.say("Hello!", "Elder")
+game.talking() ::: True while a dialogue is on screen.
+game.save(slot) ::: Saves the game into a slot (the one being played if left out).
+game.load(slot) ::: Loads a saved game.
+game.saved(slot) ::: What a slot holds ({ map, score, deaths }), or nil.
+game.last_save() ::: The slot saved last, or nil.
+game.delete_save(slot) ::: Empties a save slot.
+self.x ::: This object's place across the map (pixels).
+self.y ::: This object's place down the map (pixels).
+self.vx ::: Its speed across (pixels a frame).
+self.vy ::: Its speed down (pixels a frame).
+self.face ::: Which way it faces: 1 right, -1 left.
+self.alive ::: False takes it away.
+self.hidden ::: True: not drawn (still there).
+self.type ::: The name of its object type.
+self.look_x ::: The way a top-down player last walked, across (-1, 0, 1).
+self.look_y ::: The way a top-down player last walked, down (-1, 0, 1).
+on_start(self) ::: Called when the object appears.
+on_update(self) ::: Called every frame, after its behaviour.
+on_touch(self, player) ::: Called when the player starts touching it.
+on_talk(self, player) ::: Called when the player presses A next to it.
+on_draw(self) ::: Draws with the map (map pixels), after the object's picture.
+on_hud(self) ::: Draws over everything (screen pixels).
+on_hurt(self) ::: The player's: decides what being hurt does (return true to stay where it is).
+math.floor(x) ::: x rounded down to a whole number.
+math.ceil(x) ::: x rounded up.
+math.abs(x) ::: x without its sign.
+math.min(a, b) ::: The smaller.
+math.max(a, b) ::: The bigger.
+math.random(a, b) ::: A random whole number from a to b (or 0..1 with no arguments).
+math.sqrt(x) ::: The square root.
+math.sin(r) ::: Sine of an angle in radians.
+math.cos(r) ::: Cosine of an angle in radians.
+math.pi ::: 3.14159...
+string.format(fmt, ...) ::: Text with numbers put in: string.format("%d coins", n)
+string.upper(s) ::: The text in capitals.
+string.sub(s, i, j) ::: Part of the text, from letter i to j.
+table.insert(t, v) ::: Adds v at the end of a list.
+table.remove(t, i) ::: Takes item i out of a list (the last if i is left out).
+ipairs(t) ::: Goes through a list in order: for i, v in ipairs(t) do ... end
+pairs(t) ::: Goes through every key of a table.
+tostring(v) ::: A value as text.
+tonumber(s) ::: Text as a number (nil if it is not one).
+print(...) ::: Writes to the log (as game.log).

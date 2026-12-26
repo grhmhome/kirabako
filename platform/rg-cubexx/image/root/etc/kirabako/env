@@ -1,0 +1,23 @@
+# What Kirabako is told about the console (see engine/include/kirabako/kb_device.h). Read by rc and power.
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin HOME=/root
+export ALSA_CONFIG_PATH=/etc/asound.conf
+export KIRABAKO_DEVICE_MODEL="Anbernic RG CubeXX"
+export KIRABAKO_PAD_PROFILE=anbernic-h700
+export KIRABAKO_SYSTEM_KEYS=1
+export KIRABAKO_SYSTEM_VERSION="$(cat /etc/kirabako/version)"
+export KIRABAKO_CMD_SLEEP="/etc/kirabako/power sleep"
+export KIRABAKO_CMD_POWEROFF="/etc/kirabako/power off"
+export KIRABAKO_CMD_REBOOT="/etc/kirabako/power reboot"
+export KIRABAKO_CMD_BRIGHTNESS="kbsys brightness %d"
+export KIRABAKO_CMD_BRIGHTNESS_GET="kbsys brightness"
+export KIRABAKO_CMD_SETCLOCK="/etc/kirabako/setclock"
+if [ -n "$KB_CARD" ]; then KB_DATA=/card/Kirabako; else KB_DATA=/tmp/Kirabako; fi
+# games: the Games folder, and any that were dropped next to it or into the Kirabako folder instead
+export KIRABAKO_GAMES_DIRS="/card/Games:/card/Kirabako:/card"
+# palettes of one's own, offered as system themes (.hex files)
+export KIRABAKO_PALETTE_DIRS="/card/Palettes"
+# the processor: full speed while a game runs; in the menus the kernel decides
+export KIRABAKO_CPU_GAMES=performance KIRABAKO_CPU_MENUS=schedutil
+# a second card, in the right-hand slot (kbsys daemon mounts it)
+export KIRABAKO_CARD_DIRS="/media/*"
+[ -f "$KB_DATA/pad.cfg" ] && export KIRABAKO_PADMAP="$KB_DATA/pad.cfg"

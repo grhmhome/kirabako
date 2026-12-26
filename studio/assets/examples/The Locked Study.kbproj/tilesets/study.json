@@ -1,0 +1,9 @@
+{
+  "name": "study",
+  "tile_size": 16,
+  "tiles": 3,
+  "palette": 0,
+  "solid": "0,0,0",
+  "flags": {},
+  "autotiles": []
+}

@@ -1,0 +1,18 @@
+[Unit]
+Description=Kirabako: swap in compressed memory (zram)
+Documentation=file:/opt/kirabako/README.md
+# started alongside everything else and ordered before nothing that Kirabako waits for (not swap.target, which
+# the early boot waits for), so it costs the start no time
+DefaultDependencies=no
+After=local-fs.target systemd-modules-load.service
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/kirabako/lib/kirabako-zram start
+ExecStop=/opt/kirabako/lib/kirabako-zram stop
+
+[Install]
+WantedBy=multi-user.target

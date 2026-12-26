@@ -1,0 +1,12 @@
+{
+  "name": "kart",
+  "width": 48,
+  "height": 34,
+  "frames": 2,
+  "palette": 0,
+  "origin": [24, 33],
+  "hitbox": [0, 0, 48, 34],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 10, "loop": true }
+  ]
+}

@@ -1,0 +1,89 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Star Patrol",
+  "id": "studio.star-patrol",
+  "developer": "Kirabako Studio example",
+  "version": "1.0.0",
+  "description": "A space shooter: three waves of drones, then the mothership. Arrows fly, hold A to fire.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    ".......44.......",
+    ".......44.......",
+    "......4334......",
+    "......4334......",
+    ".....443344.....",
+    ".....433334.....",
+    "....44333344....",
+    "..2.43344334.2..",
+    "..2443344334422.",
+    ".24433322333442.",
+    "2443333223333442",
+    "4433332222333344",
+    "44.33.2222.33.44",
+    "4...1..22..1...4",
+    "......2..2......",
+    "......3..3......" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Deep Space", "colors": ["#0a0a1c", "#3c3170", "#d9527d", "#6fd4ea", "#fff6da"] }
+  ],
+  "sprites": ["ship", "life", "laser", "drone", "zap", "mothership", "spark", "title-picture"],
+  "tilesets": ["space"],
+  "scripts": [{ "name": "command", "file": "command" }, { "name": "ship", "file": "ship" }, { "name": "laser", "file": "laser" }, { "name": "drone", "file": "drone" }, { "name": "zap", "file": "zap" }, { "name": "mothership", "file": "mothership" }, { "name": "spark", "file": "spark" }],
+  "flags": [],
+  "objects": [
+    { "name": "command", "sprite": -1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "command" },
+    { "name": "ship", "sprite": 0, "behaviour": "topdown", "speed": 110, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "ship" },
+    { "name": "laser", "sprite": 2, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "laser" },
+    { "name": "drone", "sprite": 3, "behaviour": "hazard", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "drone" },
+    { "name": "zap", "sprite": 4, "behaviour": "hazard", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "zap" },
+    { "name": "mothership", "sprite": 5, "behaviour": "hazard", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "mothership" },
+    { "name": "spark", "sprite": 6, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "play", "move": "play", "script": "spark" }
+  ],
+  "sfx": [
+    { "name": "laser", "wave": "square", "freq": [1400, 500], "envelope": [0, 10, 70], "duty": 20, "vibrato": [0, 0], "arp": [0, 0], "volume": 25 },
+    { "name": "hit", "wave": "square", "freq": [300, 200], "envelope": [0, 10, 40], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 35 },
+    { "name": "boom", "wave": "noise", "freq": [400, 60], "envelope": [0, 40, 380], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 60 },
+    { "name": "zap", "wave": "saw", "freq": [900, 700], "envelope": [0, 20, 60], "duty": 50, "vibrato": [50, 300], "arp": [0, 0], "volume": 25 },
+    { "name": "hurt", "wave": "noise", "freq": [200, 40], "envelope": [0, 100, 500], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 75 },
+    { "name": "alert", "wave": "square", "freq": [660, 660], "envelope": [0, 120, 100], "duty": 50, "vibrato": [0, 0], "arp": [-5, 110], "volume": 35 },
+    { "name": "start", "wave": "triangle", "freq": [220, 880], "envelope": [0, 200, 200], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "win", "wave": "square", "freq": [523, 523], "envelope": [0, 300, 500], "duty": 50, "vibrato": [20, 55], "arp": [12, 180], "volume": 45 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Launch", "bpm": 96, "steps": 32, "channels": [
+      { "wave": "triangle", "volume": 60, "decay": 0, "notes": "60,1,1,1,1,1,1,1,67,1,1,1,1,1,1,1,70,1,1,1,69,1,1,1,67,1,1,1,1,1,0,0", "effects": "0:vibrato,8:vibrato,16:vibrato,20:vibrato,24:vibrato" },
+      { "wave": "square", "volume": 30, "decay": 0, "notes": "48,1,1,1,1,1,1,1,51,1,1,1,1,1,1,1,53,1,1,1,1,1,1,1,55,1,1,1,1,1,1,1", "effects": "0:major,8:major,16:major,24:major" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 0, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] },
+    { "name": "Patrol", "bpm": 140, "steps": 256, "channels": [
+      { "wave": "square", "volume": 45, "decay": 0, "notes": "67,0,67,70,72,1,1,0,70,0,67,0,65,1,67,1,67,0,67,70,72,1,75,1,74,1,1,1,1,1,0,0,72,0,72,75,77,1,1,0,75,0,72,0,70,1,72,1,74,0,72,70,67,1,65,1,67,1,1,1,1,1,0,0,75,1,1,1,1,1,74,1,72,1,1,1,70,1,1,1,68,1,1,1,72,1,75,1,79,1,1,1,1,1,0,0,77,1,1,1,1,1,75,1,74,1,1,1,72,1,1,1,70,1,74,1,77,1,80,1,79,1,1,1,1,1,1,0,84,0,0,0,0,0,0,0,79,0,0,0,0,0,0,0,80,0,0,0,0,0,0,0,79,0,0,0,77,0,75,0,84,0,0,0,0,0,0,0,79,0,0,0,0,0,0,0,82,0,0,0,80,0,0,0,79,1,1,1,1,1,0,0,67,0,67,70,72,1,1,0,75,0,74,0,72,1,70,1,72,0,75,77,79,1,82,1,80,1,1,1,79,1,0,0,77,0,75,74,75,1,1,0,74,0,72,0,70,1,67,1,72,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0", "effects": "24:trill,56:vibrato,64:vibrato,88:slide-up,96:vibrato,120:vibrato,128:short,136:short,144:short,152:short,156:short,158:short,160:short,168:short,176:short,180:short,184:slide-down,216:trill,240:vibrato" },
+      { "wave": "square", "volume": 25, "decay": 0, "notes": "48,1,0,48,1,1,0,0,48,1,0,48,1,1,0,0,48,1,0,48,1,1,0,0,48,1,0,48,1,1,0,0,44,1,0,44,1,1,0,0,44,1,0,44,1,1,0,0,43,1,0,43,1,1,0,0,43,1,0,43,1,1,0,0,44,1,0,44,1,1,0,0,44,1,0,44,1,1,0,0,46,1,0,46,1,1,0,0,46,1,0,46,1,1,0,0,41,1,0,41,1,1,0,0,41,1,0,41,1,1,0,0,43,1,0,43,1,1,0,0,43,1,0,43,1,1,0,0,36,0,48,0,36,0,48,0,36,0,48,0,36,0,48,0,32,0,44,0,32,0,44,0,32,0,44,0,32,0,44,0,34,0,46,0,34,0,46,0,34,0,46,0,34,0,46,0,31,0,43,0,31,0,43,0,31,0,43,0,35,0,38,0,48,1,0,48,1,1,0,0,48,1,0,48,1,1,0,0,44,1,0,44,1,1,0,0,44,1,0,44,1,1,0,0,41,1,0,41,1,1,0,0,41,1,0,41,1,1,0,0,43,1,0,43,1,1,0,0,43,1,0,43,1,1,0,0", "effects": "0:minor,3:minor,8:minor,11:minor,16:minor,19:minor,24:minor,27:minor,32:major,35:major,40:major,43:major,48:major,51:major,56:major,59:major,64:major,67:major,72:major,75:major,80:major,83:major,88:major,91:major,96:minor,99:minor,104:minor,107:minor,112:major,115:major,120:major,123:major,192:minor,195:minor,200:minor,203:minor,208:major,211:major,216:major,219:major,224:minor,227:minor,232:minor,235:minor,240:major,243:major,248:major,251:major" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 35, "decay": 80, "notes": "36,0,79,0,79,0,79,0,36,0,79,0,79,36,79,0,36,0,79,0,79,0,79,0,36,0,79,0,79,36,79,0,36,0,79,0,79,0,79,0,36,0,79,0,79,36,79,0,36,0,79,0,79,0,79,0,36,0,79,0,36,36,36,36,36,0,0,0,79,0,0,0,36,0,0,36,79,0,0,79,36,0,0,0,79,0,0,0,36,0,0,36,79,0,0,79,36,0,0,0,79,0,0,0,36,0,0,36,79,0,0,79,36,0,79,0,79,0,79,0,36,0,79,0,36,36,36,36,36,0,79,0,36,0,79,0,36,0,79,0,36,0,79,79,36,0,79,0,36,0,79,0,36,0,79,0,36,0,79,79,36,0,79,0,36,0,79,0,36,0,79,0,36,0,79,79,36,0,79,0,79,0,79,0,36,0,79,0,36,36,36,36,36,0,79,0,79,0,79,0,36,0,79,0,79,36,79,0,36,0,79,0,79,0,79,0,36,0,79,0,79,36,79,0,36,0,79,0,79,0,79,0,36,0,79,0,79,36,79,0,36,36,79,79,36,36,79,79,36,36,36,36,36,0,0,0", "effects": "2:short,4:short,6:short,10:short,12:short,14:short,18:short,20:short,22:short,26:short,28:short,30:short,34:short,36:short,38:short,42:short,44:short,46:short,50:short,52:short,54:short,58:short,68:short,76:short,79:echo,84:short,92:short,95:echo,100:short,108:short,111:echo,114:short,116:short,118:short,122:short,130:short,134:short,138:short,142:short,143:short,146:short,150:short,154:short,158:short,159:short,162:short,166:short,170:short,174:short,175:short,178:short,180:short,182:short,186:short,194:short,196:short,198:short,202:short,204:short,206:short,210:short,212:short,214:short,218:short,220:short,222:short,226:short,228:short,230:short,234:short,236:short,238:short,242:short,243:short,246:short,247:short" }
+    ] }
+  ],
+  "look": { "font": "mono", "box": "plain", "background": 0, "border": 4, "ink": 4, "highlight": 3, "speed": 40, "top": false, "blip": "" },
+  "menus": { "pause": true, "lives": 0, "title_menu": false, "saves": 0, "autosave": false,
+    "title_items": [
+      { "text": "Start", "do": "new" } ] },
+  "dialogues": [],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "title": { "on": true, "title": "STAR PATROL", "line": "Arrows fly, hold A to fire", "prompt": "Press A to launch",
+    "sprite": 7, "anim": "play", "scale": 3, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Launch" },
+  "ending": { "on": true, "title": "MISSION OVER", "line": "Lives left: {lives}", "prompt": "Press A to fly again",
+    "sprite": 7, "anim": "play", "scale": 2, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "Launch" },
+  "variables": [
+    { "name": "lives", "value": 3, "show": false }
+  ],
+  "events": [],
+  "maps": ["sector-7"],
+  "songs": []
+}

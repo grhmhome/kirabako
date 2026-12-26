@@ -1,0 +1,11 @@
+{
+  "kirabako": 1,
+  "id": "test.docs-check",
+  "name": "Docs check",
+  "developer": "Tests",
+  "version": "1.0.0",
+  "type": "app",
+  "runtime": "lua",
+  "entry": "game/main.lua",
+  "engine": "0.1.0"
+}

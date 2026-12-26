@@ -1,0 +1,11 @@
+#!/bin/sh
+# Stands in front of the card's own /init in the virtual machine: loads the drivers for the machine's screen, sound and
+# card reader (on the console they are part of the kernel), adds the pad, and offers a shell on the serial line.
+export PATH=/sbin:/usr/sbin:/bin:/usr/bin
+mount -t proc proc /proc; mount -t sysfs sysfs /sys; mount -t devtmpfs devtmpfs /dev
+while read -r m; do insmod "/vm/$m"; done < /vm/order >/dev/ttyAMA0 2>&1
+stty -F /dev/ttyAMA0 -echo
+vpad &
+( while :; do setsid sh -c 'echo SHELL-IS-UP >/dev/ttyAMA0; PS1= exec sh </dev/ttyAMA0 >/dev/ttyAMA0 2>&1'; sleep 1; done ) &
+umount /sys; umount /proc
+exec /init.card

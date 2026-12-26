@@ -1,0 +1,12 @@
+{
+  "name": "star",
+  "width": 8,
+  "height": 8,
+  "frames": 2,
+  "palette": 0,
+  "origin": [4, 7],
+  "hitbox": [0, 0, 8, 8],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 10, "loop": true }
+  ]
+}

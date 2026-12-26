@@ -1,0 +1,45 @@
+#!/bin/sh
+# Mounts a USB card reader or stick, or the card in the handheld's cartridge slot (mmcblk1), as Kirabako's cartridge
+# card (read-only, so pulling it out is always safe).
+#   kirabako-card mount sda1 | kirabako-card unmount sda1
+# Started by kirabako-card@.service, which udev asks for whenever a USB disk partition with a file system appears.
+R="${KB_ROOT:-}"
+ACTION="${1:-}"
+DEV="${2:-}"
+case "$DEV" in
+    sd[a-z]|sd[a-z][0-9]|sd[a-z][0-9][0-9]) ;;
+    mmcblk1|mmcblk1p[0-9]|mmcblk1p[0-9][0-9])
+        # never the card the system itself runs from, whatever number it was given
+        ROOTDEV="$(awk '$5 == "/" { print $3; exit }' "$R/proc/self/mountinfo" 2>/dev/null)"
+        SYSDISK="$(readlink "$R/sys/dev/block/${ROOTDEV:-none}" 2>/dev/null)"
+        case "$SYSDISK" in
+            "") echo "kirabako-card: the system's own disk is not known: $DEV left alone" >&2; exit 2 ;;
+            */mmcblk1|*/mmcblk1/*) echo "kirabako-card: $DEV is the system's own card" >&2; exit 2 ;;
+        esac ;;
+    *) echo "kirabako-card: not a cartridge card: $DEV" >&2; exit 2 ;;
+esac
+DIR="$R/media/kirabako/$DEV"
+case "$ACTION" in
+mount)
+    FS="$(${KB_BLKID:-blkid} -o value -s TYPE "/dev/$DEV" 2>/dev/null)"
+    case "$FS" in
+        vfat|exfat) OPTS="ro,nosuid,nodev,noexec,fmask=0022,dmask=0022" ;;
+        ext2|ext3|ext4|ntfs3|ntfs) OPTS="ro,nosuid,nodev,noexec" ;;
+        *) echo "kirabako-card: /dev/$DEV has no file system Kirabako reads (${FS:-none})" >&2; exit 0 ;;
+    esac
+    mkdir -p "$DIR"
+    if ${KB_MOUNT:-mount} -t "$FS" -o "$OPTS" "/dev/$DEV" "$DIR"; then
+        echo "kirabako-card: /dev/$DEV ($FS) at $DIR"
+    else
+        rmdir "$DIR" 2>/dev/null
+        exit 1
+    fi
+    ;;
+unmount)
+    ${KB_UMOUNT:-umount} -l "$DIR" 2>/dev/null
+    rmdir "$DIR" 2>/dev/null
+    echo "kirabako-card: $DIR removed"
+    ;;
+*) echo "usage: kirabako-card mount|unmount sdXN" >&2; exit 2 ;;
+esac
+exit 0

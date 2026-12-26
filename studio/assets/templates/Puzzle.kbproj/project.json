@@ -1,0 +1,87 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Puzzle",
+  "id": "studio.puzzle",
+  "developer": "Me",
+  "version": "1.0.0",
+  "description": "A puzzle template: push the crates onto the spots, three puzzles that get harder. One script, \"pusher\", does it all (Scripts tab), every line explained. Draw new puzzles on the World tab: walls, crates, spots and the player.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "0000000000000000",
+    "0222222222222220",
+    "0233333333333320",
+    "0230000000000320",
+    "0230200000020320",
+    "0230020000200320",
+    "0230002002000320",
+    "0230000220000320",
+    "0230000220000320",
+    "0230002002000320",
+    "0230020000200320",
+    "0230200000020320",
+    "0230000000000320",
+    "0233333333333320",
+    "0222222222222220",
+    "0000000000000000" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Kawaii", "colors": ["#4a1028", "#c8203c", "#f0609a", "#ffb8d4", "#fff6fa"] }
+  ],
+  "sprites": ["pusher", "crate", "spot"],
+  "tilesets": ["room"],
+  "scripts": [{ "name": "pusher", "file": "pusher" }],
+  "flags": [],
+  "objects": [
+    { "name": "spot", "sprite": 2, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "crate", "sprite": 1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "pusher", "sprite": 0, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "idle", "move": "walk", "script": "pusher" }
+  ],
+  "sfx": [
+    { "name": "letter", "wave": "square", "freq": [880, 880], "envelope": [0, 10, 20], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 20 },
+    { "name": "jump", "wave": "square", "freq": [300, 620], "envelope": [0, 40, 80], "duty": 40, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "collect", "wave": "triangle", "freq": [988, 1976], "envelope": [0, 30, 90], "duty": 50, "vibrato": [0, 0], "arp": [12, 40], "volume": 50 },
+    { "name": "hurt", "wave": "noise", "freq": [300, 80], "envelope": [0, 60, 200], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "stomp", "wave": "square", "freq": [500, 150], "envelope": [0, 30, 90], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "win", "wave": "square", "freq": [523, 1046], "envelope": [0, 200, 300], "duty": 50, "vibrato": [0, 0], "arp": [7, 80], "volume": 45 },
+    { "name": "step", "wave": "triangle", "freq": [330, 330], "envelope": [0, 10, 40], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 25 },
+    { "name": "push", "wave": "square", "freq": [150, 110], "envelope": [0, 40, 60], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 40 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Theme", "bpm": 96, "steps": 32, "channels": [
+      { "wave": "triangle", "volume": 60, "decay": 0, "notes": "76,1,79,1,81,1,1,1,79,1,76,1,74,1,1,1,72,1,74,1,76,1,79,1,76,1,74,1,72,1,1,1" },
+      { "wave": "sine", "volume": 70, "decay": 0, "notes": "48,0,0,0,55,0,0,0,45,0,0,0,43,0,0,0,41,0,0,0,43,0,0,0,48,0,0,0,43,0,0,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 50, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] }
+  ],
+  "look": { "font": "sans", "box": "round", "background": 0, "border": 3, "ink": 4, "highlight": 3, "speed": 45, "top": false, "blip": "letter" },
+  "menus": { "pause": true, "lives": 0, "title_menu": true, "saves": 1, "autosave": true,
+    "title_items": [
+      { "text": "New game", "do": "new" },
+      { "text": "Continue", "do": "continue" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" },
+      { "text": "Settings", "do": "settings" } ] },
+  "dialogues": [
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": 1, "text": "The arrows walk one square. Walk into a crate to push it." },
+      { "who": "", "portrait": 1, "text": "Push every crate onto a spot to solve the puzzle. A crate cannot be pulled, so think before you push!" },
+      { "who": "", "portrait": 1, "text": "Stuck? B starts the puzzle again. START pauses." } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { "B": "Start again", "START": "Pause" } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "title": { "on": true, "title": "PUZZLE", "line": "A Kirabako Studio template", "prompt": "",
+    "sprite": 0, "anim": "", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Theme" },
+  "ending": { "on": true, "title": "YOU WIN!", "line": "Thanks for playing", "prompt": "Press A to play again",
+    "sprite": 0, "anim": "", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "" },
+  "variables": [
+    { "name": "moves", "value": 0, "show": true }
+  ],
+  "events": [],
+  "maps": ["puzzle-1", "puzzle-2", "puzzle-3"],
+  "songs": []
+}

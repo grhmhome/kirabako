@@ -1,0 +1,152 @@
+{
+  "format": "kirabako-studio-project",
+  "format_version": 1,
+  "name": "Top-down adventure",
+  "id": "studio.top-down-adventure",
+  "developer": "Me",
+  "version": "1.0.0",
+  "description": "A top-down adventure template: a village and a cave. Talk to the elder, find the key, open the gate, take the stairs down, collect gems and reach the treasure while beetles chase you. All of it is behaviours and events: no code.",
+  "type": "game",
+  "icon": { "palette": 0, "rows": [
+    "................",
+    "................",
+    "................",
+    "..000000000000..",
+    ".02222222222220.",
+    ".02333333333320.",
+    ".02333333333320.",
+    ".00000044000000.",
+    ".02222044022220.",
+    ".02333300333320.",
+    ".02333333333320.",
+    ".02333333333320.",
+    ".02222222222220.",
+    ".00000000000000.",
+    "................",
+    "................" ] },
+  "defaults": { "sprite": [16, 16], "tile": 16, "map": [30, 15] },
+  "palettes": [
+    { "name": "Kawaii", "colors": ["#4a1028", "#c8203c", "#f0609a", "#ffb8d4", "#fff6fa"] }
+  ],
+  "sprites": ["hero", "elder", "key", "lock", "stairs", "gem", "beetle", "chest"],
+  "tilesets": ["land"],
+  "scripts": [],
+  "flags": [],
+  "objects": [
+    { "name": "hero", "sprite": 0, "behaviour": "topdown", "speed": 80, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "idle", "move": "walk", "script": "" },
+    { "name": "elder", "sprite": 1, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "key", "sprite": 2, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "lock", "sprite": 3, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "stairs down", "sprite": 4, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "stairs up", "sprite": 4, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" },
+    { "name": "gem", "sprite": 5, "behaviour": "collectible", "speed": 0, "jump": 0, "gravity": 0, "value": 5, "range": 0, "idle": "play", "move": "", "script": "" },
+    { "name": "beetle", "sprite": 6, "behaviour": "chaser", "speed": 30, "jump": 0, "gravity": 0, "value": 0, "range": 70, "idle": "play", "move": "play", "script": "" },
+    { "name": "treasure", "sprite": 7, "behaviour": "none", "speed": 0, "jump": 0, "gravity": 0, "value": 0, "range": 0, "idle": "", "move": "", "script": "" }
+  ],
+  "sfx": [
+    { "name": "letter", "wave": "square", "freq": [880, 880], "envelope": [0, 10, 20], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 20 },
+    { "name": "jump", "wave": "square", "freq": [300, 620], "envelope": [0, 40, 80], "duty": 40, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "collect", "wave": "triangle", "freq": [988, 1976], "envelope": [0, 30, 90], "duty": 50, "vibrato": [0, 0], "arp": [12, 40], "volume": 50 },
+    { "name": "hurt", "wave": "noise", "freq": [300, 80], "envelope": [0, 60, 200], "duty": 50, "vibrato": [0, 0], "arp": [0, 0], "volume": 55 },
+    { "name": "stomp", "wave": "square", "freq": [500, 150], "envelope": [0, 30, 90], "duty": 30, "vibrato": [0, 0], "arp": [0, 0], "volume": 45 },
+    { "name": "win", "wave": "square", "freq": [523, 1046], "envelope": [0, 200, 300], "duty": 50, "vibrato": [0, 0], "arp": [7, 80], "volume": 45 },
+    { "name": "door", "wave": "square", "freq": [200, 100], "envelope": [0, 80, 160], "duty": 30, "vibrato": [0, 0], "arp": [5, 60], "volume": 45 }
+  ],
+  "audio": [],
+  "tunes": [
+    { "name": "Theme", "bpm": 110, "steps": 32, "channels": [
+      { "wave": "square", "volume": 60, "decay": 0, "notes": "72,1,76,1,79,1,76,1,77,1,81,1,79,1,1,1,76,1,79,1,84,1,83,1,81,1,79,1,76,1,1,1" },
+      { "wave": "triangle", "volume": 70, "decay": 0, "notes": "48,0,55,0,48,0,55,0,53,0,60,0,55,0,47,0,45,0,52,0,45,0,52,0,53,0,55,0,48,0,55,0" },
+      { "wave": "square", "volume": 40, "decay": 300, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" },
+      { "wave": "noise", "volume": 50, "decay": 80, "notes": "0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0" }
+    ] }
+  ],
+  "look": { "font": "sans", "box": "round", "background": 0, "border": 3, "ink": 4, "highlight": 3, "speed": 45, "top": false, "blip": "letter" },
+  "menus": { "pause": true, "lives": 3, "title_menu": true, "saves": 1, "autosave": true,
+    "title_items": [
+      { "text": "New game", "do": "new" },
+      { "text": "Continue", "do": "continue" },
+      { "text": "How to play", "do": "dialogue", "ref": "How to play" },
+      { "text": "Settings", "do": "settings" } ] },
+  "dialogues": [
+    { "name": "How to play", "lines": [
+      { "who": "", "portrait": 2, "text": "The arrows walk. Stand next to someone and press A to talk." },
+      { "who": "", "portrait": 2, "text": "Find the key to open the gate, then take the stairs down. Beetles chase you: three touches and the game is over." },
+      { "who": "", "portrait": 2, "text": "START pauses. The game saves whenever you go to the village or the cave." } ] },
+    { "name": "Elder", "lines": [
+      { "who": "Elder", "portrait": 1, "text": "Ah, a traveller! Our treasure is hidden in the cave under the village." },
+      { "who": "Elder", "portrait": 1, "text": "The gate to the stairs is locked, and I dropped the key somewhere east of here." } ],
+      "choices": [
+        { "text": "I will find it", "next": "", "var": "", "value": 0 },
+        { "text": "Where exactly?", "next": "Elder hint", "var": "", "value": 0 } ] },
+    { "name": "Elder hint", "lines": [
+      { "who": "Elder", "portrait": 1, "text": "Past the trees on the right, near the big wall. Good luck!" } ] }
+  ],
+  "player_settings": { "on": true, "controls": true, "contrast": true, "speed": true, "calm": true, "text": true, "contrast_palette": -1,
+    "buttons": { "A": "Talk", "START": "Pause" } },
+  "language": "English",
+  "ask_language": true,
+  "translations": [],
+  "particles": [
+    { "name": "dust", "kind": "burst", "count": 24, "rate": 30, "duration": 0, "angle": 270, "spread": 60,
+      "speed": [10, 40], "gravity": 0, "drag": 70, "life": [3, 5], "size": 1, "jitter": 8, "colours": [2, 1] },
+    { "name": "cave dust", "kind": "weather", "count": 10, "rate": 3, "duration": 0, "angle": 270, "spread": 30,
+      "speed": [6, 14], "gravity": -5, "drag": 0, "life": [70, 90], "size": 1, "jitter": 0, "colours": [3, 2] }
+  ],
+  "cutscenes": [
+    { "name": "The gate", "map": 0, "length": 30, "bars": true, "skip": true, "hide_hud": true,
+      "camera": [[0, 360, 168], [10, 232, 216, 1], [20, 232, 216], [30, 360, 168, 1]],
+      "objects": [],
+      "cues": [
+        { "t": 10, "kind": "message", "ref": "", "text": "The gate can open now.", "a": 15, "b": 0 }] }
+  ],
+  "title": { "on": true, "title": "ADVENTURE", "line": "A Kirabako Studio template", "prompt": "",
+    "sprite": 0, "anim": "idle", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": false, "music": "Theme" },
+  "ending": { "on": true, "title": "YOU WIN!", "line": "Thanks for playing", "prompt": "Press A to play again",
+    "sprite": 0, "anim": "walk", "scale": 4, "size": 2, "palette": 0, "background": 0, "ink": 4, "score": true, "music": "" },
+  "variables": [
+    { "name": "key", "value": 0, "show": false }
+  ],
+  "events": [
+    { "for": "object", "index": 1, "when": "talk", "param": 0,
+      "do": [
+        { "do": "dialogue", "ref": "Elder" }
+      ] },
+    { "for": "object", "index": 2, "when": "touch", "param": 0,
+      "do": [
+        { "do": "set_var", "a": 1, "ref": "key" },
+        { "do": "sound", "ref": "collect" },
+        { "do": "message", "a": 20, "text": "You found the key!" },
+        { "do": "remove" },
+        { "do": "cutscene", "ref": "The gate" }
+      ] },
+    { "for": "object", "index": 3, "when": "touch", "param": 0, "if": { "var": "key", "op": "=", "value": 0 },
+      "do": [
+        { "do": "message", "a": 20, "text": "The gate is locked." }
+      ] },
+    { "for": "object", "index": 3, "when": "touch", "param": 0, "if": { "var": "key", "op": ">=", "value": 1 },
+      "do": [
+        { "do": "set_tile", "a": 14, "b": 13, "c": -1 },
+        { "do": "sound", "ref": "door" },
+        { "do": "message", "a": 20, "text": "The gate opens." },
+        { "do": "particles", "ref": "dust" },
+        { "do": "shake", "a": 3 },
+        { "do": "remove" }
+      ] },
+    { "for": "object", "index": 4, "when": "touch", "param": 0,
+      "do": [
+        { "do": "go_map", "ref": "Cave" }
+      ] },
+    { "for": "object", "index": 5, "when": "touch", "param": 0,
+      "do": [
+        { "do": "go_map", "ref": "Village" }
+      ] },
+    { "for": "object", "index": 8, "when": "touch", "param": 0,
+      "do": [
+        { "do": "sound", "ref": "win" },
+        { "do": "win" }
+      ] }
+  ],
+  "maps": ["village", "cave"],
+  "songs": []
+}

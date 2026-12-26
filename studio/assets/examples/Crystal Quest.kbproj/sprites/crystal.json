@@ -1,0 +1,12 @@
+{
+  "name": "crystal",
+  "width": 10,
+  "height": 16,
+  "frames": 2,
+  "palette": 0,
+  "origin": [5, 15],
+  "hitbox": [0, 0, 10, 16],
+  "animations": [
+    { "name": "play", "first": 0, "count": 2, "fps": 3, "loop": true }
+  ]
+}

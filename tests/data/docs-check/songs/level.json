@@ -1,0 +1,4 @@
+{ "kirabako_song": 1, "bpm": 120, "beats_per_bar": 4, "length": 192, "loop": true, "loop_start": 0, "loop_end": 0,
+  "markers": [ { "name": "chorus", "tick": 96 } ],
+  "tracks": [ { "name": "Lead", "volume": 0.8, "pan": 0, "mute": false, "instrument": { "wave": "square", "pulse": 0.5 },
+                "notes": "0 24 60 100  24 24 64 100" } ] }

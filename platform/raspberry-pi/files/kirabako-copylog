@@ -1,0 +1,15 @@
+#!/bin/sh
+# Copies Kirabako's log from the journal to the boot partition as kirabako/kirabako-log.txt, so it can be read
+# by putting the SD card into a computer. --later: wait 20 seconds in the background first.
+R="${KB_ROOT:-}"
+if [ "${1:-}" = "--later" ]; then
+    ( sleep "${KB_COPYLOG_DELAY:-20}"; "$0" ) > /dev/null 2>&1 &
+    exit 0
+fi
+D="$R/boot/firmware/kirabako"
+mkdir -p "$D" 2>/dev/null || exit 0
+{
+    echo "# Kirabako log, copied $(date -u '+%Y-%m-%d %H:%M UTC')"
+    ${KB_JOURNALCTL:-journalctl} -u kirabako.service -b --no-pager -o cat -n 400 2>/dev/null
+} > "$D/kirabako-log.txt.tmp" && mv -f "$D/kirabako-log.txt.tmp" "$D/kirabako-log.txt"
+exit 0

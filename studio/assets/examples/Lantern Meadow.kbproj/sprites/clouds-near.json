@@ -1,0 +1,12 @@
+{
+  "name": "Clouds near",
+  "width": 240,
+  "height": 84,
+  "frames": 1,
+  "palette": 0,
+  "origin": [0, 0],
+  "hitbox": [0, 0, 240, 84],
+  "animations": [
+    { "name": "idle", "first": 0, "count": 1, "fps": 8, "loop": true }
+  ]
+}

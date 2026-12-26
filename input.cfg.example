@@ -1,0 +1,15 @@
+# Kirabako key mapping. Copy to input.cfg and run: kirabako-sim --input-config input.cfg
+# Format: Button = Key   (key names are SDL scancode names; "Enter" and "RShift" also work)
+# Buttons: UP DOWN LEFT RIGHT A B C L R START SELECT. A button may have several keys.
+# If this file is used, it REPLACES the defaults, so list every button you want.
+UP = Up
+DOWN = Down
+LEFT = Left
+RIGHT = Right
+A = Z
+B = X
+C = C
+L = A
+R = S
+START = Return
+SELECT = Right Shift

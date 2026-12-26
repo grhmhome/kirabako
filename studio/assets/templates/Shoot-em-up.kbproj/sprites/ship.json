@@ -1,0 +1,13 @@
+{
+  "name": "ship",
+  "width": 16,
+  "height": 16,
+  "frames": 1,
+  "palette": 0,
+  "origin": [8, 15],
+  "hitbox": [4, 4, 8, 10],
+  "animations": [
+    { "name": "idle", "first": 0, "count": 1, "fps": 1, "loop": true },
+    { "name": "walk", "first": 0, "count": 1, "fps": 1, "loop": true }
+  ]
+}
