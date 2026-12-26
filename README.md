@@ -202,7 +202,7 @@ How it all fits together: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Contributing
 
-Games, bug reports and code are all welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Games, bug reports and ideas are welcome. Code changes need a maintainer's approval first: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licence
 

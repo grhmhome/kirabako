@@ -1,6 +1,7 @@
 # Contributing
 
-Thank you for looking! Games, bug reports, documentation fixes and code are all welcome.
+Thank you for looking! Games, bug reports and ideas are welcome from everyone. Changes to the code need a maintainer's approval, first as an
+idea and then as code.
 
 ## Reporting a bug
 
@@ -14,6 +15,13 @@ Open an issue with the game form, or link to your own repository. Your game stay
 names, art and music you made or may use.
 
 ## Changing the code
+
+1. **Ask first.** Open an issue that says what you would like to change and why, and wait for a maintainer to agree.
+2. After that a maintainer invites you, and you can open a pull request. Please keep it to what was agreed.
+3. A maintainer reviews it and merges it, or says what is missing. Nobody merges their own change into `main` without that.
+
+Changes that nobody agreed to may be closed without a review. The licence lets you change your own copy in any way you like.
+
 
 ```sh
 cmake -S . -B build -DKIRABAKO_WERROR=ON

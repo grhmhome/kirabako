@@ -2707,7 +2707,7 @@ static void test_talk(void) {
         int ga = st_event_add_action(&p.ev[ge], ST_ACT_LUA);
         snprintf(p.ev[ge].act[ga].text, ST_TEXT_MAX, "game.log('hard ' .. game.var('hard'))");
         CHECK(st_project_export(&p, NULL, cart, true, notes, sizeof notes, err, sizeof err), "export with saves: %s", err);
-        char saves[700], cmd[2400], out[800];
+        char saves[700], cmd[6000], out[800];
         snprintf(saves, sizeof saves, "%s/saves", tmp);
         mkdir(saves, 0755);
         snprintf(out, sizeof out, "%s/run.log", tmp);

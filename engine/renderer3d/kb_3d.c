@@ -178,8 +178,9 @@ void kb3d_lut_ramp(kb3d_shade_lut *l, uint8_t lo, uint8_t hi) {
     if (hi > 4) hi = 4;
     if (hi < lo) hi = lo;
     memset(l, 0, sizeof *l);
-    l->steps = (uint8_t)(hi - lo);
-    for (int k = 0; k <= l->steps; k++)
+    const int steps = hi - lo < KB3D_MAX_STEPS ? hi - lo : KB3D_MAX_STEPS;   /* (never more than 4: said again for GCC on ARM) */
+    l->steps = (uint8_t)steps;
+    for (int k = 0; k <= steps; k++)
         for (int c = 0; c < KB_PALETTE_SIZE; c++) l->out[k][c] = (uint8_t)(lo + k);
 }
 

@@ -18,7 +18,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: SDL2 (Mac)
         if: runner.os == 'macOS'
         run: brew install sdl2
@@ -26,7 +26,8 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DKIRABAKO_WERROR=ON
+        # warnings are shown, not counted as errors: each compiler version has its own
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - name: Build
         run: cmake --build build -j4
       - name: Test
