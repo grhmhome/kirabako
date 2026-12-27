@@ -3447,6 +3447,8 @@ static bool load_extras(st_project *np, const kb_json *r, const char *dir, char 
     if (!load_pfx(np, r, err, errlen)) return false;
     if (!load_hud(np, r, err, errlen)) return false;
     if (!load_scenes(np, r, err, errlen)) return false;
+    np->title.sprite = np->ending.sprite = -1;   /* (a project file without them) */
+    np->title.scale = np->title.size = np->ending.scale = np->ending.size = 1;
     load_card(kb_json_get(r, "title"), &np->title, np->nspr, np->npal);
     load_card(kb_json_get(r, "ending"), &np->ending, np->nspr, np->npal);
     const kb_json *vars = kb_json_get(r, "variables");

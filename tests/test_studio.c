@@ -8575,6 +8575,97 @@ static void test_save_safety(void) {
 }
 
 /* small windows, pasting and dropping files, closing without saving, and names while they are typed */
+/* a number typed into a box belongs to what the box was for, whatever is clicked to leave it */
+static void test_ui_typed_numbers(void) {
+    char projects[700], label[64];
+    snprintf(projects, sizeof projects, "%s/projectstyped", tmp);
+    app = st_app_create(fonts, 1.0f, projects);
+    if (!app) return;
+    clock_s = 1700;
+    CHECK(st_app_new_project(app, "Typed"), "a project");
+    for (int i = 0; i < 3; i++) st_project_add_objtype(&app->proj, i == 0 ? "one" : i == 1 ? "two" : "three", ST_BEH_PATROL);
+    st_app_tab(app, ST_TAB_OBJECTS);
+    app->sel_obj = 0;
+    frames(2);
+    int before = app->proj.obj[1].speed;
+    CHECK(click("speed"), "the first object's speed");
+    clear_field();
+    type("77");
+    CHECK(click("two##obj1") && app->sel_obj == 1, "another object is clicked, with no Return");
+    CHECK(app->proj.obj[0].speed == 77 && app->proj.obj[1].speed == before, "the first has the number typed (%d), the second its own (%d)",
+          app->proj.obj[0].speed, app->proj.obj[1].speed);
+    CHECK(click("speed"), "the second's");
+    clear_field();
+    type("55");
+    st_app_shortcut(app, 's', false);
+    CHECK(app->proj.obj[1].speed == 55 && !app->dirty, "Save takes what is typed too (%d)", app->proj.obj[1].speed);
+    CHECK(click("speed"), "again");
+    clear_field();
+    type("44");
+    st_app_shortcut(app, 'z', false);
+    frames(2);
+    CHECK(app->proj.obj[1].speed == 55, "Undo takes it back (%d)", app->proj.obj[1].speed);
+    CHECK(click("speed"), "again");
+    clear_field();
+    type("33");
+    st_app_show(app, ST_VIEW_GUIDE);   /* the page goes away under it */
+    frames(2);
+    app->sel_obj = 2;
+    before = app->proj.obj[2].speed;
+    st_app_show(app, ST_VIEW_OBJECT);
+    frames(2);
+    CHECK(app->proj.obj[2].speed == before, "and it does not turn up in a third (%d)", app->proj.obj[2].speed);
+    /* many boxes: each keeps its own (there was room for 256) */
+    st_event *e = NULL;
+    for (int i = 0; i < 60; i++) {
+        int k = st_project_add_event(&app->proj, ST_OWN_OBJECT, i / 20, ST_TRIG_TIMER);
+        e = &app->proj.ev[k];
+        for (int j = 0; j < 8; j++) e->act[st_event_add_action(e, ST_ACT_SCORE)].a = 1000 + k * 10 + j;
+    }
+    for (int i = 0; i < 3; i++) { st_app_events(app, ST_OWN_OBJECT, i); frames(3); }
+    const char *found = NULL;
+    int last = -1;
+    for (int i = 0; i < app->ui->nreg; i++) {   /* the last score box that can be clicked */
+        int ev, act;
+        char rest[32];
+        if (sscanf(app->ui->reg[i].label, "ev%d_a%d_%31s", &ev, &act, rest) == 3 && app->ui->reg[i].r.y > 150 && app->ui->reg[i].r.y < H - 90) {
+            snprintf(label, sizeof label, "%s", app->ui->reg[i].label);
+            found = label;
+            last = ev * 8 + act;
+        }
+    }
+    CHECK(found && last > 256, "a box after the first 256 (%d)", last);
+    if (found) {
+        CHECK(click(found), "%s", found);
+        clear_field();
+        type("5");
+        frames(3);
+        press_at(W - 8, H / 2);
+        int wrong = 0;
+        for (int i = 0; i < 480; i++) wrong += app->proj.ev[i / 8].act[i % 8].a != (i == last ? 5 : 1000 + i / 8 * 10 + i % 8);
+        CHECK(wrong == 0, "only the one typed in changed (%d are wrong)", wrong);
+    }
+    st_app_destroy(app);
+    app = NULL;
+    /* names longer than a cartridge's: the game is still made */
+    st_project p;
+    char out[800], notes[600] = "", err[400] = "", path[900];
+    st_project_init(&p, "The Very Long and Winding Adventures of X\xC3\xA9");
+    snprintf(p.developer, sizeof p.developer, "A developer with a name past forty bytes \xC3\xA9");
+    snprintf(p.version, sizeof p.version, "12345.1.2");
+    snprintf(out, sizeof out, "%s/longname", tmp);
+    CHECK(st_project_export(&p, NULL, out, false, notes, sizeof notes, err, sizeof err), "a long name: made (%s)", err);
+    snprintf(path, sizeof path, "%s/manifest.json", out);
+    size_t len = 0;
+    char *text = slurp(path, &len);
+    kb_cart_manifest *m = calloc(1, sizeof *m);
+    CHECK(text && m && kb_cart_manifest_parse(text, len, m, err, sizeof err) == KB_CART_OK && !strcmp(m->version, "1.0.0"), "and the console takes it: %s", err);
+    CHECK(strstr(notes, "39") != NULL, "which is said: %s", notes);
+    free(m);
+    free(text);
+    st_project_free(&p);
+}
+
 static void test_ui_care(void) {
     char projects[700], path[1100];
     snprintf(projects, sizeof projects, "%s/projectscare", tmp);
@@ -8824,6 +8915,7 @@ int main(void) {
     RUN(test_ui_large);
     RUN(test_save_safety);
     RUN(test_ui_care);
+    RUN(test_ui_typed_numbers);
     char cmd[700];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
     if (!getenv("KB_KEEP_TMP") && system(cmd) != 0) printf("  (could not remove %s)\n", tmp);

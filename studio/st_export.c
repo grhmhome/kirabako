@@ -373,12 +373,27 @@ static bool version_ok(const char *v) {   /* 1.2.3 */
     int parts = 0;
     while (*v) {
         if (!isdigit((unsigned char)*v)) return false;
-        while (isdigit((unsigned char)*v)) v++;
+        int digits = 0;
+        while (isdigit((unsigned char)*v)) { v++; digits++; }
         parts++;
-        if (*v == '.') v++;
+        if (digits > 4) return false;
+        if (*v == '.' && v[1]) v++;
         else if (*v) return false;
     }
     return parts == 3;
+}
+
+/* a name as the console takes it: at most cap - 1 bytes, cut at a whole character, no control characters; true when cut */
+static bool manifest_text(const char *text, const char *none, char *out, size_t cap) {
+    size_t n = 0, len = strlen(text);
+    if (len >= cap) {
+        len = cap - 1;
+        while (len > 0 && ((unsigned char)text[len] & 0xC0) == 0x80) len--;   /* text[len] starts a character */
+    }
+    for (size_t i = 0; i < len; i++) if ((unsigned char)text[i] >= 0x20) out[n++] = text[i];
+    out[n] = 0;
+    if (!n) snprintf(out, cap, "%s", none);
+    return text[len] != 0;
 }
 
 bool st_project_export(const st_project *p, const char *src, const char *dir, bool debug, char *notes, int noteslen, char *err, int errlen) {
@@ -398,11 +413,13 @@ bool st_project_export(const st_project *p, const char *src, const char *dir, bo
     }
     if (!n) snprintf(id, sizeof id, "studio.game");
     const char *version = version_ok(p->version) ? p->version : "1.0.0";
-    const char *developer = p->developer[0] ? p->developer : "Unknown";
+    char cart_name[40], developer[40];   /* the longest the console takes */
+    bool cut = manifest_text(p->name, "My Game", cart_name, sizeof cart_name) | manifest_text(p->developer, "Unknown", developer, sizeof developer);
     if (notes && noteslen) {
         char t[300] = "";
         if (strcmp(id, p->id)) snprintf(t + strlen(t), sizeof t - strlen(t), "ID used: %s. ", id);
         if (strcmp(version, p->version)) snprintf(t + strlen(t), sizeof t - strlen(t), "Version used: 1.0.0 (versions look like 1.2.3). ");
+        if (cut) snprintf(t + strlen(t), sizeof t - strlen(t), "The name and developer are shown up to 39 letters long. ");
         snprintf(notes, (size_t)noteslen, "%s", t);
     }
     int start_pal = p->nmap ? p->map[0].pal : 0;
@@ -411,7 +428,7 @@ bool st_project_export(const st_project *p, const char *src, const char *dir, bo
     add(&m, "{\n  \"kirabako\": 1,\n  \"id\": ");
     jstr(&m, id);
     add(&m, ",\n  \"name\": ");
-    jstr(&m, p->name[0] ? p->name : "My Game");
+    jstr(&m, cart_name);
     add(&m, ",\n  \"developer\": ");
     jstr(&m, developer);
     add(&m, ",\n  \"version\": \"%s\",\n  \"description\": ", version);

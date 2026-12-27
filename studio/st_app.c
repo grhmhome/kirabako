@@ -266,6 +266,8 @@ void st_app_destroy(st_app *a) {
     st_app_close(a);
     st_ui_destroy(a->ui);
     st_canvas_free(&a->canvas);
+    for (int i = 0; i < a->nfields; i++) free(a->fields[i]);
+    free(a->fields);
     free(a->mapbuf);
     free(a->code_lines);
     free(a->stroke_base);
@@ -483,6 +485,7 @@ bool st_app_code_focused(const st_app *a) {
     return a->has_project && (a->view == ST_VIEW_SCRIPT || a->view == ST_VIEW_LEARN) && a->code.id && a->ui->mu.focus == a->code.id;
 }
 
+static void draw_frame(st_app *a, int W, int H, double now);
 bool st_app_key(st_app *a, int key) {
     if (a->has_project && st_find_key(a, key)) return true;
     bool song = a->song_focus && a->view == ST_VIEW_SONG;
@@ -546,7 +549,23 @@ void st_app_drop(st_app *a, const char *path) {
     } else st_app_message(a, true, "The Studio brings in PNG, WAV, Ogg, MP3, FLAC, XM, MOD, MIDI, OBJ and Lua files");
 }
 
+/* What is typed into a number box counts once the box is left. A click that leaves it may choose another object, sprite or
+ * page, and the box then shows that one's number: so what was typed is taken first, before the click (or shortcut) does
+ * anything. */
+static void take_typed(st_app *a) {
+    if (!a->typing || a->canvas.w < 1) return;
+    mu_Context *ctx = &a->ui->mu;
+    int pressed = ctx->mouse_pressed, down = ctx->mouse_down;
+    ctx->mouse_pressed = ctx->mouse_down = 0;
+    if (ctx->input_text[0] || ctx->key_pressed || st_ui_text_pending(a->ui)) draw_frame(a, a->canvas.w, a->canvas.h, a->now);   /* the last of it */
+    mu_set_focus(ctx, 0);
+    draw_frame(a, a->canvas.w, a->canvas.h, a->now);
+    ctx->mouse_pressed = pressed;
+    ctx->mouse_down = down;
+}
+
 void st_app_shortcut(st_app *a, char key, bool shift) {
+    if (key != 'v' && key != 'a' && key != 'c' && key != 'x') take_typed(a);
     if ((st_app_code_focused(a) || (a->song_focus && a->view == ST_VIEW_SONG)) && (key == 'a' || key == 'c' || key == 'x' || key == 'v')) {
         st_app_key(a, key == 'a' ? ST_KEY_SELECT_ALL : key == 'c' ? ST_KEY_COPY : key == 'x' ? ST_KEY_CUT : ST_KEY_PASTE);
         return;
@@ -674,12 +693,37 @@ static void path_field(st_app *a, const char *label, char *model, int cap) {
 }
 void st_path_field(st_app *a, const char *label, char *model, int cap) { path_field(a, label, model, cap); }
 
-static float *field_value(st_app *a, const char *key) {
-    for (int i = 0; i < a->nfields; i++)
-        if (!strcmp(a->fields[i].key, key)) return &a->fields[i].v;
-    if (a->nfields == (int)(sizeof a->fields / sizeof a->fields[0])) return &a->fields[0].v;
-    snprintf(a->fields[a->nfields].key, sizeof a->fields[0].key, "%s", key);
-    return &a->fields[a->nfields++].v;
+static struct st_field *field_of(st_app *a, const char *key) {
+    static struct st_field none;                 /* (out of memory) */
+    char k[sizeof none.key];
+    snprintf(k, sizeof k, "%s", key);
+    for (int i = 0; i < a->nfields; i++) {       /* boxes are drawn in the same order every frame: the next is usually right */
+        int at = (a->next_field + i) % a->nfields;
+        if (!strcmp(a->fields[at]->key, k)) { a->next_field = at + 1; return a->fields[at]; }
+    }
+    if (a->nfields == a->cap_fields) {
+        int cap = a->cap_fields ? a->cap_fields * 2 : 128;
+        struct st_field **f = realloc(a->fields, (size_t)cap * sizeof *f);
+        if (!f) return &none;
+        a->fields = f;
+        a->cap_fields = cap;
+    }
+    struct st_field *f = calloc(1, sizeof *f);   /* its own allocation: microui knows a slider by the address of its value */
+    if (!f) return &none;
+    memcpy(f->key, k, sizeof k);
+    a->fields[a->nfields++] = f;
+    a->next_field = a->nfields;
+    return f;
+}
+
+/* a box that keeps what is typed until it is left was drawn: is it being typed in? */
+static bool field_typing(st_app *a, struct st_field *f, mu_Id id, mu_Rect r) {
+    f->drawn = a->frame_no;
+    f->r = r;
+    if (a->ui->mu.focus != id) return false;
+    f->editing = true;
+    a->typing = f;
+    return true;
 }
 
 /* a box you type a whole number into. What is typed counts when you press Return or click somewhere else; a
@@ -687,16 +731,15 @@ static float *field_value(st_app *a, const char *key) {
  * back. Returns true with *v set when the value changed. Registered under `key` for tests. */
 static bool typed_int(st_app *a, const char *key, int *v, int lo, int hi) {
     mu_Context *ctx = &a->ui->mu;
-    float *slot = field_value(a, key);
-    int k = (int)(((char *)slot - (char *)&a->fields[0].v) / (int)sizeof a->fields[0]);
-    char *text = a->fields[k].text;
-    bool *editing = &a->fields[k].editing;
+    struct st_field *f = field_of(a, key);
+    char *text = f->text;
+    bool *editing = &f->editing;
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
-    if (!*editing) snprintf(text, sizeof a->fields[0].text, "%d", *v);
+    if (!*editing) snprintf(text, sizeof f->text, "%d", *v);
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, text, (int)sizeof a->fields[0].text, id, r, 0);
+    int res = mu_textbox_raw(ctx, text, (int)sizeof f->text, id, r, 0);
     st_ui_register(a->ui, key, r);
-    if (ctx->focus == id) { *editing = true; return false; }
+    if (field_typing(a, f, id, r)) return false;
     if (!*editing && !(res & MU_RES_SUBMIT)) return false;
     *editing = false;
     char *end = NULL;
@@ -726,7 +769,7 @@ static bool number_field(st_app *a, const char *key, int *v, int lo, int hi) {
 
 static bool slider_field(st_app *a, const char *key, int *v, int lo, int hi) {
     mu_Context *ctx = &a->ui->mu;
-    mu_Real *f = field_value(a, key);
+    mu_Real *f = &field_of(a, key)->v;
     *f = (mu_Real)*v;
     mu_push_id(ctx, key, (int)strlen(key));
     int res = mu_slider_ex(ctx, f, (mu_Real)lo, (mu_Real)hi, 1, "%.0f", MU_OPT_ALIGNCENTER);
@@ -752,16 +795,16 @@ bool st_typed_number(st_app *a, const char *key, int *v, int lo, int hi) { retur
  * when the text changed, with it in out. When the box loses the focus it shows `current` again. */
 bool st_edit_text(st_app *a, const char *key, const char *current, char *out, int cap) {
     mu_Context *ctx = &a->ui->mu;
-    float *slot = field_value(a, key);
-    int k = (int)(((char *)slot - (char *)&a->fields[0].v) / (int)sizeof a->fields[0]);
-    char *text = a->fields[k].text;
-    int tcap = (int)sizeof a->fields[0].text < cap ? (int)sizeof a->fields[0].text : cap;
+    struct st_field *f = field_of(a, key);
+    char *text = f->text;
+    int tcap = (int)sizeof f->text < cap ? (int)sizeof f->text : cap;
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
-    if (!a->fields[k].editing) snprintf(text, (size_t)tcap, "%s", current);
+    if (!f->editing) snprintf(text, (size_t)tcap, "%s", current);
     mu_Rect r = mu_layout_next(ctx);
     int res = mu_textbox_raw(ctx, text, tcap, id, r, 0);
     st_ui_register(a->ui, key, r);
-    a->fields[k].editing = ctx->focus == id;
+    f->drawn = a->frame_no;
+    f->editing = ctx->focus == id;
     if (!(res & MU_RES_CHANGE)) return false;
     snprintf(out, (size_t)cap, "%s", text);
     return true;
@@ -786,16 +829,15 @@ bool st_inline_text(st_app *a, const char *key, char *model, int cap) {
 /* seconds with one decimal ("2.5"), kept as tenths; one undo step per change */
 bool st_tenths_field(st_app *a, const char *key, int *v, int lo, int hi) {
     mu_Context *ctx = &a->ui->mu;
-    float *slot = field_value(a, key);
-    int k = (int)(((char *)slot - (char *)&a->fields[0].v) / (int)sizeof a->fields[0]);
-    char *text = a->fields[k].text;
-    bool *editing = &a->fields[k].editing;
+    struct st_field *f = field_of(a, key);
+    char *text = f->text;
+    bool *editing = &f->editing;
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
-    if (!*editing) snprintf(text, sizeof a->fields[0].text, "%d.%d", *v / 10, *v % 10);
+    if (!*editing) snprintf(text, sizeof f->text, "%d.%d", *v / 10, *v % 10);
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, text, (int)sizeof a->fields[0].text, id, r, 0);
+    int res = mu_textbox_raw(ctx, text, (int)sizeof f->text, id, r, 0);
     st_ui_register(a->ui, key, r);
-    if (ctx->focus == id) { *editing = true; return false; }
+    if (field_typing(a, f, id, r)) return false;
     if (!*editing && !(res & MU_RES_SUBMIT)) return false;
     *editing = false;
     char *end = NULL;
@@ -2535,8 +2577,10 @@ static void sprite_editor(st_app *a) {
 }
 
 /* ------------------------------------------------------------------ frame */
-void st_app_frame(st_app *a, int W, int H, double now) {
+static void draw_frame(st_app *a, int W, int H, double now) {
     a->now = now;
+    a->frame_no++;
+    a->typing = NULL;
     if (!st_canvas_resize(&a->canvas, W, H)) return;
     st_ui *ui = a->ui;
     st_ui_begin(ui);
@@ -2652,4 +2696,16 @@ void st_app_frame(st_app *a, int W, int H, double now) {
     }
     st_ui_end(ui, &a->canvas);
     st_tutorial_highlight(a);
+    for (int i = 0; i < a->nfields; i++)   /* a box no longer shown was left: it does not wait to be shown for something else */
+        if (a->fields[i]->editing && a->fields[i]->drawn != a->frame_no) a->fields[i]->editing = false;
+}
+
+void st_app_frame(st_app *a, int W, int H, double now) {
+    const mu_Context *ctx = &a->ui->mu;
+    if (a->typing && ctx->mouse_pressed) {
+        mu_Rect r = a->typing->r;
+        int x = ctx->mouse_pos.x - r.x, y = ctx->mouse_pos.y - r.y;
+        if (x < 0 || y < 0 || x >= r.w || y >= r.h) { a->now = now; take_typed(a); }
+    }
+    draw_frame(a, W, H, now);
 }
