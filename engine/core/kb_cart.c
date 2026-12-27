@@ -539,14 +539,20 @@ bool kb_cart_pack(const char *folder, const char *out, char *err, size_t errlen)
     char root[PATH_MAX];
     snprintf(root, sizeof root, "%s", c->root_real);
     kb_cart_close(c);
+    /* written next to it (a name no games folder shows) and renamed when it is whole: a full disk leaves the old one */
+    char tmp[PATH_MAX];
+    if (!is_kbx_name(out)) { SETERR("%s: the name must end in .kbx", out); return false; }
+    const char *base = strrchr(out, '/');
+    base = base ? base + 1 : out;
+    if (snprintf(tmp, sizeof tmp, "%.*s.%s.new.kbx", (int)(base - out), out, base) >= (int)sizeof tmp) { SETERR("path too long"); return false; }
     pack_list L = { NULL, 0, 0 };
     if (!walk(root, "", &L, 0, err, errlen)) { free(L.paths); return false; }
     qsort(L.paths, (size_t)L.n, sizeof *L.paths, cmp_path);
     uint32_t dirsize = 0;
     for (int i = 0; i < L.n; i++) dirsize += 2u + (uint32_t)strlen(L.paths[i]) + 12u;
     uint8_t *dir = calloc(1, dirsize + 12);
-    FILE *f = fopen(out, "wb");
-    if (!dir || !f) { free(dir); if (f) fclose(f); free(L.paths); SETERR("cannot write %s", out); return false; }
+    FILE *f = fopen(tmp, "wb");
+    if (!dir || !f) { free(dir); if (f) { fclose(f); remove(tmp); } free(L.paths); SETERR("cannot write %s", out); return false; }
     memcpy(dir, "KBX1", 4);
     w32(dir + 4, (uint32_t)L.n);
     w32(dir + 8, dirsize);
@@ -581,10 +587,11 @@ bool kb_cart_pack(const char *folder, const char *out, char *err, size_t errlen)
     if (fclose(f) != 0) ok = false;
     free(dir);
     free(L.paths);
-    if (!ok) { remove(out); if (err && errlen && !err[0]) SETERR("write error"); return false; }
+    if (!ok) { remove(tmp); if (err && errlen && !err[0]) SETERR("write error (is the disk full?)"); return false; }
     /* read it back: the result must open as a valid cartridge */
-    kb_cart *chk = kb_cart_open(out, &r, err, errlen);
-    if (!chk) { remove(out); return false; }
+    kb_cart *chk = kb_cart_open(tmp, &r, err, errlen);
+    if (!chk) { remove(tmp); return false; }
     kb_cart_close(chk);
+    if (rename(tmp, out) != 0) { SETERR("cannot write %s: %s", out, strerror(errno)); remove(tmp); return false; }
     return true;
 }

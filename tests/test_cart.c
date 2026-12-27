@@ -4,6 +4,11 @@
 #include "kb_test.h"
 #include "data/png_vectors.h"
 
+#ifndef _WIN32
+#include <signal.h>
+#include <sys/resource.h>
+#endif
+#include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <stdbool.h>
@@ -474,6 +479,42 @@ static void on_finding(void *ud, kb_check_kind kind, const char *rel, const char
     snprintf(f->text, sizeof f->text, "%s", text);
 }
 
+#ifndef _WIN32
+/* a disk that gets full halfway: the .kbx that was there stays as it was, and nothing half written is left */
+static void test_pack_on_a_full_disk(void) {
+    char dir[300], out[300], kbx[340], err[160];
+    path(dir, sizeof dir, "FULLDISK");
+    make_good_cart(dir);
+    path(out, sizeof out, "FULLOUT");
+    mkdir(out, 0755);
+    snprintf(kbx, sizeof kbx, "%s/f.kbx", out);
+    CHECK(kb_cart_pack(dir, kbx, err, sizeof err));
+    size_t n0, n1;
+    uint8_t *before = slurp(kbx, &n0);
+    static char big[9000];
+    memset(big, '1', sizeof big - 1);
+    puts_(dir, "assets/big.csv", big);
+    struct rlimit was, small;
+    getrlimit(RLIMIT_FSIZE, &was);
+    small = was;
+    small.rlim_cur = 4096;
+    signal(SIGXFSZ, SIG_IGN);
+    setrlimit(RLIMIT_FSIZE, &small);
+    CHECK(!kb_cart_pack(dir, kbx, err, sizeof err));
+    setrlimit(RLIMIT_FSIZE, &was);
+    CHECK(strstr(err, "write error") != NULL);
+    uint8_t *after = slurp(kbx, &n1);
+    CHECK(before && after && n0 == n1 && !memcmp(before, after, n0));
+    free(before);
+    free(after);
+    int files = 0;
+    DIR *d = opendir(out);
+    for (struct dirent *e; d && (e = readdir(d));) files += e->d_name[0] != '.' || strlen(e->d_name) > 2;
+    if (d) closedir(d);
+    CHECK_EQ(files, 1);
+}
+#endif
+
 /* the check reads every file of a .kbx, not only the script and the icon the manifest names */
 static void test_check_reads_the_whole_archive(void) {
     char dir[300], kbx[300], err[160];
@@ -652,6 +693,9 @@ int main(void) {
     RUN(test_paths);
     RUN(test_folder_cart);
     RUN(test_bad_folders);
+#ifndef _WIN32
+    RUN(test_pack_on_a_full_disk);
+#endif
     RUN(test_check_reads_the_whole_archive);
     RUN(test_manifest_errors_name_the_word);
     RUN(test_archive);
