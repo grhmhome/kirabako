@@ -31,6 +31,7 @@
  * KB_TILEMAP_MAX_DIM cells on a side with tiles of 1 to 256 pixels. The project's default sizes (st_project.def_*)
  * are what new sprites, tile sets and maps start with. */
 #define ST_SPRITE_MAX    KB_IMAGE_MAX_DIM   /* largest sprite side */
+#define ST_SPRITE_DRAWN  256                /* the largest the console draws (kb.sheet's cells): what can be typed, and exported */
 #define ST_CLEAR         255      /* a transparent pixel */
 
 typedef struct st_palette { char name[ST_NAME_MAX]; uint32_t c[5]; } st_palette;

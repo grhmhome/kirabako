@@ -8704,6 +8704,25 @@ static void test_no_tiles(void) {
     st_project_free(&p);
 }
 
+/* the console draws sprites of up to 256 pixels: a game with one that big runs, a bigger one is said when it is made */
+static void test_big_sprite(void) {
+    st_project p;
+    char out[700], err[400] = "", notes[300];
+    st_project_init(&p, "Big sprite");
+    int s = st_project_add_sprite(&p, "banner", 256, 256);
+    p.title.sprite = s;
+    p.title.on = true;
+    snprintf(out, sizeof out, "%s/bigsprite", tmp);
+    CHECK(st_project_export(&p, NULL, out, false, notes, sizeof notes, err, sizeof err), "256×256 is made: %s", err);
+    st_play *pl = st_play_open(out, NULL, err, sizeof err);
+    if (pl) hold(pl, 0, 20);
+    CHECK(pl && !st_play_failed(pl), "and runs: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    st_sprite_resize(&p.spr[s], 257, 16);
+    CHECK(!st_project_export(&p, NULL, out, false, notes, sizeof notes, err, sizeof err) && strstr(err, "banner") && strstr(err, "257"), "257 is not: %s", err);
+    st_project_free(&p);
+}
+
 /* a big game: the console's check does not refuse it for the project's own files, which the game does not read */
 static void test_big_game(void) {
     st_project p;
@@ -9027,6 +9046,7 @@ int main(void) {
     RUN(test_no_tiles);
     RUN(test_file_names);
     RUN(test_big_game);
+    RUN(test_big_sprite);
     char cmd[700];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
     if (!getenv("KB_KEEP_TMP") && system(cmd) != 0) printf("  (could not remove %s)\n", tmp);

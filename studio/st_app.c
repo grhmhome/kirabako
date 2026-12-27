@@ -1022,7 +1022,7 @@ static const help_text HELP[ST_VIEW_COUNT] = {
         "ready-made behaviours are not enough. You never have to write code. Press Play at any time to try the game." },
     [ST_VIEW_SETTINGS] = { "Game settings",
         "The game's name and who made it, and the sizes new sprites, tile sets and maps start with. Any size can be "
-        "typed: the console's own limits are pictures of up to 2048 pixels on a side, tiles of up to 256 pixels and maps "
+        "typed: the console's own limits are sprites and tiles of up to 256 pixels on a side and maps "
         "of up to 1024 cells on a side. Bigger things use more of the console's memory." },
     [ST_VIEW_PALETTE] = { "Colours",
         "Every Kirabako game shows five colours at a time; a palette is one set of five. Click a colour to change it. "
@@ -1485,7 +1485,7 @@ static void left_list(st_app *a, mu_Rect r) {
                 st_app_show(a, ST_VIEW_SPRITE);
             }
         }
-        size_boxes(a, "New sprite W", &a->new_spr_w, "New sprite H", &a->new_spr_h, ST_SPRITE_MAX);
+        size_boxes(a, "New sprite W", &a->new_spr_w, "New sprite H", &a->new_spr_h, ST_SPRITE_DRAWN);
         if (list_item(a, "+ Sprite", false)) new_sprite(a);
         st_heading(a->ui, "Tile sets");
         list_note(a, "Squares to build levels with");
@@ -1991,7 +1991,7 @@ static void settings_page(st_app *a) {
     st_heading(a->ui, "Sizes new things start with");
     int nw = st_ui_px(a->ui, 64), lw = st_ui_px(a->ui, 160), xw = st_ui_px(a->ui, 18);
     struct { const char *label, *kw, *kh, *unit; int *w, *h, lo, hi; int *new_w, *new_h; } rows[] = {
-        { "Sprites", "Default sprite W", "Default sprite H", "pixels", &a->proj.def_spr_w, &a->proj.def_spr_h, 1, ST_SPRITE_MAX, &a->new_spr_w, &a->new_spr_h },
+        { "Sprites", "Default sprite W", "Default sprite H", "pixels", &a->proj.def_spr_w, &a->proj.def_spr_h, 1, ST_SPRITE_DRAWN, &a->new_spr_w, &a->new_spr_h },
         { "Tiles", "Default tile size", NULL, "pixels square", &a->proj.def_tile, NULL, ST_TILE_MIN, ST_TILE_MAX, &a->new_tile, NULL },
         { "Maps", "Default map W", "Default map H", "tiles", &a->proj.def_map_w, &a->proj.def_map_h, 1, ST_MAP_MAX, &a->new_map_w, &a->new_map_h },
     };
@@ -2007,9 +2007,9 @@ static void settings_page(st_app *a) {
         mu_label(ctx, rows[i].unit);
     }
     char line[300];
-    snprintf(line, sizeof line, "The screen is 240×240 pixels. The console's limits: sprites and tile sets up to %d pixels on a side "
-             "(all of a sprite's frames, or all the tiles of a set, share one picture of that size), tiles up to %d pixels, "
-             "maps up to %d×%d tiles.", KB_IMAGE_MAX_DIM, ST_TILE_MAX, ST_MAP_MAX, ST_MAP_MAX);
+    snprintf(line, sizeof line, "The screen is 240×240 pixels. The console's limits: sprites and tiles up to %d pixels on a side (all of a "
+             "sprite's frames, or all the tiles of a set, share one picture of up to %d), "
+             "maps up to %d×%d tiles.", ST_SPRITE_DRAWN, KB_IMAGE_MAX_DIM, ST_MAP_MAX, ST_MAP_MAX);
     st_paragraph(a, line);
     char where[1200];
     snprintf(where, sizeof where, "Saved in %s", a->dir);
@@ -2507,8 +2507,8 @@ static void sprite_editor(st_app *a) {
         if (a->size_spr != a->sel_spr + 1) { a->size_w = s->w; a->size_h = s->h; a->size_spr = a->sel_spr + 1; }
         mu_layout_row(ctx, 4, (int[]){ label_w(a), nw, nw, -1 }, 0);
         mu_label(ctx, "Size");
-        typed_int(a, "Sprite W", &a->size_w, 1, ST_SPRITE_MAX);
-        typed_int(a, "Sprite H", &a->size_h, 1, ST_SPRITE_MAX);
+        typed_int(a, "Sprite W", &a->size_w, 1, ST_SPRITE_DRAWN);
+        typed_int(a, "Sprite H", &a->size_h, 1, ST_SPRITE_DRAWN);
         if (st_button(a->ui, "Resize##sprite") && (a->size_w != s->w || a->size_h != s->h)) {
             if (s->nframes > st_sprite_max_frames(a->size_w, a->size_h)) {
                 st_app_message(a, true, "%d frames of %d×%d do not fit in one picture (at most %d)", s->nframes, a->size_w, a->size_h,

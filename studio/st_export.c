@@ -414,6 +414,12 @@ static bool manifest_text(const char *text, const char *none, char *out, size_t 
 
 bool st_project_export(const st_project *p, const char *src, const char *dir, bool debug, char *notes, int noteslen, char *err, int errlen) {
     if (notes && noteslen) notes[0] = 0;
+    for (int i = 0; i < p->nspr; i++)      /* (from a project made before the Studio kept to this) */
+        if (p->spr[i].w > ST_SPRITE_DRAWN || p->spr[i].h > ST_SPRITE_DRAWN) {
+            snprintf(err, (size_t)errlen, "The sprite \"%s\" is %d×%d pixels: the console draws sprites of up to %d×%d. Make it smaller on the Art tab, or make two of it",
+                     p->spr[i].name, p->spr[i].w, p->spr[i].h, ST_SPRITE_DRAWN, ST_SPRITE_DRAWN);
+            return false;
+        }
     for (int i = 0; i < p->nsong; i++) {   /* a song that cannot play stops the export, with what to fix */
         char why[300];
         st_song_problems(p, &p->song[i], why, sizeof why);

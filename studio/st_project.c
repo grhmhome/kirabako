@@ -3540,7 +3540,7 @@ bool st_project_load(st_project *p, const char *dir, char *err, int errlen) {
         const kb_json *icon = kb_json_get(r, "icon"), *rows = icon ? kb_json_get(icon, "rows") : NULL;
         if (rows && rows->type == KB_JSON_ARRAY && rows->length == ST_ICON) {
             np.has_icon = true;
-            np.icon_pal = (int)kb_json_number(kb_json_get(icon, "palette"), 0);
+            np.icon_pal = jint(kb_json_get(icon, "palette"), 0, 0, ST_MAX_PALETTES - 1);
             for (int y = 0; y < ST_ICON; y++) {
                 const char *row = kb_json_string(kb_json_at(rows, y), "");
                 for (int x = 0; x < ST_ICON && row[x]; x++)
@@ -3552,8 +3552,8 @@ bool st_project_load(st_project *p, const char *dir, char *err, int errlen) {
     const kb_json *defs = kb_json_get(r, "defaults");
     if (defs && defs->type == KB_JSON_OBJECT) {
         const kb_json *ds = kb_json_get(defs, "sprite"), *dm = kb_json_get(defs, "map");
-        np.def_spr_w = jint(kb_json_at(ds, 0), np.def_spr_w, 1, ST_SPRITE_MAX);
-        np.def_spr_h = jint(kb_json_at(ds, 1), np.def_spr_h, 1, ST_SPRITE_MAX);
+        np.def_spr_w = jint(kb_json_at(ds, 0), np.def_spr_w, 1, ST_SPRITE_DRAWN);
+        np.def_spr_h = jint(kb_json_at(ds, 1), np.def_spr_h, 1, ST_SPRITE_DRAWN);
         np.def_tile = jint(kb_json_get(defs, "tile"), np.def_tile, ST_TILE_MIN, ST_TILE_MAX);
         np.def_map_w = jint(kb_json_at(dm, 0), np.def_map_w, 1, ST_MAP_MAX);
         np.def_map_h = jint(kb_json_at(dm, 1), np.def_map_h, 1, ST_MAP_MAX);

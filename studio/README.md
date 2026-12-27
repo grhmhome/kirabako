@@ -128,7 +128,7 @@ into range (the bottom line says so); anything that is not a number puts the old
 - **Sizes have no limit of the Studio's own.** Sprites, tiles and maps are any size you type; each project keeps
   its own default sizes (Game settings) that new ones start with (16×16 sprites, 16-pixel tiles and 30×15-tile
   maps in a new project). The ceilings are the console engine's: a sprite (all its frames together) and a tile set
-  are each one picture of at most 2048×2048 pixels, tiles are 1 to 256 pixels square, and maps are up to 1024×1024
+  are each one picture of at most 2048×2048 pixels, sprites are up to 256×256 and tiles 1 to 256 pixels square, and maps are up to 1024×1024
   tiles. Frames and tiles wrap into rows in the picture, so a sprite can have as many frames as fit in it (up to
   64) and a tile set as many tiles as fit (up to 1024). Big sprites are shrunk to fit the canvas while you draw.
 - **Game settings:** name, ID, developer, version, and the default sizes.
