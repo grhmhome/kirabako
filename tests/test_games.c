@@ -391,6 +391,37 @@ static void test_star_catcher(void) {
     kb_audio_stop_all();
 }
 
+/* Star Catcher promises that the next star is never out of reach. A quick one used to overtake a slow one and land with
+ * it at the other end of the sky: a player who dashed to every star in time still missed some of the first fifty */
+int star_debug_falling(float *basket, float x[], float y[], float vy[], int max);   /* os/apps/mini_apps.c */
+static void test_star_catcher_is_fair(void) {
+    kb_app a = os_app_star_catcher();
+    CHECK(a.init(a.user));
+    for (int game = 0; game < 12; game++) {
+        int score = 0, misses = 0;
+        bool over = false;
+        for (int f = 0; f < 6000 && score < 50 && !over; f++) {
+            float px, x[8], y[8], vy[8], first = 1e9f, to = 0;
+            int n = star_debug_falling(&px, x, y, vy, 8);
+            for (int i = 0; i < n; i++) {
+                float t = (197 - y[i]) / vy[i];
+                if (y[i] < 209 && t < first) { first = t; to = x[i]; }
+            }
+            kb_buttons b = first > 1e8f ? 0 : to > px + 3 ? BM(RIGHT) | BM(B) : to < px - 3 ? BM(LEFT) | BM(B) : 0;
+            step(&a, b, false);
+            star_debug(&score, &misses, &over, NULL);
+            if (misses) break;
+        }
+        CHECK_EQ(misses, 0); CHECK_EQ(score, 50);
+        /* let the rest fall, look at the result, play again */
+        for (int f = 0; f < 6000 && !over; f++) { step(&a, 0, false); star_debug(NULL, NULL, &over, NULL); }
+        hold_frames(&a, 0, 40);
+        tap(&a, BM(A));
+    }
+    a.shutdown(a.user);
+    kb_audio_stop_all();
+}
+
 static void test_sketch_strokes(void) {
     kb_engine_init();
     kb_app a = os_app_sketch_pad();
@@ -586,6 +617,85 @@ static void test_lantern_hop_loudness(void) {
     kb_audio_stop_all();
 }
 
+/* one of the example cartridges, from the source folder */
+static kb_session *start_example(const char *name, const char *save_dir) {
+    char dir[1024], err[200];
+    snprintf(dir, sizeof dir, "%s", __FILE__);
+    char *t = strstr(dir, "test_games.c");
+    CHECK(t != NULL);
+    if (!t) return NULL;
+    snprintf(t, sizeof dir - (size_t)(t - dir), "../games/cartridges/%s", name);
+    kb_engine_init();
+    kb_cart_result r;
+    kb_cart *c = kb_cart_open(dir, &r, err, sizeof err);
+    if (!c) { fprintf(stderr, "  %s: %s (skipped: run from the source folder)\n", dir, err); return NULL; }
+    kb_session_opts o = kb_session_opts_default();
+    o.seed = 7;
+    o.save_dir = save_dir;
+    kb_session *s = kb_session_start(c, &o, err, sizeof err);
+    CHECK(s != NULL);
+    return s;
+}
+static void run_example(kb_session *s, kb_buttons b) {
+    kb_input_update(b);
+    kb_session_update(s);
+    kb_target(NULL);
+    kb_session_draw(s);
+    kb_audio_mix(g_mix, 735);
+}
+
+/* Lantern Hop from start to end with every spark, the last two of them in the pit before the goal: there was no way out
+ * of that pit but a jump across six thorns that two frames in a second allowed */
+static void test_lantern_hop_can_be_finished(void) {
+    static const struct { kb_buttons b; int from, to; } PLAY[] = {
+        { BM(A), 30, 30 }, { BM(A), 50, 53 }, { BM(RIGHT), 50, 214 }, { BM(A), 66, 73 }, { BM(A), 107, 114 },
+        { BM(A), 146, 153 }, { BM(LEFT), 215, 230 }, { BM(RIGHT), 234, 309 }, { BM(A), 278, 285 },
+        { BM(A), 306, 316 }, { BM(LEFT), 310, 313 }, { BM(RIGHT), 317, 320 }, { BM(LEFT), 321, 324 },
+        { BM(RIGHT), 325, 336 }, { BM(LEFT), 337, 340 }, { BM(A), 341, 348 }, { BM(RIGHT), 345, 354 },
+        { BM(LEFT), 355, 390 }, { BM(A), 367, 374 }, { BM(LEFT), 393, 400 }, { BM(RIGHT), 404, 474 },
+        { BM(A), 428, 431 }, { BM(A), 452, 455 }, { BM(A), 468, 471 }, { BM(A), 510, 510 }, { BM(RIGHT), 530, 636 },
+        { BM(A), 538, 545 }, { BM(A), 582, 585 }, { BM(A), 632, 632 }, { BM(LEFT), 637, 664 }, { BM(A), 649, 660 },
+        { BM(RIGHT), 665, 856 }, { BM(A), 669, 676 }, { BM(A), 722, 729 }, { BM(A), 772, 783 }, { BM(A), 857, 864 },
+        { BM(LEFT), 857, 868 }, { BM(RIGHT), 871, 874 }, { BM(A), 879, 882 }, { BM(LEFT), 879, 890 },
+        { BM(RIGHT), 891, 918 }, { BM(A), 895, 902 }, { BM(A), 990, 990 },
+    };
+    const char *sav = "test_games_data/dev.kirabako.lantern-hop.sav";
+    kb_platform_mkdirs("test_games_data");
+    remove(sav);
+    kb_session *s = start_example("lantern-hop", "test_games_data");
+    if (!s) return;
+    for (int f = 0; f < 1100; f++) {
+        kb_buttons b = 0;
+        for (size_t i = 0; i < sizeof PLAY / sizeof *PLAY; i++) if (f >= PLAY[i].from && f <= PLAY[i].to) b |= PLAY[i].b;
+        run_example(s, b);
+    }
+    CHECK(!kb_session_failed(s));
+    kb_session_end(s);
+    kb_audio_stop_all();
+    size_t len = 0;
+    char *t = os_file_read(sav, 100, &len);
+    CHECK(t != NULL);
+    if (t) CHECK(!strcmp(t, "best=810"));   /* 31 sparks, 100 for all of them, 50 for each of three lives; twice */
+    free(t);
+    remove(sav);
+}
+
+/* Dewdrop Maze: A pressed while the title was about to give way to the demo started the demo, not a game */
+static void test_dewdrop_start_beats_demo(void) {
+    static const int WHEN[] = { 350, 366 };  /* the title starts to give way at 361 */
+    for (int k = 0; k < 2; k++) {
+        kb_session *s = start_example("dewdrop-maze", NULL);
+        if (!s) return;
+        for (int f = 0; f < 420; f++) run_example(s, f == WHEN[k] ? BM(A) : 0);
+        int lit = 0;                              /* the middle of the status bar: "0", or DEMO / PRESS A */
+        for (int y = 12; y < 22; y++) for (int x = 100; x < 140; x++) lit += kb_pget(x, y) == 4;
+        CHECK(lit > 0); CHECK(lit < 25);
+        CHECK(!kb_session_failed(s));
+        kb_session_end(s);
+        kb_audio_stop_all();
+    }
+}
+
 int main(void) {
     RUN(test_registry);
     RUN(test_palette_studio);
@@ -595,6 +705,7 @@ int main(void) {
     RUN(test_bunker_logic);
     RUN(test_bunker_fight);
     RUN(test_star_catcher);
+    RUN(test_star_catcher_is_fair);
     RUN(test_sketch_strokes);
     RUN(test_blockfall_restart);
     RUN(test_quest_nap_and_turns);
@@ -602,6 +713,8 @@ int main(void) {
     RUN(test_bunker_map_and_end);
     RUN(test_every_builtin_smoke);
     RUN(test_lantern_hop_loudness);
+    RUN(test_lantern_hop_can_be_finished);
+    RUN(test_dewdrop_start_beats_demo);
     RUN(test_records);
     CHECK_EQ(kb_audio_active_voices(), 0);
     TEST_MAIN_END();

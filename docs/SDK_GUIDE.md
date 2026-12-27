@@ -64,7 +64,7 @@ star-dash/
   icon.png             16 × 16, shown in the Library
   game/main.lua        init(), update(), draw() — or scenes with kb.scene
   game/*.lua           more code: require("enemies") loads game/enemies.lua
-  assets/              pictures, sounds, maps, models
+  assets/              pictures, sounds, maps, models (make this folder when you have the first one)
 ```
 
 ## 3. The loop: edit, run, check
@@ -106,9 +106,12 @@ test.
 
 The console shows palette **slots** 0–4. A PNG becomes slots in one of two ways: an indexed PNG whose pixels use
 entries 0–4 maps exactly; anything else maps by brightness (black 0 … white 4). `kirabako-convert image` turns any
-picture into an exact indexed PNG for your palette:
+picture into an exact indexed PNG for your palette. The examples from here on are run inside the cartridge's folder, and
+the folder for the results has to be there:
 
 ```sh
+cd star-dash
+mkdir -p assets
 kirabako-convert image photo.png assets/title.png --palette manifest.json --size 240x240 --dither ordered
 kirabako-convert image hero.png assets/hero.png --palette Kawaii
 kirabako-convert image logo.png assets/logo.png --map brightness
