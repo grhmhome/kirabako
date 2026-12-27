@@ -851,7 +851,7 @@ static void test_errors_nobody_catches(void) {
 static void test_nothing_runs_forever(void) {
     const char *forever = "while true do pcall(function() while true do end end) end";
     char src[600];
-    snprintf(src, sizeof src, "function update() setmetatable({}, { __gc = function() %s end }) collectgarbage() end\nfunction draw() end\n", forever);
+    snprintf(src, sizeof src, "function update() setmetatable({}, { __gc = function() %s end }) collectgarbage() for i = 1, 9999 do end end\nfunction draw() end\n", forever);
     CHECK(strstr(played("gcloop", src, 3, 0), "took too long") != NULL);
     /* at the end of the cartridge there is one callback's time for all of them, and what they make then is not left over */
     const int pictures = kb_surface_live_count();
@@ -899,8 +899,8 @@ static void test_memory_is_given_back(void) {
     CHECK(!e[0] || strstr(e, "out of memory"));
     CHECK_EQ(kb_surface_live_count(), pictures);
     /* what a map's changed looks take counts too */
-    kb_session *s = start(lua_cart("looks", "m = {} for i = 1, 200 do m[i] = kb.new_map(1, 1) end\n"
-                                   "function update() for i = 1, 200 do m[i]:show(1, 2) m[i]:show(2, 1) end end\nfunction draw() end\n"), NULL);
+    kb_session *s = start(lua_cart("looks", "m = {} for i = 1, 200 do m[i] = kb.new_map(1, 1) end collectgarbage()\n"
+                                   "function update() for i = 1, 200 do m[i]:show(1, 2) m[i]:show(2, 1) end collectgarbage() end\nfunction draw() end\n"), NULL);
     const size_t before = kb_session_lua_memory(s);
     run(s, 2);
     CHECK(kb_session_lua_memory(s) > before + 200 * 2048 && kb_session_lua_memory(s) < before + 200 * 2048 + 100000);
