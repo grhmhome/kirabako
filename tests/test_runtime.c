@@ -821,6 +821,32 @@ static void test_freed_objects(void) {
     CHECK_EQ(kb_surface_live_count(), pictures);
 }
 
+/* Errors outside every protected call: Lua would abort() the console */
+static void test_errors_nobody_catches(void) {
+    /* no unknown globals, and none called update */
+    const char *e = played("strict", "setmetatable(_G, { __index = function(_, k) error('undefined global ' .. k, 2) end })\n"
+                           "function draw() kb.cls(2) end\n", 3, 0);
+    CHECK(!e[0]);
+    CHECK_EQ(kb_screen()->pixels[0], 2);
+    kb_session *s = start(lua_cart("strict2", "setmetatable(_G, { __index = function(_, k) error('undefined global ' .. k, 2) end })\n"
+                                   "function draw() end function update() end\n"), NULL);
+    char out[40];
+    CHECK(!kb_session_call(s, "nothing_like_it", "", out, sizeof out));
+    run(s, 2);
+    CHECK(!kb_session_failed(s));
+    kb_session_end(s);
+    /* a cartridge that fills its memory to the last byte, and gets away with it */
+    for (int frames = 1; frames < 8; frames++) {
+        e = played("full",
+            "local t, n, k = {}, 0, 0\n"
+            "for i = 1, 60000 do t[i] = false end\n"
+            "local function f(fmt) while true do k = k + 1 n = n + 1 t[n] = fmt:format(k) end end\n"
+            "function update() pcall(f, '%090d') pcall(f, '%08d') pcall(f, '%08d') t[n + 1] = k .. '' t[n + 2] = (k + 1) .. '' end\n"
+            "function draw() n = n + 1 k = k + 1 t[n] = ('%08d'):format(k) end\n", frames * 7, 2u << 20);
+        CHECK(!e[0] || strstr(e, "out of memory"));
+    }
+}
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_runtime_test_%d", (int)getpid());
     mkdirs(tmp_root);
@@ -844,6 +870,7 @@ int main(void) {
     RUN(test_archive_cart);
     RUN(test_lua_3d);
     RUN(test_native);
+    RUN(test_errors_nobody_catches);
     RUN(test_freed_objects);
     CHECK_EQ(bad_frames, 0);
     char cmd[300];

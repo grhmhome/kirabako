@@ -61,7 +61,10 @@ static void *l_alloc(void *ud, void *ptr, size_t osize, size_t nsize) {
         K->mem_used -= old;
         return NULL;
     }
-    if (nsize > old && K->mem_used - old + nsize > K->mem_limit) { K->mem_failed = true; return NULL; }
+    /* outside a protected call nobody could catch Lua's "not enough memory": Lua would abort() the whole console. The
+     * few bytes the runtime itself needs there (a key, an error message) are given whatever the cartridge has used up. */
+    const bool caught = !K->L || K->L->errorJmp != NULL;
+    if (caught && nsize > old && K->mem_used - old + nsize > K->mem_limit) { K->mem_failed = true; return NULL; }
     void *np = realloc(ptr, nsize);
     if (!np) { K->mem_failed = true; return NULL; }
     K->mem_used = K->mem_used - old + nsize;
@@ -1566,6 +1569,13 @@ static int m_log(lua_State *L) {
 static const char PRELUDE[] =
     "local kb = ...\n"
     "local scenes, cur, cur_name, tr = {}, nil, nil, nil\n"
+    "local G, rawget, pcall, type = _G, rawget, pcall, type\n"
+    "local function look(name) return G[name] end\n"
+    "local function global(name)\n"   /* init, update or draw; a _G that raises errors for unknown names has none */
+    "  local f = rawget(G, name)\n"
+    "  if f == nil then local ok, v = pcall(look, name) if ok then f = v end end\n"
+    "  return type(f) == 'function' and f or nil\n"
+    "end\n"
     "local function call(s, name) local f = s and s[name] if f then return f(s) end end\n"
     "local function switch(name)\n"
     "  if cur then call(cur, 'leave') end\n"
@@ -1592,7 +1602,7 @@ static const char PRELUDE[] =
     "end\n"
     "function kb.scene.current() return cur_name end\n"
     "local D = {}\n"
-    "function D.init() if type(init) == 'function' then init() end end\n"
+    "function D.init() local f = global('init') if f then f() end end\n"
     "function D.update()\n"
     "  if tr then\n"
     "    tr.t = tr.t + 1\n"
@@ -1767,6 +1777,15 @@ static bool dispatch(kb_lua *K, const char *fn, uint32_t budget) {
     return protected_call(K, 0, budget);
 }
 
+/* A global without the cartridge's own metatable for _G: a "no unknown names" one raises an error, and nobody is there to
+ * catch it outside a protected call. */
+static void raw_global(lua_State *L, const char *name) {
+    lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
+    lua_pushstring(L, name);
+    lua_rawget(L, -2);
+    lua_remove(L, -2);
+}
+
 static bool has_scene(kb_lua *K) {
     lua_State *L = K->L;
     const int top = lua_gettop(L);
@@ -1798,8 +1817,8 @@ bool kb_lua_start(kb_lua *K) {
     if (!dispatch(K, "init", K->budget * 10)) return false;
     /* a game that draws nothing is a black screen without a word: say what is missing */
     lua_State *L = K->L;
-    lua_getglobal(L, "draw");
-    lua_getglobal(L, "update");
+    raw_global(L, "draw");
+    raw_global(L, "update");
     const bool none = !lua_isfunction(L, -2) && !lua_isfunction(L, -1) && !has_scene(K);
     const bool only_update = !lua_isfunction(L, -2) && lua_isfunction(L, -1) && !has_scene(K);
     lua_pop(L, 2);
@@ -1846,7 +1865,7 @@ bool kb_lua_call_text(kb_lua *K, const char *fn, const char *arg, char *out, siz
     if (!K || K->error[0] || !fn) return false;
     lua_State *L = K->L;
     int top = lua_gettop(L);
-    lua_getglobal(L, fn);
+    raw_global(L, fn);
     if (!lua_isfunction(L, -1)) { lua_settop(L, top); return false; }
     lua_pushstring(L, arg ? arg : "");
     K->count = 0;
