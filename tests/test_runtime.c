@@ -793,6 +793,174 @@ static void test_native(void) {
 #endif
 }
 
+/* ------------------------------------------------------------------ what a cartridge must not be able to do */
+/* Run a cartridge for some frames; what its error screen would say ("" when it went well). */
+static const char *played(const char *name, const char *src, int frames, size_t memory) {
+    static char said[700];
+    kb_session_opts o = kb_session_opts_default();
+    o.lua_memory = memory;
+    kb_session *s = start(lua_cart(name, src), &o);
+    CHECK(s != NULL);
+    run(s, frames);
+    snprintf(said, sizeof said, "%s", s ? kb_session_error(s) : "no session");
+    kb_session_end(s);
+    return said;
+}
+/* A finalizer (__gc) can still hold objects that were collected together with its own: they are errors, never freed memory */
+static void test_freed_objects(void) {
+    const int pictures = kb_surface_live_count();
+    const char *e = played("freed",
+        "local dead, seen = {}, {}\n"
+        "local mesh = kb.shape.cube(3)\n"
+        "local function keep(name, make)\n"   /* made before and after what it holds: finalized after and before it */
+        "  local a = setmetatable({}, { __gc = function(t) dead[name .. 1] = t.o end })\n"
+        "  a.o = make()\n"
+        "  setmetatable({ o = a.o }, { __gc = function(t) dead[name .. 2] = t.o end })\n"
+        "end\n"
+        "local function img() return kb.new_image(200, 200) end\n"
+        "function update()\n"
+        "  keep('image', img)\n"
+        "  keep('sheet', function() return kb.sheet(img(), 8, 8) end)\n"
+        "  keep('mat', function() return kb.material{ texture = img() } end)\n"
+        "  keep('part', function() local p = kb.particles(9) p:sheet(kb.sheet(img(), 8, 8)) p:emit(9, 9, 9) return p end)\n"
+        "  do local i = img() setmetatable({ i = i }, { __gc = function(t) kb.target(t.i) end }) end\n"
+        "  collectgarbage() collectgarbage()\n"
+        "  kb.cls(3) kb.rectfill(0, 0, 200, 200, 2) kb.target()\n"
+        "  local use = { function(o) o:pget(1, 1) end, function(o) o:draw(1, 1) end, function(o) o:draw(1, 1, 1) end,\n"
+        "    function(o) kb.spr(o, 1, 1, 1) end, function(o) o:cell_size() end, function(o) kb.sheet(o, 8, 8) end,\n"
+        "    function(o) kb.d3.begin() kb.d3.draw(mesh, o) end, function(o) kb.d3.begin() kb.d3.billboard(0, 0, 0, 1, 1, o, 1) end }\n"
+        "  for name, o in pairs(dead) do\n"
+        "    seen[name] = true\n"
+        "    for _, f in ipairs(use) do assert(not pcall(f, o), name) end\n"
+        "  end\n"
+        "  for _, k in ipairs{ 'image', 'sheet', 'mat', 'part' } do assert(seen[k .. 1] and seen[k .. 2], k) end\n"
+        "end\n"
+        "function draw()\n"   /* a 3D pass on a picture that is collected before the pass is over */
+        "  do local i = img() kb.target(i) kb.d3.begin() kb.target() end\n"
+        "  collectgarbage() collectgarbage()\n"
+        "  kb.d3.draw(mesh, kb.material{})\n"
+        "end\n", 5, 0);
+    if (e[0]) fprintf(stderr, "  freed: %s\n", e);
+    CHECK(!e[0]);
+    CHECK_EQ(kb_surface_live_count(), pictures);
+}
+
+/* Errors outside every protected call: Lua would abort() the console */
+static void test_errors_nobody_catches(void) {
+    /* no unknown globals, and none called update */
+    const char *e = played("strict", "setmetatable(_G, { __index = function(_, k) error('undefined global ' .. k, 2) end })\n"
+                           "function draw() kb.cls(2) end\n", 3, 0);
+    CHECK(!e[0]);
+    CHECK_EQ(kb_screen()->pixels[0], 2);
+    kb_session *s = start(lua_cart("strict2", "setmetatable(_G, { __index = function(_, k) error('undefined global ' .. k, 2) end })\n"
+                                   "function draw() end function update() end\n"), NULL);
+    char out[40];
+    CHECK(!kb_session_call(s, "nothing_like_it", "", out, sizeof out));
+    run(s, 2);
+    CHECK(!kb_session_failed(s));
+    kb_session_end(s);
+    /* a cartridge that fills its memory to the last byte, and gets away with it */
+    for (int frames = 1; frames < 8; frames++) {
+        e = played("full",
+            "local t, n, k = {}, 0, 0\n"
+            "for i = 1, 60000 do t[i] = false end\n"
+            "local function f(fmt) while true do k = k + 1 n = n + 1 t[n] = fmt:format(k) end end\n"
+            "function update() pcall(f, '%090d') pcall(f, '%08d') pcall(f, '%08d') t[n + 1] = k .. '' t[n + 2] = (k + 1) .. '' end\n"
+            "function draw() n = n + 1 k = k + 1 t[n] = ('%08d'):format(k) end\n", frames * 7, 2u << 20);
+        CHECK(!e[0] || strstr(e, "out of memory"));
+    }
+}
+
+/* Loops where no instruction is counted: finalizers after a timeout, and inside Lua's table library */
+static void test_nothing_runs_forever(void) {
+    const char *forever = "while true do pcall(function() while true do end end) end";
+    char src[600];
+    snprintf(src, sizeof src, "function update() setmetatable({}, { __gc = function() %s end }) collectgarbage() for i = 1, 9999 do end end\nfunction draw() end\n", forever);
+    CHECK(strstr(played("gcloop", src, 3, 0), "took too long") != NULL);
+    /* at the end of the cartridge there is one callback's time for all of them, and what they make then is not left over */
+    const int pictures = kb_surface_live_count();
+    snprintf(src, sizeof src, "X = {}\nfor i = 1, 50 do X[i] = setmetatable({}, { __gc = function() %s end }) end\n"
+             "setmetatable(X, { __gc = function() I = kb.new_image(900, 900) end })\nfunction draw() end\n", forever);
+    CHECK(!played("closeloop", src, 2, 0)[0]);
+    CHECK_EQ(kb_surface_live_count(), pictures);
+    static const char *const calls[] = {
+        "table.move({}, 1, 1 << 62, 1)", "table.move({}, math.mininteger, -2, 1)", "table.insert(long, 1, 1)", "table.remove(long, 1)",
+        "while true do table.move({}, 1, 150000, 2) end" };
+    for (int i = 0; i < 5; i++) {
+        snprintf(src, sizeof src, "local long = setmetatable({}, { __len = function() return 1 << 62 end })\nfunction draw() %s end\n", calls[i]);
+        CHECK(strstr(played("longtable", src, 2, 0), "took too long") != NULL);
+    }
+    CHECK(!played("table",
+        "local t = { 3, 1, 2 }\n"
+        "table.sort(t) table.insert(t, 4) table.insert(t, 1, 0) assert(table.concat(t, ',') == '0,1,2,3,4')\n"
+        "assert(table.remove(t) == 4 and table.remove(t, 1) == 0 and #table.move(t, 1, 3, 2) == 4 and t[4] == 3)\n"
+        "local big = {} for i = 1, 300000 do big[i] = i end assert(table.move(big, 1, 300000, 1, {})[300000] == 300000)\n"
+        "local m = setmetatable({ 1, 2, 3 }, { __len = function() return 2 end }) table.insert(m, 9) assert(m[3] == 9)\n"
+        "assert(not pcall(table.insert, nil, 1) and not pcall(table.move, {}, 1))\n"
+        "function draw() end\n", 2, 0)[0]);
+}
+
+/* Memory outside Lua: none may be lost when making the Lua object for it, or reading a mesh, fails half way */
+static void test_memory_is_given_back(void) {
+    const int pictures = kb_surface_live_count();
+    const char *e = played("tight",
+        "local hoard, n = {}, 0\n"
+        "function update()\n"
+        "  collectgarbage()\n"
+        "  for i = 1, 400 do\n"   /* a few bytes more used each time: past every size where the picture fits and its object does not */
+        "    hoard[#hoard + 1] = ('%03d'):format(i):rep(40)\n"
+        "    local ok, img = pcall(kb.new_image, 512, 512)\n"
+        "    if not ok then n = n + 1 end\n"
+        "  end\n"
+        "  local bad = setmetatable({}, { __index = function() error('no') end })\n"
+        "  assert(not pcall(kb.new_mesh, { { 0, 0, 0 }, { 1, 0, 0 }, bad }, { { 1, 2, 3 } }))\n"
+        "  assert(not pcall(kb.new_mesh, { { 0, 0, 0 }, { 1, 0, 0 }, 5 }, { { 1, 2, 3 } }))\n"
+        "  assert(not pcall(kb.new_mesh, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } }, { { 1, 2, 4 } }))\n"
+        "  local x1, _, _, x2 = kb.new_mesh({ { -1, 0, 0 }, { 2, 0, 0 }, { 0, 1, 0 } }, { { 1, 2, 3 } }):bounds()\n"
+        "  assert(x1 == -1 and x2 == 2)\n"
+        "end\n"
+        "function draw() end\n", 3, 600 * 1024);
+    CHECK(!e[0] || strstr(e, "out of memory"));
+    CHECK_EQ(kb_surface_live_count(), pictures);
+    /* collected so deep inside nested calls that the finalizer cannot be called any more */
+    e = played("deepgc",
+        "local rep = string.rep\n"
+        "local function deep()\n"
+        "  for i = 1, 30 do kb.new_image(9, 9) kb.sheet(kb.new_image(9, 9), 3, 3) kb.new_map(5, 5) kb.particles(3) kb.tone('sine', 99, 0.001) kb.shape.cube(1) end\n"
+        "  for i = 1, 300 do local t = { i, {}, {}, {} } end\n"
+        "  table.sort({ 1, 2 }, function() deep() return false end)\n"
+        "end\n"
+        "function update() collectgarbage() pcall(deep) end\nfunction draw() end\n", 4, 0);
+    CHECK(!e[0]);
+    CHECK_EQ(kb_surface_live_count(), pictures);
+    /* what a map's changed looks take counts too */
+    kb_session *s = start(lua_cart("looks", "m = {} for i = 1, 200 do m[i] = kb.new_map(1, 1) end collectgarbage()\n"
+                                   "function update() for i = 1, 200 do m[i]:show(1, 2) m[i]:show(2, 1) end collectgarbage() end\nfunction draw() end\n"), NULL);
+    const size_t before = kb_session_lua_memory(s);
+    run(s, 2);
+    CHECK(kb_session_lua_memory(s) > before + 200 * 2000 && kb_session_lua_memory(s) < before + 200 * 2048 + 100000);
+    kb_session_end(s);
+}
+
+/* Positions far beyond any map or screen: these loops ran for ever, or as good as */
+static void test_far_away(void) {
+    const char *e = played("faraway",
+        "local img, m, p = kb.new_image(9, 9), kb.new_map(9, 9), kb.particles(50)\n"
+        "local far = { 1e10, -1e10, 1e30, -1e30, 3e38, -3e38 }\n"
+        "function draw()\n"
+        "  for _, x in ipairs(far) do for _, y in ipairs{ 0, 1e30, -1e30, 1e10 } do\n"
+        "    img:rotated(x, y, 1) img:rotated(y, x, 0.3, 4)\n"
+        "    m:edges(false)\n"
+        "    assert(not m:hits(x, y, 8, 8) and not m:hits(y, x, 8, 8) and not m:solid_at(x, y))\n"
+        "    m:move(x, y, 8, 8, 5, 5)\n"
+        "    m:edges(true) assert(m:solid_at(x, y))\n"
+        "    p:sheet() p:emit(x, y, 2, { life = 1e30, size = -1e30 }) p:draw() p:sheet(kb.sheet(img, 3, 3), 1000000) p:draw() p:update() p:draw()\n"
+        "  end end\n"
+        "end\n", 2, 0);
+    if (e[0]) fprintf(stderr, "  far: %s\n", e);
+    CHECK(!e[0]);
+}
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_runtime_test_%d", (int)getpid());
     mkdirs(tmp_root);
@@ -816,6 +984,11 @@ int main(void) {
     RUN(test_archive_cart);
     RUN(test_lua_3d);
     RUN(test_native);
+    RUN(test_far_away);
+    RUN(test_memory_is_given_back);
+    RUN(test_nothing_runs_forever);
+    RUN(test_errors_nobody_catches);
+    RUN(test_freed_objects);
     CHECK_EQ(bad_frames, 0);
     char cmd[300];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp_root);

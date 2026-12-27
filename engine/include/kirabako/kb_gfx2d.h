@@ -16,6 +16,7 @@ extern "C" {
 /* ---- Draw state ---- */
 void        kb_target(kb_surface *s);            /* NULL → console screen */
 kb_surface *kb_get_target(void);
+void kb_gfx__forget(const kb_surface *s);   /* called by kb_surface_destroy(): drawing goes back to the screen */
 void        kb_clip(int x, int y, int w, int h);  /* in target pixels, intersected with target */
 void        kb_clip_reset(void);
 void        kb_camera(int x, int y);              /* subtracted from all draw coordinates */

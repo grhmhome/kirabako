@@ -2,6 +2,8 @@
 #include "kirabako/kb_surface.h"
 #include "kirabako/kb_debug.h"
 #include "kirabako/kb_palette.h"
+#include "kirabako/kb_gfx2d.h"
+#include "kirabako/kb_3d.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -32,6 +34,8 @@ kb_surface *kb_surface_create(int w, int h) {
 
 void kb_surface_destroy(kb_surface *s) {
     if (!s || s == &g_screen) return;
+    kb_gfx__forget(s);
+    kb3d__forget(s);
     if (s->owns_pixels) { free(s->pixels); g_live--; }
     free(s);
 }

@@ -38,6 +38,8 @@ struct kb_lua {
     bool            timed_out;
     bool            quit;
     bool            started;
+    struct owned   *owned;              /* memory outside Lua that its objects hold */
+    bool            closing;            /* in lua_close(): what a finalizer makes now would never be collected */
     char            error[640];
     kb_rng          rng;
     uint64_t        ticks;
@@ -61,7 +63,10 @@ static void *l_alloc(void *ud, void *ptr, size_t osize, size_t nsize) {
         K->mem_used -= old;
         return NULL;
     }
-    if (nsize > old && K->mem_used - old + nsize > K->mem_limit) { K->mem_failed = true; return NULL; }
+    /* outside a protected call nobody could catch Lua's "not enough memory": Lua would abort() the whole console. The
+     * few bytes the runtime itself needs there (a key, an error message) are given whatever the cartridge has used up. */
+    const bool caught = !K->L || K->L->errorJmp != NULL;
+    if (caught && nsize > old && K->mem_used - old + nsize > K->mem_limit) { K->mem_failed = true; return NULL; }
     void *np = realloc(ptr, nsize);
     if (!np) { K->mem_failed = true; return NULL; }
     K->mem_used = K->mem_used - old + nsize;
@@ -79,11 +84,14 @@ static void count_from_here(kb_lua *K, lua_State *L) { lua_sethook(L, K->exact ?
 
 static void tick(lua_State *L) {
     kb_lua *K = self(L);
+    if (!K->timed_out && !K->exact && L->basehookcount == 1) count_from_here(K, L);   /* left over from an earlier timeout */
     if (!K->timed_out && ++K->count <= K->limit) return;
     /* fail on every instruction from now on: a pcall() in the cartridge catches one error, the very next
      * instruction outside it fails again, so the error always climbs back out to the runtime */
     K->timed_out = true;
-    lua_sethook(L, hook, LUA_MASKCOUNT, 1);
+    /* in a finalizer (__gc) Lua calls no hooks: there, every loop and call counts instead, and fails */
+    if (L->allowhook) lua_sethook(L, hook, LUA_MASKCOUNT, 1);
+    else lua_sethook(L, NULL, 0, 1);
     luaL_error(L, "took too long: more than %d thousand instructions in one call (an endless loop?)", (int)K->limit);
 }
 
@@ -279,14 +287,36 @@ static kb_button btnarg(lua_State *L, int i) {
 
 /* ------------------------------------------------------------------ memory held outside Lua */
 /* Pictures, sounds, maps and particle pools live in C memory but count against the cartridge's limit. */
+#define OBJ_ROOM 256   /* for the Lua object that will own the memory: making that must not fail, or nobody would free it */
 static bool ext_fits(lua_State *L, size_t bytes) {
     kb_lua *K = self(L);
+    if (K->closing) return false;
+    bytes += OBJ_ROOM;
     if (K->mem_used + bytes <= K->mem_limit) return true;
     lua_gc(L, LUA_GCCOLLECT);   /* unreferenced resources may free enough */
     return K->mem_used + bytes <= K->mem_limit;
 }
-static void ext_add(lua_State *L, size_t bytes) { self(L)->mem_used += bytes; }
-static void ext_sub(lua_State *L, size_t bytes) { self(L)->mem_used -= bytes; }
+/* Everything of that kind is on a list, and what is left on it goes with the cartridge: Lua does not promise to run an
+ * object's __gc. When it collects deep inside nested calls, the finalizer's own call can fail ("C stack overflow"). */
+typedef struct owned { struct owned *prev, *next; void *p; void (*free_it)(void *); size_t bytes; } owned;
+static owned *own(lua_State *L, void *p, void (*free_it)(void *), size_t bytes) {
+    kb_lua *K = self(L);
+    owned *o = malloc(sizeof *o);
+    if (!o) { free_it(p); luaL_error(L, "out of memory"); return NULL; }
+    *o = (owned){ NULL, K->owned, p, free_it, bytes };
+    if (o->next) o->next->prev = o;
+    K->owned = o;
+    K->mem_used += bytes;
+    return o;
+}
+static void give_back(kb_lua *K, owned *o) {
+    if (o->prev) o->prev->next = o->next;
+    else K->owned = o->next;
+    if (o->next) o->next->prev = o->prev;
+    K->mem_used -= o->bytes;
+    o->free_it(o->p);
+    free(o);
+}
 static int oom(lua_State *L, const char *what) {
     return luaL_error(L, "%s: out of memory (this cartridge may use %d MB)", what, (int)(self(L)->mem_limit >> 20));
 }
@@ -312,22 +342,28 @@ static void new_kind(lua_State *L, int kind, const char *name) {   /* leaves its
     self(L)->meta[kind] = lua_topointer(L, -1);
 }
 
-typedef struct { kb_surface *s; size_t bytes; } ud_image;
-typedef struct { kb_sheet *sh; } ud_sheet;
+typedef struct { kb_surface *s; owned *own; } ud_image;
+typedef struct { kb_sheet *sh; owned *own; } ud_sheet;
 typedef struct { kb_anim a; } ud_anim;
-typedef struct { kb_tilemap *m; bool edges; size_t bytes; } ud_map;
-typedef struct { kb_particles *ps; size_t bytes; } ud_part;
-typedef struct { kb_sound *snd; size_t bytes; } ud_sound;
-typedef struct { kb_song *song; size_t bytes; } ud_song;
+typedef struct { kb_tilemap *m; bool edges; owned *own; } ud_map;
+typedef struct { kb_particles *ps; owned *own; } ud_part;
+typedef struct { kb_sound *snd; owned *own; } ud_sound;
+typedef struct { kb_song *song; owned *own; } ud_song;
+static void free_image(void *p) { kb_surface_destroy(p); }
+static void free_sheet(void *p) { kb_sheet_destroy(p); }
+static void free_map(void *p) { kb_tilemap_destroy(p); }
+static void free_part(void *p) { kb_particles_destroy(p); }
+static void free_sound(void *p) { kb_sound_free(p); }
+static void free_song(void *p) { kb_song_free(p); }
+static void free_mesh(void *p) { kb3d_mesh_free(p); }
 
 /* Wrap a new surface (destroyed again if it does not fit in the cartridge's memory). */
 static ud_image *push_image(lua_State *L, kb_surface *s, const char *what) {
     size_t bytes = (size_t)s->pitch * (size_t)s->h;
     if (!ext_fits(L, bytes)) { kb_surface_destroy(s); oom(L, what); }
     ud_image *u = lua_newuserdatauv(L, sizeof *u, 0);
+    u->own = own(L, s, free_image, bytes);
     u->s = s;
-    u->bytes = bytes;
-    ext_add(L, bytes);
     luaL_setmetatable(L, T_IMAGE);
     return u;
 }
@@ -336,13 +372,23 @@ static kb_surface *check_image(lua_State *L, int i) {
     if (!u->s) luaL_argerror(L, i, "image already freed");
     return u->s;
 }
-static int image_gc(lua_State *L) { ud_image *u = OBJECT(L, 1, IMAGE); if (u->s) { kb_surface_destroy(u->s); ext_sub(L, u->bytes); } u->s = NULL; return 0; }
-static kb_sheet *check_sheet(lua_State *L, int i) { return ((ud_sheet *)OBJECT(L, i, SHEET))->sh; }
-static int sheet_gc(lua_State *L) { ud_sheet *u = OBJECT(L, 1, SHEET); kb_sheet_destroy(u->sh); u->sh = NULL; return 0; }
-static int map_gc(lua_State *L) { ud_map *u = OBJECT(L, 1, MAP); if (u->m) { kb_tilemap_destroy(u->m); ext_sub(L, u->bytes); } u->m = NULL; return 0; }
-static int part_gc(lua_State *L) { ud_part *u = OBJECT(L, 1, PART); if (u->ps) { kb_particles_destroy(u->ps); ext_sub(L, u->bytes); } u->ps = NULL; return 0; }
-static int song_gc(lua_State *L) { ud_song *u = OBJECT(L, 1, SONG); if (u->song) { kb_song_free(u->song); ext_sub(L, u->bytes); } u->song = NULL; return 0; }
-static int sound_gc(lua_State *L) { ud_sound *u = OBJECT(L, 1, SOUND); if (u->snd) { kb_sound_free(u->snd); ext_sub(L, u->bytes); } u->snd = NULL; return 0; }
+static int image_gc(lua_State *L) { ud_image *u = OBJECT(L, 1, IMAGE); if (u->s) give_back(self(L), u->own); u->s = NULL; return 0; }
+/* A finalizer (__gc) of the cartridge's own can still hold objects that were collected together with it. An object keeps
+ * what it uses in its first user value; is the picture in there still a picture? */
+static inline bool image_alive(const TValue *image) { return ttisfulluserdata(image) && ((const ud_image *)getudatamem(uvalue(image)))->s; }
+static inline bool sheet_alive(const TValue *sheet) {
+    return ttisfulluserdata(sheet) && ((const ud_sheet *)getudatamem(uvalue(sheet)))->sh && image_alive(&uvalue(sheet)->uv[0].uv);
+}
+static kb_sheet *check_sheet(lua_State *L, int i) {
+    ud_sheet *u = OBJECT(L, i, SHEET);
+    if (!sheet_alive(arg_at(L, i))) luaL_argerror(L, i, "sheet or its image already freed");
+    return u->sh;
+}
+static int sheet_gc(lua_State *L) { ud_sheet *u = OBJECT(L, 1, SHEET); if (u->sh) give_back(self(L), u->own); u->sh = NULL; return 0; }
+static int map_gc(lua_State *L) { ud_map *u = OBJECT(L, 1, MAP); if (u->m) give_back(self(L), u->own); u->m = NULL; return 0; }
+static int part_gc(lua_State *L) { ud_part *u = OBJECT(L, 1, PART); if (u->ps) give_back(self(L), u->own); u->ps = NULL; return 0; }
+static int song_gc(lua_State *L) { ud_song *u = OBJECT(L, 1, SONG); if (u->song) give_back(self(L), u->own); u->song = NULL; return 0; }
+static int sound_gc(lua_State *L) { ud_sound *u = OBJECT(L, 1, SOUND); if (u->snd) give_back(self(L), u->own); u->snd = NULL; return 0; }
 
 /* ------------------------------------------------------------------ graphics */
 static int l_cls(lua_State *L) { kb_cls(optcol(L, 1, 0, true)); return 0; }
@@ -537,9 +583,11 @@ static int l_sheet(lua_State *L) {
         lua_replace(L, 1);
     }
     kb_surface *img = check_image(L, 1);
+    if (!ext_fits(L, sizeof(kb_sheet))) oom(L, "kb.sheet");
     kb_sheet *sh = kb_sheet_create(img, cw, ch, false);
     if (!sh) luaL_error(L, "kb.sheet: cells of %dx%d do not fit a %dx%d image", cw, ch, img->w, img->h);
     ud_sheet *u = lua_newuserdatauv(L, sizeof *u, 1);
+    u->own = own(L, sh, free_sheet, sizeof *sh);
     u->sh = sh;
     luaL_setmetatable(L, T_SHEET);
     lua_pushvalue(L, 1);
@@ -596,9 +644,8 @@ static void push_map(lua_State *L, kb_tilemap *m) {
     size_t bytes = (size_t)m->w * (size_t)m->h * sizeof *m->cells + sizeof *m;
     if (!ext_fits(L, bytes)) { kb_tilemap_destroy(m); oom(L, "map"); }
     ud_map *u = lua_newuserdatauv(L, sizeof *u, 0);
+    u->own = own(L, m, free_map, bytes);
     u->m = m;
-    u->bytes = bytes;
-    ext_add(L, bytes);
     u->edges = true;
     luaL_setmetatable(L, T_MAP);
 }
@@ -652,7 +699,12 @@ static int map_show(lua_State *L) {
     int tile = ival(L, 2), as = optival(L, 3, tile);
     if (tile < 0 || tile > KB_TILEMAP_MAX_TILE) luaL_argerror(L, 2, "tiles are 0..1023");
     if (as < -1 || as > KB_TILEMAP_MAX_TILE) luaL_argerror(L, 3, "tiles are -1..1023");
-    kb_tilemap_show(check_map(L)->m, tile, as);
+    ud_map *u = check_map(L);
+    const size_t looks = (KB_TILEMAP_MAX_TILE + 1) * sizeof *u->m->looks;
+    if (!u->m->looks && as != tile && !ext_fits(L, looks)) oom(L, "map:show");
+    const bool had = u->m->looks != NULL;
+    kb_tilemap_show(u->m, tile, as);
+    if (!had && u->m->looks) { u->own->bytes += looks; self(L)->mem_used += looks; }
     return 0;
 }
 static int map_edges(lua_State *L) { check_map(L)->edges = lua_toboolean(L, 2); return 0; }
@@ -685,9 +737,8 @@ static int l_particles(lua_State *L) {
     size_t bytes = (size_t)max * sizeof(kb_particle) + sizeof *ps;
     if (!ext_fits(L, bytes)) { kb_particles_destroy(ps); oom(L, "kb.particles"); }
     ud_part *u = lua_newuserdatauv(L, sizeof *u, 1);   /* its sheet, kept while it is used */
+    u->own = own(L, ps, free_part, bytes);
     u->ps = ps;
-    u->bytes = bytes;
-    ext_add(L, bytes);
     luaL_setmetatable(L, T_PART);
     return 1;
 }
@@ -707,6 +758,7 @@ static float tfield(lua_State *L, int t, const char *k, float def) {
     lua_pop(L, 1);
     return v;
 }
+static int whole(float v) { return v > 1e6f ? 1000000 : v > -1e6f ? (int)v : -1000000; }
 static int part_emit(lua_State *L) {
     kb_particles *ps = check_part(L);
     float x = fval(L, 2), y = fval(L, 3);
@@ -722,11 +774,11 @@ static int part_emit(lua_State *L) {
         if (sp >= 0) c.speed_min = c.speed_max = sp;
         c.gravity = tfield(L, 5, "gravity", c.gravity);
         c.drag = tfield(L, 5, "drag", c.drag);
-        c.life_min = (int)tfield(L, 5, "life_min", (float)c.life_min);
-        c.life_max = (int)tfield(L, 5, "life_max", (float)c.life_max);
+        c.life_min = whole(tfield(L, 5, "life_min", (float)c.life_min));
+        c.life_max = whole(tfield(L, 5, "life_max", (float)c.life_max));
         float life = tfield(L, 5, "life", -1);
-        if (life >= 0) c.life_min = c.life_max = (int)life;
-        c.size = (int)tfield(L, 5, "size", (float)c.size);
+        if (life >= 0) c.life_min = c.life_max = whole(life);
+        c.size = whole(tfield(L, 5, "size", (float)c.size));
         c.jitter = tfield(L, 5, "jitter", c.jitter);
         lua_getfield(L, 5, "colors");
         if (!lua_isnil(L, -1)) {
@@ -746,7 +798,12 @@ static int part_emit(lua_State *L) {
     return 1;
 }
 static int part_update(lua_State *L) { kb_particles_update(check_part(L)); return 0; }
-static int part_draw(lua_State *L) { kb_particles_draw(check_part(L)); return 0; }
+static int part_draw(lua_State *L) {
+    kb_particles *ps = check_part(L);
+    if (ps->sheet && !sheet_alive(&uvalue(arg_at(L, 1))->uv[0].uv)) luaL_argerror(L, 1, "the particles' sheet was already freed");
+    kb_particles_draw(ps);
+    return 0;
+}
 static int part_sheet(lua_State *L) {
     kb_particles *ps = check_part(L);
     if (lua_isnoneornil(L, 2)) {
@@ -774,9 +831,8 @@ static void push_sound(lua_State *L, kb_sound *s) {
     size_t bytes = (size_t)s->frames * s->channels * sizeof(int16_t) + sizeof *s;
     if (!ext_fits(L, bytes)) { kb_sound_free(s); oom(L, "sound"); }
     ud_sound *u = lua_newuserdatauv(L, sizeof *u, 0);
+    u->own = own(L, s, free_sound, bytes);
     u->snd = s;
-    u->bytes = bytes;
-    ext_add(L, bytes);
     luaL_setmetatable(L, T_SOUND);
 }
 static kb_sound *check_sound(lua_State *L, int i) {
@@ -838,14 +894,21 @@ static int sound_play(lua_State *L) {
  * snd:loop() loops the whole sound again */
 static int sound_loop(lua_State *L) {
     kb_sound *s = check_sound(L, 1);
-    if (lua_isnoneornil(L, 2)) { s->loop_start = s->loop_end = 0; return 0; }
+    if (lua_isnoneornil(L, 2)) {
+        kb_audio__lock();   /* the sound may be playing */
+        s->loop_start = s->loop_end = 0;
+        kb_audio__unlock();
+        return 0;
+    }
     double len = (double)s->frames / (double)s->rate, a = luaL_checknumber(L, 2), b = luaL_optnumber(L, 3, len);
     if (!(a >= 0) || !(b > a) || b > len + 1e-9) luaL_argerror(L, 2, "the loop is from 0 .. to the sound's length, from before to");
     uint32_t fa = (uint32_t)(a * s->rate + 0.5), fb = (uint32_t)(b * s->rate + 0.5);
     if (fb > s->frames) fb = s->frames;
     if (fb <= fa) fb = fa + 1 <= s->frames ? fa + 1 : s->frames;
+    kb_audio__lock();
     s->loop_start = fa;
     s->loop_end = fb;
+    kb_audio__unlock();
     return 0;
 }
 static int sound_length(lua_State *L) { kb_sound *s = check_sound(L, 1); lua_pushnumber(L, (double)s->frames / (double)s->rate); return 1; }
@@ -883,9 +946,8 @@ static int l_song(lua_State *L) {
     }
     if (!ext_fits(L, bytes)) { kb_song_free(s); oom(L, "song"); }
     ud_song *u = lua_newuserdatauv(L, sizeof *u, 0);
+    u->own = own(L, s, free_song, bytes);
     u->song = s;
-    u->bytes = bytes;
-    ext_add(L, bytes);
     luaL_setmetatable(L, T_SONG);
     return 1;
 }
@@ -994,6 +1056,7 @@ static int l_read(lua_State *L) {
     size_t len;
     char err[160];
     if (!kb_cart_read(K->cart, path, &data, &len, err, sizeof err)) return luaL_error(L, "kb.read(\"%s\"): %s", path, err);
+    if (!ext_fits(L, len)) { free(data); oom(L, "kb.read"); }
     lua_pushlstring(L, (const char *)data, len);
     free(data);
     return 1;
@@ -1016,6 +1079,7 @@ static int l_load(lua_State *L) {
     size_t len;
     char *d = K->has_save_dir ? kb_rt_load_save(K->save_dir, kb_cart_info(K->cart)->id, &len) : NULL;
     if (!d) { lua_pushnil(L); return 1; }
+    if (!ext_fits(L, len)) { free(d); oom(L, "kb.load"); }
     lua_pushlstring(L, d, len);
     free(d);
     return 1;
@@ -1128,6 +1192,43 @@ static int l_load_text(lua_State *L) {
     return 1;
 }
 
+/* Functions of Lua's table library that run through as many places as they are told to, inside C where nothing counts:
+ * table.move({}, 1, 1 << 62, 1) would never come back. What they are about to do is charged to the callback first. */
+static void charge(lua_State *L, lua_Unsigned n) {
+    kb_lua *K = self(L);
+    n /= TICK;
+    if (n < 100) return;   /* small ones cost nothing much, and are not worth counting */
+    if (n > K->limit) n = K->limit;
+    K->count += (uint32_t)n;
+    if (K->count >= K->limit) { K->count = K->limit; tick(L); }
+}
+static int guarded(lua_State *L) { return lua_tocfunction(L, lua_upvalueindex(1))(L); }
+static int guarded_move(lua_State *L) {
+    int a, b;
+    const lua_Integer f = lua_tointegerx(L, 2, &a), e = lua_tointegerx(L, 3, &b);
+    if (a && b && e >= f) charge(L, (lua_Unsigned)e - (lua_Unsigned)f);
+    return guarded(L);
+}
+static int guarded_len(lua_State *L) {   /* without __len a table is as long as it is, and that has cost memory */
+    if (lua_istable(L, 1) && luaL_getmetafield(L, 1, "__len") != LUA_TNIL) {
+        lua_pop(L, 1);
+        const lua_Integer n = luaL_len(L, 1);
+        if (n > 0) charge(L, (lua_Unsigned)n);
+    }
+    return guarded(L);
+}
+static void guard_table_library(lua_State *L) {
+    static const struct { const char *name; lua_CFunction f; } g[] = {
+        { "move", guarded_move }, { "insert", guarded_len }, { "remove", guarded_len }, { "sort", guarded_len } };
+    lua_getglobal(L, "table");
+    for (size_t i = 0; i < sizeof g / sizeof g[0]; i++) {
+        lua_getfield(L, -1, g[i].name);
+        lua_pushcclosure(L, g[i].f, 1);
+        lua_setfield(L, -2, g[i].name);
+    }
+    lua_pop(L, 1);
+}
+
 static int l_collectgarbage(lua_State *L) {
     static const char *const opts[] = { "collect", "count", "step", "isrunning", NULL };
     int o = luaL_checkoption(L, 1, "collect", opts);
@@ -1144,7 +1245,7 @@ static int l_collectgarbage(lua_State *L) {
 #define T_MAT  "kb.Material"
 #define T_M4   "kb.Mat4"
 
-typedef struct { kb3d_mesh *m; size_t bytes; kb_vec3 box[2]; } ud_mesh;   /* box: its bounds (a mesh never changes) */
+typedef struct { kb3d_mesh *m; owned *own; kb_vec3 box[2]; } ud_mesh;   /* box: its bounds (a mesh never changes) */
 typedef struct { kb3d_material m; kb3d_shade_lut lut; } ud_mat;
 typedef struct { kb_mat4 m; } ud_m4;
 
@@ -1153,16 +1254,15 @@ static kb3d_mesh *check_mesh(lua_State *L, int i) {
     if (!u->m) luaL_argerror(L, i, "mesh already freed");
     return u->m;
 }
-static int mesh_gc(lua_State *L) { ud_mesh *u = OBJECT(L, 1, MESH); if (u->m) { kb3d_mesh_free(u->m); ext_sub(L, u->bytes); } u->m = NULL; return 0; }
+static int mesh_gc(lua_State *L) { ud_mesh *u = OBJECT(L, 1, MESH); if (u->m) give_back(self(L), u->own); u->m = NULL; return 0; }
 static void push_mesh(lua_State *L, kb3d_mesh *m, const char *what) {
     if (!m) { luaL_error(L, "%s: could not make the mesh (sizes out of range, or out of memory)", what); return; }
     size_t bytes = (size_t)m->nv * sizeof(kb3d_vertex) + (size_t)m->ntri * 3 * sizeof(uint16_t) + sizeof *m;
     if (!ext_fits(L, bytes)) { kb3d_mesh_free(m); oom(L, what); }
     ud_mesh *u = lua_newuserdatauv(L, sizeof *u, 0);
+    u->own = own(L, m, free_mesh, bytes);
     u->m = m;
-    u->bytes = bytes;
     kb3d_mesh_bounds(m, &u->box[0], &u->box[1]);
-    ext_add(L, bytes);
     luaL_setmetatable(L, T_MESH);
 }
 static int sh_cube(lua_State *L) { push_mesh(L, kb3d_mesh_cube(optfval(L, 1, 1.0f)), "kb.shape.cube"); return 1; }
@@ -1229,14 +1329,15 @@ static int l_new_mesh(lua_State *L) {
     luaL_checktype(L, 2, LUA_TTABLE);
     int nv = (int)lua_rawlen(L, 1), nt = (int)lua_rawlen(L, 2);
     if (nv < 3 || nv > 65535 || nt < 1 || nt > KB3D_OBJ_MAX_TRIANGLES) luaL_error(L, "kb.new_mesh: 3..65535 vertices and 1..%d triangles", KB3D_OBJ_MAX_TRIANGLES);
-    if (!ext_fits(L, (size_t)nv * sizeof(kb3d_vertex) + (size_t)nt * 6)) oom(L, "kb.new_mesh");
     kb3d_mesh *m = kb3d_mesh_new(nv, nt);
     if (!m) oom(L, "kb.new_mesh");
+    push_mesh(L, m, "kb.new_mesh");   /* from here on Lua frees it: a vertex's own metatable can raise an error below */
+    ud_mesh *u = lua_touserdata(L, -1);
     bool normals = true;
     for (int i = 0; i < nv; i++) {
         lua_rawgeti(L, 1, i + 1);
         int t = lua_gettop(L);
-        if (!lua_istable(L, t)) { kb3d_mesh_free(m); return luaL_error(L, "kb.new_mesh: vertex %d is not a table", i + 1); }
+        if (!lua_istable(L, t)) return luaL_error(L, "kb.new_mesh: vertex %d is not a table", i + 1);
         kb3d_vertex *v = &m->v[i];
         v->p = kb_v3(num_field(L, t, "x", num_at(L, t, 1, 0)), num_field(L, t, "y", num_at(L, t, 2, 0)), num_field(L, t, "z", num_at(L, t, 3, 0)));
         v->u = num_field(L, t, "u", num_at(L, t, 4, 0));
@@ -1257,13 +1358,13 @@ static int l_new_mesh(lua_State *L) {
             else lua_pushnil(L);
             lua_Integer ix = lua_tointegerx(L, -1, &ok);
             lua_pop(L, 1);
-            if (!ok || ix < 1 || ix > nv) { kb3d_mesh_free(m); return luaL_error(L, "kb.new_mesh: triangle %d uses a vertex that does not exist", i + 1); }
+            if (!ok || ix < 1 || ix > nv) return luaL_error(L, "kb.new_mesh: triangle %d uses a vertex that does not exist", i + 1);
             m->idx[i * 3 + k] = (uint16_t)(ix - 1);
         }
         lua_pop(L, 1);
     }
     if (!normals) kb3d_mesh_compute_normals(m);
-    push_mesh(L, m, "kb.new_mesh");
+    kb3d_mesh_bounds(m, &u->box[0], &u->box[1]);
     return 1;
 }
 static int mesh_counts(lua_State *L) { kb3d_mesh *m = check_mesh(L, 1); lua_pushinteger(L, m->nv); lua_pushinteger(L, m->ntri); return 2; }
@@ -1433,6 +1534,7 @@ static int d3_draw(lua_State *L) {
     const ud_mesh *um = OBJECT(L, 1, MESH);
     if (!um->m) luaL_argerror(L, 1, "mesh already freed");
     ud_mat *mat = OBJECT(L, 2, MAT);
+    if (mat->m.texture && !image_alive(&uvalue(arg_at(L, 2))->uv[0].uv)) luaL_argerror(L, 2, "the material's texture was already freed");
     kb_mat4 M;
     if (lua_isnoneornil(L, 3)) M = kb_m4_identity();
     else if (lua_istable(L, 3)) {
@@ -1452,7 +1554,7 @@ static int d3_billboard(lua_State *L) {
     const TValue *six = arg_at(L, 6);
     ud_sheet *us = six && ttisfulluserdata(six) && uvalue(six)->metatable == self(L)->meta[OBJ_SHEET] ? (ud_sheet *)getudatamem(uvalue(six)) : NULL;
     if (us) {
-        kb_sheet *sh_ = us->sh;
+        kb_sheet *sh_ = check_sheet(L, 6);
         int n = ival(L, 7);
         next = 8;
         if (n < 0 || n >= kb_sheet_count(sh_)) return 0;
@@ -1550,6 +1652,13 @@ static int m_log(lua_State *L) {
 static const char PRELUDE[] =
     "local kb = ...\n"
     "local scenes, cur, cur_name, tr = {}, nil, nil, nil\n"
+    "local G, rawget, pcall, type = _G, rawget, pcall, type\n"
+    "local function look(name) return G[name] end\n"
+    "local function global(name)\n"   /* init, update or draw; a _G that raises errors for unknown names has none */
+    "  local f = rawget(G, name)\n"
+    "  if f == nil then local ok, v = pcall(look, name) if ok then f = v end end\n"
+    "  return type(f) == 'function' and f or nil\n"
+    "end\n"
     "local function call(s, name) local f = s and s[name] if f then return f(s) end end\n"
     "local function switch(name)\n"
     "  if cur then call(cur, 'leave') end\n"
@@ -1576,18 +1685,18 @@ static const char PRELUDE[] =
     "end\n"
     "function kb.scene.current() return cur_name end\n"
     "local D = {}\n"
-    "function D.init() if type(init) == 'function' then init() end end\n"
+    "function D.init() local f = global('init') if f then f() end end\n"
     "function D.update()\n"
     "  if tr then\n"
     "    tr.t = tr.t + 1\n"
     "    if tr.phase == 'out' and tr.t >= tr.frames then tr.phase, tr.t = 'in', 0 switch(tr.name)\n"
     "    elseif tr.phase == 'in' and tr.t >= tr.frames then tr = nil end\n"
     "  end\n"
-    "  if cur then call(cur, 'update') elseif type(update) == 'function' then update() end\n"
+    "  if cur then call(cur, 'update') else local f = global('update') if f then f() end end\n"
     "end\n"
     "function D.has_scene() return cur ~= nil or tr ~= nil end\n"
     "function D.draw()\n"
-    "  if cur then call(cur, 'draw') elseif type(draw) == 'function' then draw() end\n"
+    "  if cur then call(cur, 'draw') else local f = global('draw') if f then f() end end\n"
     "  if tr then\n"
     "    local a = tr.t / tr.frames\n"
     "    if tr.phase == 'in' then a = 1 - a end\n"
@@ -1624,6 +1733,7 @@ static int setup(lua_State *L) {
     for (int i = 0; removed[i]; i++) { lua_pushnil(L); lua_setglobal(L, removed[i]); }
     lua_pushcfunction(L, l_load_text); lua_setglobal(L, "load");
     lua_pushcfunction(L, l_require); lua_setglobal(L, "require");
+    guard_table_library(L);
     lua_pushcfunction(L, l_collectgarbage); lua_setglobal(L, "collectgarbage");
     lua_pushcfunction(L, l_log); lua_setglobal(L, "print");
     lua_getglobal(L, "string"); lua_pushnil(L); lua_setfield(L, -2, "dump"); lua_pop(L, 1);
@@ -1751,6 +1861,15 @@ static bool dispatch(kb_lua *K, const char *fn, uint32_t budget) {
     return protected_call(K, 0, budget);
 }
 
+/* A global without the cartridge's own metatable for _G: a "no unknown names" one raises an error, and nobody is there to
+ * catch it outside a protected call. */
+static void raw_global(lua_State *L, const char *name) {
+    lua_rawgeti(L, LUA_REGISTRYINDEX, LUA_RIDX_GLOBALS);
+    lua_pushstring(L, name);
+    lua_rawget(L, -2);
+    lua_remove(L, -2);
+}
+
 static bool has_scene(kb_lua *K) {
     lua_State *L = K->L;
     const int top = lua_gettop(L);
@@ -1782,8 +1901,8 @@ bool kb_lua_start(kb_lua *K) {
     if (!dispatch(K, "init", K->budget * 10)) return false;
     /* a game that draws nothing is a black screen without a word: say what is missing */
     lua_State *L = K->L;
-    lua_getglobal(L, "draw");
-    lua_getglobal(L, "update");
+    raw_global(L, "draw");
+    raw_global(L, "update");
     const bool none = !lua_isfunction(L, -2) && !lua_isfunction(L, -1) && !has_scene(K);
     const bool only_update = !lua_isfunction(L, -2) && lua_isfunction(L, -1) && !has_scene(K);
     lua_pop(L, 2);
@@ -1830,7 +1949,7 @@ bool kb_lua_call_text(kb_lua *K, const char *fn, const char *arg, char *out, siz
     if (!K || K->error[0] || !fn) return false;
     lua_State *L = K->L;
     int top = lua_gettop(L);
-    lua_getglobal(L, fn);
+    raw_global(L, fn);
     if (!lua_isfunction(L, -1)) { lua_settop(L, top); return false; }
     lua_pushstring(L, arg ? arg : "");
     K->count = 0;
@@ -1856,6 +1975,12 @@ void kb_lua_destroy(kb_lua *K) {
     if (!K) return;
     if (K->music) kb_audio_stop(K->music);
     kb_target(NULL);
+    K->closing = true;   /* the cartridge's finalizers run now: they get the time of one callback, and no new objects */
+    K->count = 0;
+    K->limit = K->budget;
+    K->timed_out = false;
+    count_from_here(K, K->L);
     lua_close(K->L);   /* collects every image, sheet, sound (stopping its voices) */
+    while (K->owned) give_back(K, K->owned);
     free(K);
 }

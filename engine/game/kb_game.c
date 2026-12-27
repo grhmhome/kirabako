@@ -37,8 +37,8 @@ int kb_sheet_count(const kb_sheet *s) { return s ? s->cols * s->rows : 0; }
 void kb_spr_ex(const kb_sheet *s, int n, int x, int y, int w_cells, int h_cells, int flip) {
     if (!s || n < 0 || n >= s->cols * s->rows || w_cells < 1 || h_cells < 1) return;
     int cx = n % s->cols, cy = n / s->cols;
-    if (cx + w_cells > s->cols) w_cells = s->cols - cx;
-    if (cy + h_cells > s->rows) h_cells = s->rows - cy;
+    if (w_cells > s->cols - cx) w_cells = s->cols - cx;
+    if (h_cells > s->rows - cy) h_cells = s->rows - cy;
     kb_blit(s->image, cx * s->cell_w, cy * s->cell_h, w_cells * s->cell_w, h_cells * s->cell_h, x, y, flip);
 }
 
@@ -204,6 +204,9 @@ bool kb_point_in_rect(float px, float py, float x, float y, float w, float h) {
     return px >= x && py >= y && px < x + w && py < y + h;
 }
 
+/* a coordinate as a cell number; one far beyond any map (floorf() of it may not fit an int) is just far away */
+static int cell_no(float f) { return f > 1e6f ? 1000000 : f > -1e6f ? (int)f : -1000000; }
+
 static bool cell_solid(const kb_tilemap *m, int cx, int cy, bool edges) {
     if (cx < 0 || cy < 0 || cx >= m->w || cy >= m->h) return edges;
     return kb_tilemap_tile_solid(m, m->cells[(size_t)cy * (size_t)m->w + (size_t)cx]);
@@ -211,13 +214,13 @@ static bool cell_solid(const kb_tilemap *m, int cx, int cy, bool edges) {
 
 bool kb_map_solid_at(const kb_tilemap *m, float px, float py, bool edges_solid) {
     if (!m) return false;
-    return cell_solid(m, (int)floorf(px / (float)m->tile_w), (int)floorf(py / (float)m->tile_h), edges_solid);
+    return cell_solid(m, cell_no(floorf(px / (float)m->tile_w)), cell_no(floorf(py / (float)m->tile_h)), edges_solid);
 }
 
 bool kb_map_box_hits(const kb_tilemap *m, float x, float y, float w, float h, bool edges_solid) {
     if (!m || w <= 0 || h <= 0) return false;
-    int c0 = (int)floorf(x / (float)m->tile_w), c1 = (int)ceilf((x + w) / (float)m->tile_w) - 1;
-    int r0 = (int)floorf(y / (float)m->tile_h), r1 = (int)ceilf((y + h) / (float)m->tile_h) - 1;
+    int c0 = cell_no(floorf(x / (float)m->tile_w)), c1 = cell_no(ceilf((x + w) / (float)m->tile_w)) - 1;
+    int r0 = cell_no(floorf(y / (float)m->tile_h)), r1 = cell_no(ceilf((y + h) / (float)m->tile_h)) - 1;
     if (c1 - c0 > 2 * KB_TILEMAP_MAX_DIM || r1 - r0 > 2 * KB_TILEMAP_MAX_DIM) return edges_solid;
     for (int r = r0; r <= r1; r++)
         for (int c = c0; c <= c1; c++)
@@ -393,9 +396,10 @@ void kb_particles_draw(const kb_particles *ps) {
     if (!ps) return;
     for (int i = 0; i < ps->count; i++) {
         const kb_particle *p = &ps->p[i];
+        if (!(fabsf(p->x) <= 1e6f && fabsf(p->y) <= 1e6f)) continue;   /* made far away: its first update removes it */
         int age = p->max_life - p->life;
         if (ps->sheet) {   /* a picture, its frames over the particle's life */
-            int f = age * ps->frames / p->max_life;
+            int f = (int)((int64_t)age * ps->frames / p->max_life);
             if (f >= ps->frames) f = ps->frames - 1;
             kb_spr(ps->sheet, f, (int)floorf(p->x) - ps->sheet->cell_w / 2, (int)floorf(p->y) - ps->sheet->cell_h / 2, 0);
             continue;

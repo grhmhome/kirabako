@@ -227,7 +227,11 @@ static float voice_frame(svoice *v, const kb_song_instrument *in) {
         const kb_sound *s = in->sample;
         if (!s || !s->data || s->frames < 2) { v->on = false; return 0; }
         bool looping = !v->released && in->loop_end > in->loop_start + 1 && in->loop_end <= s->frames;
-        if (looping && v->spos >= in->loop_end) v->spos -= (double)(in->loop_end - in->loop_start);
+        if (looping && v->spos >= in->loop_end) {
+            const double part = (double)(in->loop_end - in->loop_start);
+            v->spos -= part;
+            if (v->spos >= in->loop_end) v->spos = in->loop_start + fmod(v->spos - in->loop_start, part);   /* a step longer than the loop */
+        }
         if (v->spos >= (double)(s->frames - 1)) { v->on = false; return 0; }
         uint32_t i = (uint32_t)v->spos;
         float t = (float)(v->spos - i);

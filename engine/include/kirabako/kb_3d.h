@@ -107,6 +107,7 @@ kb3d_material kb3d_material_textured(const kb_surface *tex);
 /* ---- frame ---- */
 /* Back to defaults: light from above-front (ambient 0.25, diffuse 0.75), no fog, whole-target viewport. */
 void kb3d_reset(void);
+void kb3d__forget(const kb_surface *s);   /* called by kb_surface_destroy(): a pass drawing on it is over */
 /* Start a 3D pass into the current kb_target() (max 240×240). Clears the depth buffer. */
 void kb3d_begin(const kb_mat4 *view, const kb_mat4 *proj);
 void kb3d_viewport(int x, int y, int w, int h);           /* default: whole target */
