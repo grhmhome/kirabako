@@ -8645,6 +8645,15 @@ static void test_ui_typed_numbers(void) {
         for (int i = 0; i < 480; i++) wrong += app->proj.ev[i / 8].act[i % 8].a != (i == last ? 5 : 1000 + i / 8 * 10 + i % 8);
         CHECK(wrong == 0, "only the one typed in changed (%d are wrong)", wrong);
     }
+    /* a damaged model is refused, with nothing to undo */
+    snprintf(app->model_path, sizeof app->model_path, "%s/bad.obj", tmp);
+    spit(app->model_path, "v 0 0 0\nf 1 2 3\n");
+    app->sel_model = -1;
+    st_app_save(app);
+    st_app_show(app, ST_VIEW_MODEL);
+    frames(2);
+    int steps_before = app->hist.nundo;
+    CHECK(click("Import##model") && app->proj.nmodel == 0 && app->hist.nundo == steps_before && !app->dirty, "a bad OBJ file changes nothing: %s", app->status);
     /* the title menu's page shows every kind of item there is (Settings stopped the Studio) */
     app->proj.menus.title_menu = true;
     for (int k = 0; k < ST_ITEM_COUNT; k++) {
