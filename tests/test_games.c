@@ -649,6 +649,22 @@ static void test_lantern_hop_can_be_finished(void) {
     remove(sav);
 }
 
+/* Dewdrop Maze: A pressed while the title was about to give way to the demo started the demo, not a game */
+static void test_dewdrop_start_beats_demo(void) {
+    static const int WHEN[] = { 350, 366 };  /* the title starts to give way at 361 */
+    for (int k = 0; k < 2; k++) {
+        kb_session *s = start_example("dewdrop-maze", NULL);
+        if (!s) return;
+        for (int f = 0; f < 420; f++) run_example(s, f == WHEN[k] ? BM(A) : 0);
+        int lit = 0;                              /* the middle of the status bar: "0", or DEMO / PRESS A */
+        for (int y = 12; y < 22; y++) for (int x = 100; x < 140; x++) lit += kb_pget(x, y) == 4;
+        CHECK(lit > 0); CHECK(lit < 25);
+        CHECK(!kb_session_failed(s));
+        kb_session_end(s);
+        kb_audio_stop_all();
+    }
+}
+
 int main(void) {
     RUN(test_registry);
     RUN(test_palette_studio);
@@ -666,6 +682,7 @@ int main(void) {
     RUN(test_every_builtin_smoke);
     RUN(test_lantern_hop_loudness);
     RUN(test_lantern_hop_can_be_finished);
+    RUN(test_dewdrop_start_beats_demo);
     RUN(test_records);
     CHECK_EQ(kb_audio_active_voices(), 0);
     TEST_MAIN_END();

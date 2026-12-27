@@ -441,20 +441,24 @@ end
 
 -- ---------------------------------------------------------------- scenes
 local title_t = 0
+local leaving                            -- "game" or "demo" once the title is fading out: it runs until it has gone
 local again = false
 
 kb.scene.add("title", {
   enter = function()
-    title_t = 0
+    title_t, leaving = 0, nil
     local s = kb.load()
     hi = s and tonumber(s:match("hi=(%d+)")) or hi
   end,
   update = function()
     title_t = title_t + 1
+    if leaving == "game" then return end
     if kb.btnp("A") or kb.btnp("START") then
+      leaving = "game"                   -- also in the last moment before the demo
       new_game(false)
       kb.scene.go("play", { transition = "iris", frames = 18 })
-    elseif title_t > 6 * 60 then
+    elseif title_t > 6 * 60 and not leaving then
+      leaving = "demo"
       new_game(true)
       kb.scene.go("play", { transition = "dither", frames = 12 })
     end
