@@ -907,6 +907,25 @@ static void test_memory_is_given_back(void) {
     kb_session_end(s);
 }
 
+/* Positions far beyond any map or screen: these loops ran for ever, or as good as */
+static void test_far_away(void) {
+    const char *e = played("faraway",
+        "local img, m, p = kb.new_image(9, 9), kb.new_map(9, 9), kb.particles(50)\n"
+        "local far = { 1e10, -1e10, 1e30, -1e30, 3e38, -3e38 }\n"
+        "function draw()\n"
+        "  for _, x in ipairs(far) do for _, y in ipairs{ 0, 1e30, -1e30, 1e10 } do\n"
+        "    img:rotated(x, y, 1) img:rotated(y, x, 0.3, 4)\n"
+        "    m:edges(false)\n"
+        "    assert(not m:hits(x, y, 8, 8) and not m:hits(y, x, 8, 8) and not m:solid_at(x, y))\n"
+        "    m:move(x, y, 8, 8, 5, 5)\n"
+        "    m:edges(true) assert(m:solid_at(x, y))\n"
+        "    p:sheet() p:emit(x, y, 2, { life = 1e30, size = -1e30 }) p:draw() p:sheet(kb.sheet(img, 3, 3), 1000000) p:draw() p:update() p:draw()\n"
+        "  end end\n"
+        "end\n", 2, 0);
+    if (e[0]) fprintf(stderr, "  far: %s\n", e);
+    CHECK(!e[0]);
+}
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_runtime_test_%d", (int)getpid());
     mkdirs(tmp_root);
@@ -930,6 +949,7 @@ int main(void) {
     RUN(test_archive_cart);
     RUN(test_lua_3d);
     RUN(test_native);
+    RUN(test_far_away);
     RUN(test_memory_is_given_back);
     RUN(test_nothing_runs_forever);
     RUN(test_errors_nobody_catches);

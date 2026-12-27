@@ -507,6 +507,111 @@ static void test_obj_loader(void) {
     free(buf);
 }
 
+/* A model whose box is outside the view is skipped (kb3d_draw_boxed). It must never have had a pixel: the same picture and
+ * the same depths as without the box, for mirrored, flat, tiny, huge and far-off models, around and behind the camera. */
+static float skip_num(float s) { return (float)kbt_range(-10000, 10000) / 10000.0f * s; }
+static void test_skipped_models_had_no_pixels(void) {
+    static const float SIZE[] = { 1.0f, 1.0f, 3.0f, 0.001f, 0.0f, 40.0f, 1e5f, 1e18f, -1.0f, -2.0f };
+    const int runs = getenv("KB_TEST_SKIP_RUNS") ? atoi(getenv("KB_TEST_SKIP_RUNS")) : 6000;
+    static float depth[64 * 64];
+    kb_surface *t = kb_surface_create(64, 64);
+    static uint8_t plain[64 * 64];
+    kb3d_mesh *soup = kb3d_mesh_new(12, 8);
+    kb3d_mesh *shape[4] = { kb3d_mesh_cube(1), kb3d_mesh_plane(1, 1, 1), kb3d_mesh_sphere(0.5f, 7, 5), soup };
+    int differ = 0, skipped = 0, seen = 0;
+    for (int n = 0; n < runs; n++) {
+        kb3d_mesh *m = shape[n & 3];
+        if (m == soup) {
+            const float w[3] = { SIZE[kbt_range(0, 5)], SIZE[kbt_range(0, 5)], SIZE[kbt_range(0, 5)] };
+            for (int i = 0; i < soup->nv; i++) {
+                soup->v[i].p = kb_v3(skip_num(w[0]), skip_num(w[1]), skip_num(w[2]));
+                soup->v[i].n = kb_v3(0, 1, 0);
+            }
+            for (int i = 0; i < soup->ntri * 3; i++) soup->idx[i] = (uint16_t)kbt_range(0, soup->nv - 1);
+        }
+        kb_vec3 box[2];
+        kb3d_mesh_bounds(m, &box[0], &box[1]);
+        const kb_vec3 eye = kb_v3(skip_num(4), skip_num(4), skip_num(4));
+        kb_mat4 V1 = kb_m4_look_at(eye, kb_v3(skip_num(4), skip_num(4), skip_num(4)), kb_v3(0, 1, 0));
+        const float near = n % 5 ? 0.1f : 1.5f, far = n % 7 ? 100.0f : 6.0f, width = 1.0f + (float)kbt_range(0, 20);
+        kb_mat4 P1 = n % 3 ? kb_m4_perspective((float)kbt_range(5, 160) * 0.01745329f, 1, near, far) : kb_m4_ortho(-width, width, -width, width, -far, far);
+        const float where = n % 9 ? 6.0f : 1e6f;
+        kb_mat4 M = kb_m4_translate(skip_num(where), skip_num(where), skip_num(where)), A;
+        A = kb_m4_rotate_y(skip_num(4)); M = kb_m4_mul(&M, &A);
+        A = kb_m4_rotate_x(skip_num(4)); M = kb_m4_mul(&M, &A);
+        A = kb_m4_scale(SIZE[kbt_range(0, 9)], SIZE[kbt_range(0, 9)], SIZE[kbt_range(0, 9)]); M = kb_m4_mul(&M, &A);
+        kb3d_material mat = kb3d_material_ramp(1, 4);
+        mat.two_sided = true;
+        mat.unlit = (n & 8) != 0;
+        kb_target(t);
+        for (int pass = 0; pass < 2; pass++) {
+            kb_cls(0);
+            kb3d_begin(&V1, &P1);
+            kb3d_reset_stats();
+            if (pass) kb3d_draw_boxed(m, &M, &mat, box);
+            else kb3d_draw(m, &M, &mat);
+            const kb3d_stats st = *kb3d_get_stats();
+            if (!pass) {
+                memcpy(plain, t->pixels, sizeof plain);
+                for (int i = 0; i < 64 * 64; i++) depth[i] = kb3d_depth_at(i % 64, i / 64);
+                seen += st.pixels > 0;
+                continue;
+            }
+            bool same = memcmp(plain, t->pixels, sizeof plain) == 0;
+            for (int i = 0; i < 64 * 64 && same; i++) same = depth[i] == kb3d_depth_at(i % 64, i / 64);
+            differ += !same;
+            skipped += (int)st.tris_in == m->ntri && st.tris_culled == st.tris_in && st.tris_drawn == 0;
+        }
+    }
+    CHECK_EQ(differ, 0);
+    CHECK(seen > runs / 5 && skipped > runs / 5);   /* both kinds were there */
+    for (int i = 0; i < 4; i++) kb3d_mesh_free(shape[i]);
+    kb_target(NULL);
+    kb_surface_destroy(t);
+}
+
+/* A picture that is being drawn on goes away: drawing goes back to the screen, and the 3D pass on it is over. */
+static void test_target_destroyed(void) {
+    kb_surface *t = kb_surface_create(100, 80);
+    kb3d_mesh *cube = kb3d_mesh_cube(3);
+    kb3d_material mat = kb3d_material_ramp(4, 4);
+    mat.unlit = true;
+    kb_target(NULL);
+    kb_cls(0);
+    kb_target(t);
+    kb_draw_state_push();
+    cam(kb_v3(0, 0, 5), kb_v3(0, 0, 0));
+    kb_surface_destroy(t);
+    kb3d_draw(cube, NULL, &mat);
+    kb3d_billboard(kb_v3(0, 0, 0), 1, 1, false, kb_screen(), 0, 0, 8, 8, 1);
+    CHECK_EQ(kbt_count_index(4), 0);
+    CHECK(kb_get_target() == kb_screen());
+    kb_draw_state_pop();
+    CHECK(kb_get_target() == kb_screen());
+    kb_rectfill(0, 0, 240, 240, 2);
+    CHECK_EQ(kbt_count_index(2), 240 * 240);
+    kb3d_mesh_free(cube);
+}
+
+/* Models placed where a float cannot hold them any more: no picture, and no crash. */
+static void test_endless_coordinates(void) {
+    const float bad[] = { 3e38f, -3e38f, INFINITY, NAN, 1e30f, 0 };
+    kb3d_mesh *cube = kb3d_mesh_cube(1);
+    kb3d_material mat = kb3d_material_ramp(1, 4);
+    mat.two_sided = true;
+    kb_target(NULL);
+    kb_cls(0);
+    for (int i = 0; i < 216; i++) {
+        const float a = bad[i % 6], b = bad[i / 6 % 6], c = bad[i / 36];
+        kb_mat4 T = kb_m4_translate(a, b, c), S = kb_m4_scale(b, c, a), M = kb_m4_mul(&T, &S);
+        cam(i & 1 ? kb_v3(a, 0, 5) : kb_v3(0, 0, 5), kb_v3(0, 0, 0));
+        kb3d_draw(cube, &M, &mat);
+        kb3d_draw(cube, &T, &mat);
+    }
+    check_frame();
+    kb3d_mesh_free(cube);
+}
+
 int main(void) {
     RUN(test_math);
     RUN(test_cube_front_faces_visible);
@@ -522,6 +627,9 @@ int main(void) {
     RUN(test_flat_constant_path_matches);
     RUN(test_guard_band_and_watertight);
     RUN(test_obj_loader);
+    RUN(test_skipped_models_had_no_pixels);
+    RUN(test_target_destroyed);
+    RUN(test_endless_coordinates);
     CHECK_EQ(kb_surface_live_count(), 0);
     TEST_MAIN_END();
 }

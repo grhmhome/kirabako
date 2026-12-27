@@ -474,6 +474,8 @@ static void draw_tri(cv a, cv b, cv c, const kb3d_material *m) {
     for (int i = 0; i < n; i++) {
         if (!(P[i].w > 1e-6f)) { R.st.tris_culled++; return; }
         s[i] = to_screen(&P[i]);
+        /* endless or not a number (a model placed or scaled beyond what a float holds): it is nowhere */
+        if (!(fabsf(s[i].x) < 1e8f && fabsf(s[i].y) < 1e8f)) { R.st.tris_culled++; return; }
     }
     /* screen y points down: front faces (CCW in world) appear clockwise → negative area */
     float area = (s[1].x - s[0].x) * (s[2].y - s[0].y) - (s[2].x - s[0].x) * (s[1].y - s[0].y);
@@ -542,7 +544,7 @@ void kb3d_draw_boxed(const kb3d_mesh *mesh, const kb_mat4 *model, const kb3d_mat
         o->c.u = v->u; o->c.v = v->v;
         int out = (x < -w ? OUT_L : 0) | (x > w ? OUT_R : 0) | (y < -w ? OUT_B : 0) | (y > w ? OUT_T : 0) | (z < -w ? OUT_N : 0) | (z > w ? OUT_F : 0);
         /* needs draw_tri(): in front of the near plane, behind the eye, or far outside the guard band */
-        if ((out & OUT_N) || !(w > 1e-6f) || fabsf(x) > 16.0f * w || fabsf(y) > 16.0f * w) out |= HARD;
+        if ((out & OUT_N) || !(w > 1e-6f) || !(fabsf(x) <= 16.0f * w) || !(fabsf(y) <= 16.0f * w)) out |= HARD;
         o->out = (uint8_t)out;
         o->placed = 0;
         o->lit = 0;

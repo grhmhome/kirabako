@@ -83,6 +83,7 @@ static void count_from_here(kb_lua *K, lua_State *L) { lua_sethook(L, K->exact ?
 
 static void tick(lua_State *L) {
     kb_lua *K = self(L);
+    if (!K->timed_out && !K->exact && L->basehookcount == 1) count_from_here(K, L);   /* left over from an earlier timeout */
     if (!K->timed_out && ++K->count <= K->limit) return;
     /* fail on every instruction from now on: a pcall() in the cartridge catches one error, the very next
      * instruction outside it fails again, so the error always climbs back out to the runtime */
@@ -732,6 +733,7 @@ static float tfield(lua_State *L, int t, const char *k, float def) {
     lua_pop(L, 1);
     return v;
 }
+static int whole(float v) { return v > 1e6f ? 1000000 : v > -1e6f ? (int)v : -1000000; }
 static int part_emit(lua_State *L) {
     kb_particles *ps = check_part(L);
     float x = fval(L, 2), y = fval(L, 3);
@@ -747,11 +749,11 @@ static int part_emit(lua_State *L) {
         if (sp >= 0) c.speed_min = c.speed_max = sp;
         c.gravity = tfield(L, 5, "gravity", c.gravity);
         c.drag = tfield(L, 5, "drag", c.drag);
-        c.life_min = (int)tfield(L, 5, "life_min", (float)c.life_min);
-        c.life_max = (int)tfield(L, 5, "life_max", (float)c.life_max);
+        c.life_min = whole(tfield(L, 5, "life_min", (float)c.life_min));
+        c.life_max = whole(tfield(L, 5, "life_max", (float)c.life_max));
         float life = tfield(L, 5, "life", -1);
-        if (life >= 0) c.life_min = c.life_max = (int)life;
-        c.size = (int)tfield(L, 5, "size", (float)c.size);
+        if (life >= 0) c.life_min = c.life_max = whole(life);
+        c.size = whole(tfield(L, 5, "size", (float)c.size));
         c.jitter = tfield(L, 5, "jitter", c.jitter);
         lua_getfield(L, 5, "colors");
         if (!lua_isnil(L, -1)) {
@@ -868,14 +870,21 @@ static int sound_play(lua_State *L) {
  * snd:loop() loops the whole sound again */
 static int sound_loop(lua_State *L) {
     kb_sound *s = check_sound(L, 1);
-    if (lua_isnoneornil(L, 2)) { s->loop_start = s->loop_end = 0; return 0; }
+    if (lua_isnoneornil(L, 2)) {
+        kb_audio__lock();   /* the sound may be playing */
+        s->loop_start = s->loop_end = 0;
+        kb_audio__unlock();
+        return 0;
+    }
     double len = (double)s->frames / (double)s->rate, a = luaL_checknumber(L, 2), b = luaL_optnumber(L, 3, len);
     if (!(a >= 0) || !(b > a) || b > len + 1e-9) luaL_argerror(L, 2, "the loop is from 0 .. to the sound's length, from before to");
     uint32_t fa = (uint32_t)(a * s->rate + 0.5), fb = (uint32_t)(b * s->rate + 0.5);
     if (fb > s->frames) fb = s->frames;
     if (fb <= fa) fb = fa + 1 <= s->frames ? fa + 1 : s->frames;
+    kb_audio__lock();
     s->loop_start = fa;
     s->loop_end = fb;
+    kb_audio__unlock();
     return 0;
 }
 static int sound_length(lua_State *L) { kb_sound *s = check_sound(L, 1); lua_pushnumber(L, (double)s->frames / (double)s->rate); return 1; }
@@ -1306,7 +1315,7 @@ static int l_new_mesh(lua_State *L) {
     for (int i = 0; i < nv; i++) {
         lua_rawgeti(L, 1, i + 1);
         int t = lua_gettop(L);
-        if (!lua_istable(L, t)) { kb3d_mesh_free(m); return luaL_error(L, "kb.new_mesh: vertex %d is not a table", i + 1); }
+        if (!lua_istable(L, t)) return luaL_error(L, "kb.new_mesh: vertex %d is not a table", i + 1);
         kb3d_vertex *v = &m->v[i];
         v->p = kb_v3(num_field(L, t, "x", num_at(L, t, 1, 0)), num_field(L, t, "y", num_at(L, t, 2, 0)), num_field(L, t, "z", num_at(L, t, 3, 0)));
         v->u = num_field(L, t, "u", num_at(L, t, 4, 0));
@@ -1661,11 +1670,11 @@ static const char PRELUDE[] =
     "    if tr.phase == 'out' and tr.t >= tr.frames then tr.phase, tr.t = 'in', 0 switch(tr.name)\n"
     "    elseif tr.phase == 'in' and tr.t >= tr.frames then tr = nil end\n"
     "  end\n"
-    "  if cur then call(cur, 'update') elseif type(update) == 'function' then update() end\n"
+    "  if cur then call(cur, 'update') else local f = global('update') if f then f() end end\n"
     "end\n"
     "function D.has_scene() return cur ~= nil or tr ~= nil end\n"
     "function D.draw()\n"
-    "  if cur then call(cur, 'draw') elseif type(draw) == 'function' then draw() end\n"
+    "  if cur then call(cur, 'draw') else local f = global('draw') if f then f() end end\n"
     "  if tr then\n"
     "    local a = tr.t / tr.frames\n"
     "    if tr.phase == 'in' then a = 1 - a end\n"

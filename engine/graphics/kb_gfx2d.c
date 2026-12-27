@@ -565,6 +565,7 @@ void kb_blit_rotated(const kb_surface *src, int sx, int sy, int sw, int sh,
     double ext = fabs(ca) * hw + fabs(sa) * hh, eyt = fabs(sa) * hw + fabs(ca) * hh;
     double tcx = cx - S.camx, tcy = cy - S.camy;
     double fx0 = floor(tcx - ext), fx1 = ceil(tcx + ext), fy0 = floor(tcy - eyt), fy1 = ceil(tcy + eyt);
+    if (fx0 >= S.cx1 || fx1 <= S.cx0 || fy0 >= S.cy1 || fy1 <= S.cy0) return;   /* also: too far out for a whole number */
     long long x0 = fx0 < S.cx0 ? S.cx0 : (long long)fx0, x1 = fx1 > S.cx1 ? S.cx1 : (long long)fx1;
     long long y0 = fy0 < S.cy0 ? S.cy0 : (long long)fy0, y1 = fy1 > S.cy1 ? S.cy1 : (long long)fy1;
     double inv = 1.0 / scale;
