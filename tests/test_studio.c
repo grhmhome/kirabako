@@ -8675,6 +8675,26 @@ static void test_ui_typed_numbers(void) {
     st_project_free(&p);
 }
 
+/* the only tile set deleted: its maps are empty, and the game still runs on them */
+static void test_no_tiles(void) {
+    st_project p;
+    st_play *pl = play_template("Platformer", &p);
+    st_play_close(pl);
+    st_project_delete_tileset(&p, 0);
+    char cart[700], err[400] = "", notes[2000];
+    snprintf(cart, sizeof cart, "%s/notiles", tmp);
+    CHECK(p.nts == 0 && st_project_export(&p, NULL, cart, true, notes, sizeof notes, err, sizeof err), "a platformer with no tiles is made: %s", err);
+    pl = st_play_open(cart, NULL, err, sizeof err);
+    if (pl) {
+        hold(pl, 0, 40);
+        hold(pl, BTN(A), 2);
+        hold(pl, BTN(RIGHT), 120);
+    }
+    CHECK(pl && !st_play_failed(pl) && !log_has(pl, "error"), "and runs: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    st_project_free(&p);
+}
+
 static void test_ui_care(void) {
     char projects[700], path[1100];
     snprintf(projects, sizeof projects, "%s/projectscare", tmp);
@@ -8925,6 +8945,7 @@ int main(void) {
     RUN(test_save_safety);
     RUN(test_ui_care);
     RUN(test_ui_typed_numbers);
+    RUN(test_no_tiles);
     char cmd[700];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
     if (!getenv("KB_KEEP_TMP") && system(cmd) != 0) printf("  (could not remove %s)\n", tmp);
