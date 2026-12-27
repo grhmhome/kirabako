@@ -114,12 +114,14 @@ if [ -z "$KB_EMU" ]; then
   waits() { n=0; until grep -q -- "$1" "$W/watch.txt"; do n=$((n + 1)); [ $n -lt 100 ] || { tail -5 "$W/watch.txt" >&2; fail "--watch: $1"; }; sleep 0.1; done; }
   waits "saved: true"          # the game's own save, inside the folder, is not a change
   cp "$W/manifest.json" "$T/good.json"
-  echo 'function draw() kb.oops() end' > "$W/game/main.lua"
+  # each file in one step: without a window --watch looks thousands of times a second and would see it half written
+  save() { cat > "$T/saving" && mv -f "$T/saving" "$1"; }
+  echo 'function draw() kb.oops() end' | save "$W/game/main.lua"
   waits "attempt to call a nil value (field 'oops')"
-  echo '{' > "$W/manifest.json"
+  echo '{' | save "$W/manifest.json"
   waits "manifest.json line 2"
-  cp "$T/good.json" "$W/manifest.json"
-  echo 'kb.log("fixed") function draw() kb.cls(2) end' > "$W/game/main.lua"
+  save "$W/manifest.json" < "$T/good.json"
+  echo 'kb.log("fixed") function draw() kb.cls(2) end' | save "$W/game/main.lua"
   waits "fixed"
   [ "$(grep -c 'starting again' "$W/watch.txt")" -le 5 ] || fail "--watch: starts again without a change"
   if grep -q "removed" "$W/watch.txt"; then fail "--watch: a saved manifest looked like a pulled card"; fi
