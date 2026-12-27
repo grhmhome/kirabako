@@ -847,6 +847,35 @@ static void test_errors_nobody_catches(void) {
     }
 }
 
+/* Loops where no instruction is counted: finalizers after a timeout, and inside Lua's table library */
+static void test_nothing_runs_forever(void) {
+    const char *forever = "while true do pcall(function() while true do end end) end";
+    char src[600];
+    snprintf(src, sizeof src, "function update() setmetatable({}, { __gc = function() %s end }) collectgarbage() end\nfunction draw() end\n", forever);
+    CHECK(strstr(played("gcloop", src, 3, 0), "took too long") != NULL);
+    /* at the end of the cartridge there is one callback's time for all of them, and what they make then is not left over */
+    const int pictures = kb_surface_live_count();
+    snprintf(src, sizeof src, "X = {}\nfor i = 1, 50 do X[i] = setmetatable({}, { __gc = function() %s end }) end\n"
+             "setmetatable(X, { __gc = function() I = kb.new_image(900, 900) end })\nfunction draw() end\n", forever);
+    CHECK(!played("closeloop", src, 2, 0)[0]);
+    CHECK_EQ(kb_surface_live_count(), pictures);
+    static const char *const calls[] = {
+        "table.move({}, 1, 1 << 62, 1)", "table.move({}, math.mininteger, -2, 1)", "table.insert(long, 1, 1)", "table.remove(long, 1)",
+        "while true do table.move({}, 1, 150000, 2) end" };
+    for (int i = 0; i < 5; i++) {
+        snprintf(src, sizeof src, "local long = setmetatable({}, { __len = function() return 1 << 62 end })\nfunction draw() %s end\n", calls[i]);
+        CHECK(strstr(played("longtable", src, 2, 0), "took too long") != NULL);
+    }
+    CHECK(!played("table",
+        "local t = { 3, 1, 2 }\n"
+        "table.sort(t) table.insert(t, 4) table.insert(t, 1, 0) assert(table.concat(t, ',') == '0,1,2,3,4')\n"
+        "assert(table.remove(t) == 4 and table.remove(t, 1) == 0 and #table.move(t, 1, 3, 2) == 4 and t[4] == 3)\n"
+        "local big = {} for i = 1, 300000 do big[i] = i end assert(table.move(big, 1, 300000, 1, {})[300000] == 300000)\n"
+        "local m = setmetatable({ 1, 2, 3 }, { __len = function() return 2 end }) table.insert(m, 9) assert(m[3] == 9)\n"
+        "assert(not pcall(table.insert, nil, 1) and not pcall(table.move, {}, 1))\n"
+        "function draw() end\n", 2, 0)[0]);
+}
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_runtime_test_%d", (int)getpid());
     mkdirs(tmp_root);
@@ -870,6 +899,7 @@ int main(void) {
     RUN(test_archive_cart);
     RUN(test_lua_3d);
     RUN(test_native);
+    RUN(test_nothing_runs_forever);
     RUN(test_errors_nobody_catches);
     RUN(test_freed_objects);
     CHECK_EQ(bad_frames, 0);

@@ -86,7 +86,9 @@ static void tick(lua_State *L) {
     /* fail on every instruction from now on: a pcall() in the cartridge catches one error, the very next
      * instruction outside it fails again, so the error always climbs back out to the runtime */
     K->timed_out = true;
-    lua_sethook(L, hook, LUA_MASKCOUNT, 1);
+    /* in a finalizer (__gc) Lua calls no hooks: there, every loop and call counts instead, and fails */
+    if (L->allowhook) lua_sethook(L, hook, LUA_MASKCOUNT, 1);
+    else lua_sethook(L, NULL, 0, 1);
     luaL_error(L, "took too long: more than %d thousand instructions in one call (an endless loop?)", (int)K->limit);
 }
 
@@ -1146,6 +1148,43 @@ static int l_load_text(lua_State *L) {
     return 1;
 }
 
+/* Functions of Lua's table library that run through as many places as they are told to, inside C where nothing counts:
+ * table.move({}, 1, 1 << 62, 1) would never come back. What they are about to do is charged to the callback first. */
+static void charge(lua_State *L, lua_Unsigned n) {
+    kb_lua *K = self(L);
+    n /= TICK;
+    if (n < 100) return;   /* small ones cost nothing much, and are not worth counting */
+    if (n > K->limit) n = K->limit;
+    K->count += (uint32_t)n;
+    if (K->count >= K->limit) { K->count = K->limit; tick(L); }
+}
+static int guarded(lua_State *L) { return lua_tocfunction(L, lua_upvalueindex(1))(L); }
+static int guarded_move(lua_State *L) {
+    int a, b;
+    const lua_Integer f = lua_tointegerx(L, 2, &a), e = lua_tointegerx(L, 3, &b);
+    if (a && b && e >= f) charge(L, (lua_Unsigned)e - (lua_Unsigned)f);
+    return guarded(L);
+}
+static int guarded_len(lua_State *L) {   /* without __len a table is as long as it is, and that has cost memory */
+    if (lua_istable(L, 1) && luaL_getmetafield(L, 1, "__len") != LUA_TNIL) {
+        lua_pop(L, 1);
+        const lua_Integer n = luaL_len(L, 1);
+        if (n > 0) charge(L, (lua_Unsigned)n);
+    }
+    return guarded(L);
+}
+static void guard_table_library(lua_State *L) {
+    static const struct { const char *name; lua_CFunction f; } g[] = {
+        { "move", guarded_move }, { "insert", guarded_len }, { "remove", guarded_len }, { "sort", guarded_len } };
+    lua_getglobal(L, "table");
+    for (size_t i = 0; i < sizeof g / sizeof g[0]; i++) {
+        lua_getfield(L, -1, g[i].name);
+        lua_pushcclosure(L, g[i].f, 1);
+        lua_setfield(L, -2, g[i].name);
+    }
+    lua_pop(L, 1);
+}
+
 static int l_collectgarbage(lua_State *L) {
     static const char *const opts[] = { "collect", "count", "step", "isrunning", NULL };
     int o = luaL_checkoption(L, 1, "collect", opts);
@@ -1650,6 +1689,7 @@ static int setup(lua_State *L) {
     for (int i = 0; removed[i]; i++) { lua_pushnil(L); lua_setglobal(L, removed[i]); }
     lua_pushcfunction(L, l_load_text); lua_setglobal(L, "load");
     lua_pushcfunction(L, l_require); lua_setglobal(L, "require");
+    guard_table_library(L);
     lua_pushcfunction(L, l_collectgarbage); lua_setglobal(L, "collectgarbage");
     lua_pushcfunction(L, l_log); lua_setglobal(L, "print");
     lua_getglobal(L, "string"); lua_pushnil(L); lua_setfield(L, -2, "dump"); lua_pop(L, 1);
@@ -1891,6 +1931,11 @@ void kb_lua_destroy(kb_lua *K) {
     if (!K) return;
     if (K->music) kb_audio_stop(K->music);
     kb_target(NULL);
+    K->closing = true;   /* the cartridge's finalizers run now: they get the time of one callback, and no new objects */
+    K->count = 0;
+    K->limit = K->budget;
+    K->timed_out = false;
+    count_from_here(K, K->L);
     lua_close(K->L);   /* collects every image, sheet, sound (stopping its voices) */
     free(K);
 }
