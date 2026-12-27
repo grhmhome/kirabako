@@ -18,6 +18,24 @@
 static uint16_t le16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
 static uint32_t le32(const uint8_t *p) { return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24); }
 
+static uint64_t le64(const uint8_t *p) { return (uint64_t)le32(p) | ((uint64_t)le32(p + 4) << 32); }
+
+/* Everything the loader will map is in the file. It does not look itself: half a file (a copy to the card that was
+ * interrupted) would crash the whole console, not fail to load. */
+static bool elf_complete(const uint8_t *d, size_t n) {
+    bool wide = d[4] == 2;
+    uint64_t at = wide ? le64(d + 32) : le32(d + 28);
+    size_t size = le16(d + (wide ? 54 : 42)), count = le16(d + (wide ? 56 : 44));
+    if (count == 0) return true;   /* the loader refuses that */
+    if (size < (wide ? 56u : 32u) || at > n || size * count > n - at) return false;
+    for (size_t i = 0; i < count; i++) {
+        const uint8_t *h = d + at + i * size;
+        uint64_t off = wide ? le64(h + 8) : le32(h + 4), len = wide ? le64(h + 32) : le32(h + 16);
+        if (le32(h) == 1 && (off > n || len > n - off)) return false;   /* 1: a part to load */
+    }
+    return true;
+}
+
 bool kb_native_check_binary(const uint8_t *d, size_t n, const char *host, char *err, size_t errlen) {
     if (!d || n < 64 || !host) { SETERR("not a program library"); return false; }
     bool want_macos = !strncmp(host, "macos-", 6), want_linux = !strncmp(host, "linux-", 6), want_windows = !strncmp(host, "windows-", 8);
@@ -31,6 +49,7 @@ bool kb_native_check_binary(const uint8_t *d, size_t n, const char *host, char *
         const char *got = mach == 183 ? "arm64" : mach == 62 ? "x86_64" : mach == 40 ? "armhf" : "other";
         int cls = d[4];
         if (strcmp(got, cpu) || (cls == 2) != (mach == 183 || mach == 62)) { SETERR("built for %s, this console is %s", got, cpu); return false; }
+        if (!elf_complete(d, n)) { SETERR("damaged: part of the program is missing"); return false; }
         return true;
     }
     if (d[0] == 'M' && d[1] == 'Z') {
@@ -196,23 +215,29 @@ kb_native *kb_native_load(kb_cart *cart, const kb_session_opts *o, kb_app *app, 
     if (!n) { free(bin); SETERR("out of memory"); return NULL; }
     /* copy the checked bytes into a private folder and load that copy: the card can be pulled, and a
      * folder cartridge's file cannot be swapped between the check and dlopen */
-    const char *base = o && o->temp_dir && o->temp_dir[0] ? o->temp_dir : getenv("TMPDIR");
-    if (!base || !base[0]) base = "/tmp";
-    if (strlen(base) > 512) base = "/tmp";
-    snprintf(n->dir, sizeof n->dir, "%s/kirabako-native-XXXXXX", base);
-    if (!mkdtemp(n->dir)) { SETERR("cannot make a temporary folder: %s", strerror(errno)); n->dir[0] = 0; free(bin); free(n); return NULL; }
+    const char *bases[] = { o ? o->temp_dir : NULL, getenv("TMPDIR"), "/tmp" };   /* the next one when a card is full or write-protected */
     const char *ext = !strncmp(kb_cart_host_arch(), "macos", 5) ? ".dylib" : !strncmp(kb_cart_host_arch(), "windows", 7) ? ".dll" : ".so";
-    if (snprintf(n->file, sizeof n->file, "%s/cart%s", n->dir, ext) >= (int)sizeof n->file) { SETERR("temporary path too long"); rmdir(n->dir); free(bin); free(n); return NULL; }
-    FILE *f = fopen(n->file, "wb");
-    bool ok = f && fwrite(bin, 1, len, f) == len;
-    if (f && fclose(f) != 0) ok = false;
+    bool ok = false;
+    int why = 0;
+    for (size_t i = 0; !ok && i < sizeof bases / sizeof *bases; i++) {
+        if (!bases[i] || !bases[i][0] || strlen(bases[i]) > 512) continue;
+        snprintf(n->dir, sizeof n->dir, "%s/kirabako-native-XXXXXX", bases[i]);
+        if (!mkdtemp(n->dir)) { why = errno; n->dir[0] = 0; continue; }
+        if (snprintf(n->file, sizeof n->file, "%s/cart%s", n->dir, ext) >= (int)sizeof n->file) { n->file[0] = 0; cleanup_files(n); continue; }
+        FILE *f = fopen(n->file, "wb");
+        ok = f && fwrite(bin, 1, len, f) == len;
+        if (!ok) why = errno;
+        if (f && fclose(f) != 0) { if (ok) why = errno; ok = false; }
+        if (!ok) cleanup_files(n);
+    }
     free(bin);
-    if (!ok) { SETERR("cannot unpack the program"); cleanup_files(n); free(n); return NULL; }
+    if (!ok) { SETERR("no room to unpack the program: %s", why ? strerror(why) : "no temporary folder"); free(n); return NULL; }
     chmod(n->file, 0500);
     n->handle = dlopen(n->file, RTLD_NOW | RTLD_LOCAL);
     if (!n->handle) {
         const char *e = dlerror();
-        SETERR("cannot load: %.120s", e ? e : "?");
+        const char *own = e ? strstr(e, n->file) : NULL, *rest = own ? strstr(own, ": ") : NULL;
+        SETERR("cannot load: %.120s", rest ? rest + 2 : e ? e : "?");   /* the temporary file's name says nothing to anybody */
         cleanup_files(n);
         free(n);
         return NULL;

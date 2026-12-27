@@ -10,6 +10,7 @@
 #include "kb_runtime.h"
 #include "os_bench.h"
 
+#include <dirent.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -319,6 +320,52 @@ static void perf_end(void) {
     O.perf.frames = 0;
 }
 
+/* ---- C software that takes the console down with it ----
+ * Whatever goes wrong in it ends Kirabako too, and the launcher starts Kirabako again. A small file says which software
+ * was running: the player is told, and software that starts by itself is not started again and again. It names the
+ * kernel's start, because with the power simply gone the file stays behind as well. */
+static bool boot_id(char *out, size_t cap) {
+    size_t n = 0;
+    char *t = os_file_read("/proc/sys/kernel/random/boot_id", cap - 1, &n);
+    if (t) snprintf(out, cap, "%.*s", (int)strcspn(t, "\n"), t);
+    free(t);
+    return n > 0;
+}
+static void native_running(const char *name) {   /* NULL: it has ended */
+    char p[600], id[64];
+    if (!data_path("tmp/running", p, sizeof p)) return;
+    if (!name) { remove(p); return; }
+    FILE *f = boot_id(id, sizeof id) ? fopen(p, "wb") : NULL;
+    if (f) { fprintf(f, "%s\n%s\n", id, name); fclose(f); }
+}
+static void native_crashed(void) {   /* at the start: did it? And away with what it could not clear up */
+    char p[600], id[64];
+    size_t n;
+    if (!data_path("tmp/running", p, sizeof p)) return;
+    char *t = os_file_read(p, 200, &n), *name = t ? strchr(t, '\n') : NULL;
+    if (name && boot_id(id, sizeof id) && (size_t)(name - t) == strlen(id) && !strncmp(t, id, strlen(id))) {
+        char m[160];
+        name[1 + strcspn(name + 1, "\n")] = '\0';
+        kb_log(KB_LOG_ERROR, "%s crashed", name + 1);
+        snprintf(m, sizeof m, "%.40s crashed. Kirabako had to start again.", name + 1);
+        message(m);
+        O.autostart[0] = '\0';
+    }
+    free(t);
+    remove(p);
+    data_path("tmp", p, sizeof p);
+    DIR *d = opendir(p);
+    if (!d) return;
+    for (struct dirent *e; (e = readdir(d));) {
+        static const char *const file[] = { "cart.so", "cart.dylib", "cart.dll" };
+        char q[900];
+        if (strncmp(e->d_name, "kirabako-native-", 16)) continue;
+        for (int i = 0; i < 3; i++) if (snprintf(q, sizeof q, "%s/%s/%s", p, e->d_name, file[i]) < (int)sizeof q) unlink(q);
+        if (snprintf(q, sizeof q, "%s/%s", p, e->d_name) < (int)sizeof q) rmdir(q);
+    }
+    closedir(d);
+}
+
 static void start_cartridge(const char *path, int item);
 static void ask_launch_cartridge(const os_found_cart *fc, int item);
 static int  installed_find(const char *id);
@@ -362,6 +409,7 @@ static void return_home(void) {
     if (O.session) {
         kb_session_end(O.session);
         O.session = NULL;
+        native_running(NULL);
         /* many games do not look at what kb.save() returns, and a card may fail after it has */
         if (kb_runtime_save_lost()) message("The game could not be saved: the memory card is full or write-protected.");
     }
@@ -988,15 +1036,21 @@ static void start_cartridge(const char *path, int item) {
     kb_palette_set(kb_theme_get(KB_THEME_DEFAULT));
     char id[OS_ID_MAX];
     snprintf(id, sizeof id, "%s", kb_cart_info(c)->id);
+    if (kb_cart_info(c)->runtime == KB_CART_RT_NATIVE) {
+        char nm[OS_NAME_MAX];
+        os_name_sanitize(kb_cart_info(c)->name, nm, sizeof nm);
+        native_running(nm);
+        kb_log(KB_LOG_INFO, "starting native cartridge %s", id);   /* the RG CubeXX launchers look for this line */
+    }
     O.session = kb_session_start(c, &o, err, sizeof err);   /* takes the cartridge */
     if (!O.session) {
+        native_running(NULL);
         engine_clean();
         kb_palette_set(kb_os_palette());
         ui_play(UI_SND_ERROR);
         kb_log(KB_LOG_ERROR, "%s could not start: %s", id, err);
-        const char *why = strstr(err, ".so: ");   /* what the system's loader says, without the name of a temporary file */
         char m[160];
-        snprintf(m, sizeof m, "Can't start it: %.130s", why ? why + 5 : err);
+        snprintf(m, sizeof m, "Can't start it: %.130s", err);
         message(m);
         return;
     }
@@ -2079,6 +2133,7 @@ static bool os_init(void *u) {
     O.low_told[0] = O.low_told[1] = false;
     O.sys_prev = 0; O.sys_rep = 0; O.menu_t = 0; O.menu_used = false; O.osd_t = 0; O.osd_save = false;
     if (O.dev_info.own_system && O.dev_info.has_brightness && O.set.brightness > 0) set_brightness(O.set.brightness);
+    native_crashed();
     /* the launcher has something to say (an update went in, or did not) */
     const char *notice = getenv("KIRABAKO_NOTICE");
     if (notice && *notice) message(notice);
@@ -2153,7 +2208,7 @@ static void os_draw(void *u) {
 static void os_shutdown(void *u) {
     (void)u;
     if (O.scene == OS_SCENE_APP) perf_end();
-    if (O.session) { kb_session_end(O.session); O.session = NULL; }
+    if (O.session) { kb_session_end(O.session); O.session = NULL; native_running(NULL); }
     if (O.scene == OS_SCENE_APP && O.app.shutdown) O.app.shutdown(O.app.user);
     memset(&O.app, 0, sizeof O.app);
     save_library();

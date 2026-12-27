@@ -518,6 +518,39 @@ static void test_full_card(void) {
 }
 #endif
 
+#ifdef __linux__
+/* C software that crashed ended Kirabako with it: at the next start the player is told, software that starts by itself
+ * does not start again, and its unpacked files are gone. Not so when the power went. */
+static void test_after_a_crash(void) {
+    char games[400], kbx[600], err[200], own[300], text[200], p[700], id[64] = "";
+    snprintf(own, sizeof own, "%s", data_dir);
+    snprintf(data_dir, sizeof data_dir, "%s/crashdata", tmp_root);
+    snprintf(games, sizeof games, "%s/cartridges", data_dir);
+    mkdirs(games);
+    snprintf(kbx, sizeof kbx, "%s/lantern.kbx", games);
+    CHECK(kb_cart_pack(lantern, kbx, err, sizeof err));
+    puts_(games, "autostart.txt", "dev.kirabako.lantern-hop\n");
+    FILE *f = fopen("/proc/sys/kernel/random/boot_id", "r");
+    CHECK(f && fscanf(f, "%63s", id) == 1);
+    if (f) fclose(f);
+    for (int same = 1; same >= 0; same--) {
+        snprintf(text, sizeof text, "%s\nSome Game\n", same ? id : "00000000-1111-2222-3333-444444444444");
+        puts_(data_dir, "tmp/running", text);
+        puts_(data_dir, "tmp/kirabako-native-abcdef/cart.so", "x");
+        reset_script();
+        idle(120);
+        run_os(false, 5);
+        CHECK_EQ(P.app_seen[0] == '\0', same);
+        CHECK_EQ(os_modal_active(), same);
+        snprintf(p, sizeof p, "%s/tmp/running", data_dir);
+        CHECK(access(p, F_OK) != 0);
+        snprintf(p, sizeof p, "%s/tmp/kirabako-native-abcdef", data_dir);
+        CHECK(access(p, F_OK) != 0);
+    }
+    snprintf(data_dir, sizeof data_dir, "%s", own);
+}
+#endif
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_os_carts_%d", (int)getpid());
     snprintf(data_dir, sizeof data_dir, "%s/data", tmp_root);
@@ -536,6 +569,7 @@ int main(void) {
     RUN(test_native_switch);
 #ifdef __linux__
     RUN(test_full_card);
+    RUN(test_after_a_crash);
 #endif
     char cmd[300];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp_root);

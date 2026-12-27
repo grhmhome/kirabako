@@ -713,6 +713,13 @@ static void test_native(void) {
     static uint8_t so[4 << 20];
     size_t n = fread(so, 1, sizeof so, f);
     fclose(f);
+#ifdef __linux__
+    /* half a library, as an interrupted copy to a card leaves it: refused with the reason (the loader would crash) */
+    CHECK(kb_native_check_binary(so, n, host, err, sizeof err));
+    CHECK(!kb_native_check_binary(so, n / 8, host, err, sizeof err));
+    CHECK(strstr(err, "damaged") != NULL);
+    for (size_t cut = 64; cut < n; cut += 61) (void)kb_native_check_binary(so, cut, host, err, sizeof err);
+#endif
     put(dir, lib, so, n);
     kb_cart_result r;
     kb_cart *c = kb_cart_open(dir, &r, err, sizeof err);
@@ -731,6 +738,9 @@ static void test_native(void) {
     char saves[400];
     snprintf(saves, sizeof saves, "%s/native_saves", tmp_root);
     o.save_dir = saves;
+#ifdef __linux__
+    o.temp_dir = "/proc";                                       /* a card that takes no files: the system's folder for them does it */
+#endif
     const char *paths[2] = { dir, kbx };
     static int16_t mixbuf[735 * 2];
     for (int k = 0; k < 2; k++) {
