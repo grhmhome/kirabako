@@ -15,6 +15,7 @@
 #include "kirabako/kb_json.h"
 #include "tool_util.h"
 
+#include <errno.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,7 +52,7 @@ static uint8_t *read_file(const char *path, size_t *len, size_t max) {
 }
 static bool write_file(const char *path, const void *d, size_t n) {
     FILE *f = fopen(path, "wb");
-    if (!f) { fprintf(stderr, "kirabako-convert: cannot write %s\n", path); return false; }
+    if (!f) { fprintf(stderr, "kirabako-convert: cannot write %s: %s\n", path, errno == ENOENT ? "its folder does not exist" : strerror(errno)); return false; }
     bool ok = fwrite(d, 1, n, f) == n;
     if (fclose(f) != 0) ok = false;
     if (!ok) fprintf(stderr, "kirabako-convert: writing %s failed\n", path);
