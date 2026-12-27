@@ -66,13 +66,14 @@ if [ -n "$CARD" ]; then
         if [ $r = 0 ]; then
             # it goes into place in one step, once it is completely on the card
             if cp "$f" "$S/new.kbu" && sync && cmp -s "$f" "$S/new.kbu"; then
-                [ -f "$S/current.kbu" ] && mv -f "$S/current.kbu" "$S/previous.kbu"
+                # (the same one again, or the power went just before the file was deleted: the one before stays the one before)
+                [ -f "$S/current.kbu" ] && ! cmp -s "$S/current.kbu" "$S/new.kbu" && mv -f "$S/current.kbu" "$S/previous.kbu"
                 mv -f "$S/new.kbu" "$S/current.kbu" && rm -f "$f" "$S/tries"
                 sync
                 NOTICE="Kirabako was updated to version $(version_of /tmp/new)."
             else
                 rm -f "$S/new.kbu"
-                NOTICE="The update did not fit on the memory card."
+                NOTICE="The update was not installed: the memory card is full or write-protected."
             fi
         else
             mv -f "$f" "$f.bad"
@@ -81,10 +82,13 @@ if [ -n "$CARD" ]; then
         fi
         echo "$NOTICE"
     done
+    # the power went while the two changed places, or the newer one was damaged: the one before is still good
+    if [ ! -f "$S/current.kbu" ] && [ -f "$S/previous.kbu" ]; then rm -f "$S/tries"; mv -f "$S/previous.kbu" "$S/current.kbu"; fi
     if [ -f "$S/current.kbu" ]; then
         tries="$(cat "$S/tries" 2>/dev/null | tr -cd 0-9)"
         if [ "${tries:-0}" -ge 3 ]; then
             mv -f "$S/current.kbu" "$S/failed.kbu"
+            rm -f "$S/tries"   # first: they are not the other one's
             [ -f "$S/previous.kbu" ] && mv -f "$S/previous.kbu" "$S/current.kbu"
             tries=0
             NOTICE="The last update did not start. The version before it is back."

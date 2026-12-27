@@ -15,6 +15,52 @@ SH="$(command -v dash || command -v sh)"
 for f in "$I/init" "$I"/root/etc/kirabako/* "$I/vm/init-vm"; do case "$f" in */version) ;; *) check "$(basename "$f"): shell syntax" "$SH -n '$f'";; esac; done
 "$CC" -std=gnu11 -O1 -Wall -Wextra -Werror -I"$HERE/../engine/graphics" -o "$T/kbsys" "$I/kbsys.c" || exit 1
 
+# ---- updates: that part of /init on a made-up card, with the power gone before each command it runs
+if command -v python3 >/dev/null; then
+U="$T/up"; Y="$U/card/Kirabako/System"; mkdir -p "$U/stub"
+{ echo 'CARD=x; NOTICE=""; S="$U/card/Kirabako/System"'
+  sed -n '/^# ---- updates/,/^export KB_CARD/p' "$I/init" | grep -v '^export KB_CARD' | sed 's#sha256sum -c -s#sha256sum -c --status#; s#/card/#"$U"/card/#g
+    s#/tmp/new#"$U"/new#g; s#/etc/kirabako/version#"$U"/root/etc/kirabako/version#g; s#files/\. /$#files/. "$U"/root/#'
+  echo 'echo "$NOTICE" > "$U/notice"'; } > "$U/part"
+for c in mv cp rm sync mkdir cmp tar; do
+    printf '#!/bin/sh\nn=$(($(cat "$U/n") + 1)); echo $n > "$U/n"\n[ $n = "$CUT" ] && { kill -9 $PPID; exit 1; }\nexec %s "$@"\n' "$(command -v $c)" > "$U/stub/$c"
+done
+chmod +x "$U"/stub/*
+for v in 1 2; do
+    mkdir -p "$U/u$v/usr/bin"; echo "$v" > "$U/u$v/usr/bin/kirabako"; python3 "$I/kbimage.py" kbu "$U/u$v" $v "$U/$v.kbu" >/dev/null
+done
+card() { rm -rf "$U/card"; mkdir -p "$U/card/Update" "$Y"; cp "$U/1.kbu" "$Y/current.kbu"; }   # version 1 is installed
+boot() {   # CUT: the number of the command the power goes before; 0: it does not
+    rm -rf "$U/root"; mkdir -p "$U/root/etc/kirabako"; echo base > "$U/root/etc/kirabako/version"; echo 0 > "$U/n"
+    ( export U CUT="$1" PATH="$U/stub:$PATH"; "$SH" "$U/part" ) >/dev/null 2>&1
+}
+is() { cmp -s "$Y/$1.kbu" "$U/$2.kbu"; }
+runs() { [ "$(cat "$U/root/etc/kirabako/version")" = "$1" ]; }
+card; cp "$U/2.kbu" "$U/card/Update/"; boot 0; n="$(cat "$U/n")"
+check "an update goes in" "runs 2 && is current 2 && is previous 1 && [ ! -e '$U/card/Update/2.kbu' ]"
+bad=""; k=1
+while [ $k -le "$n" ]; do
+    card; cp "$U/2.kbu" "$U/card/Update/"; boot $k; boot 0
+    runs 2 && is current 2 && is previous 1 && [ ! -e "$U/card/Update/2.kbu" ] || bad="$bad $k"
+    k=$((k + 1))
+done 2>/dev/null
+check "and the power may go before any of its $n commands$bad" "[ -z '$bad' ] && [ $n -gt 10 ]"
+card; cp "$U/2.kbu" "$U/card/Update/"; boot 0; cp "$U/2.kbu" "$U/card/Update/"; boot 0
+check "the same one again: the version before is kept" "is current 2 && is previous 1"
+boot 0; boot 0; boot 0
+check "three starts that fail: the version before is back" "runs 1 && is current 1 && is failed 2"
+bad=""
+for k in 1 2 3 4; do
+    card; cp "$U/2.kbu" "$Y/previous.kbu"; echo 3 > "$Y/tries"; boot $k; boot 0
+    runs 2 && is current 2 || bad="$bad $k"
+done 2>/dev/null
+check "also when the power goes meanwhile$bad" "[ -z '$bad' ]"
+card; cp "$U/2.kbu" "$Y/previous.kbu"; : > "$Y/current.kbu"; boot 0; boot 0
+check "a damaged one: the version before is back" "runs 2 && is current 2"
+card; head -c 200 "$U/2.kbu" > "$U/card/Update/a b (1).kbu"; boot 0
+check "half a file is not installed" "runs 1 && grep -q '^a b (1).kbu was not installed: the file is damaged' '$U/notice' && [ -e '$U/card/Update/a b (1).kbu.bad' ]"
+fi
+
 R="$T/r"; P="$R/sys/class/power_supply"
 mkdir -p "$R/dev/input" "$R/run" "$R/etc/kirabako" "$R/sys/block/mmcblk0" "$R/sys/class/backlight/b" "$R/sys/class/graphics/fb0" "$P/axp2202-battery" "$P/usb"
 printf '#!/bin/sh\necho "$1" >> "%s/power.log"\n' "$T" > "$R/etc/kirabako/power"; chmod +x "$R/etc/kirabako/power"
