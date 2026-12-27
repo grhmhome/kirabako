@@ -35,6 +35,7 @@ int main(void) {
         fclose(f);
     }
     if (mode && !strcmp(mode, "crash")) return 1;
+    if (mode && !strcmp(mode, "game")) { fprintf(stderr, "kirabako: [info] starting native cartridge x.y\n"); abort(); }
     if (mode && !strcmp(mode, "frontend")) {
         const char *flag = getenv("KIRABAKO_FRONTEND_FLAG");
         FILE *g = flag ? fopen(flag, "w") : NULL;
@@ -94,6 +95,12 @@ check "ES after three quick failures" "wait_for '[ -e \"$T/es.log\" ]' || (sleep
 check "kirabako tried 3 times" "[ \"\$(grep -c '^run' '$T/stub.log')\" = 3 ]"
 check "logged" "grep -q 'failed to start 3 times' '$T/logs/kirabako.log'"
 check "log copied to the KNULLI drive" "grep -q 'failed to start 3 times' '$T/boot/kirabako-log.txt'"
+
+echo "a C game that crashes"
+reset; export STUB_MODE=game
+L start
+check "Kirabako comes back every time" "wait_for '[ \"\$(cat $T/stub.log 2>/dev/null | grep -c ^run)\" -ge 5 ]' || wait_for '[ \"\$(cat $T/stub.log 2>/dev/null | grep -c ^run)\" -ge 5 ]'"
+check "and is not given up" "[ ! -e '$T/es.log' ]"
 
 echo "permanent KNULLI choice / ES disabled"
 reset; export STUB_MODE=run

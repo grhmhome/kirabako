@@ -82,12 +82,15 @@ kirabako_loop() {
     while :; do
         t0=$(date +%s)
         echo "$(date '+%F %T') starting Kirabako ($KIRABAKO_DEVICE_MODEL)" >> "$KB_LOG"
+        before=$(wc -c < "$KB_LOG")
         "$KB_BIN" --data-dir "$KB_DIR" >> "$KB_LOG" 2>&1
         rc=$?
         echo "$(date '+%F %T') Kirabako exited with status $rc" >> "$KB_LOG"
         [ -e "$STOP" ] && exit 0
         if [ -e "$FLAG" ]; then start_es; exit 0; fi
         if [ $(( $(date +%s) - t0 )) -lt 15 ]; then fails=$((fails + 1)); else fails=0; fi
+        # a game written in C that crashed took Kirabako with it: Kirabako itself starts fine
+        tail -c +$((before + 1)) "$KB_LOG" | grep -q 'starting native cartridge' && fails=0
         if [ "$fails" -ge 3 ]; then
             echo "$(date '+%F %T') Kirabako failed to start 3 times; falling back to EmulationStation" >> "$KB_LOG"
             save_log

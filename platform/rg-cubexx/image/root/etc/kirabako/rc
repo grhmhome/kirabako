@@ -73,6 +73,7 @@ fails=0
 while :; do
     t0="$(cut -d. -f1 /proc/uptime)"
     echo "---- start" >> /run/kirabako.log
+    before="$(wc -c < /run/kirabako.log)"
     kirabako --data-dir "$KB_DATA" >> /run/kirabako.log 2>&1
     rc=$?
     # being switched off or restarted: /etc/kirabako/power does the rest
@@ -80,6 +81,8 @@ while :; do
     echo "---- ended with status $rc" >> /run/kirabako.log
     unset KIRABAKO_NOTICE
     if [ $(($(cut -d. -f1 /proc/uptime) - t0)) -lt 15 ]; then fails=$((fails + 1)); else fails=0; fi
+    # a game written in C that crashed took Kirabako with it: Kirabako itself starts fine
+    tail -c +$((before + 1)) /run/kirabako.log | grep -q 'starting native cartridge' && fails=0
     if [ "$fails" -ge 3 ]; then
         report
         if [ -n "$KB_CARD" ] && [ -f "$S/current.kbu" ]; then
