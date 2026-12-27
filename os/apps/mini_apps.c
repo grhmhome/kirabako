@@ -178,7 +178,11 @@ static void sc_spawn(void) {
         if (x < SC.last_x - reach) x = SC.last_x - reach;
         SC.last_x = x;
         SC.s[i].alive = true; SC.s[i].x = x; SC.s[i].y = 20;
-        SC.s[i].vy = 0.9f + (float)(sc_rand() % 60) / 100.0f + (SC.score > 100 ? 1.0f : (float)SC.score * 0.01f);
+        float vy = 0.9f + (float)(sc_rand() % 60) / 100.0f + (SC.score > 100 ? 1.0f : (float)SC.score * 0.01f);
+        /* and it does not overtake the stars before it: two that land together far apart cannot both be caught */
+        for (int j = 0; j < SC_STARS; j++)
+            if (j != i && SC.s[j].alive && SC.s[j].y < 196) vy = fminf(vy, 176.0f / ((196 - SC.s[j].y) / SC.s[j].vy + 0.75f * (float)SC.spawn_gap));
+        SC.s[i].vy = vy;
         SC.s[i].heart = SC.score >= SC.next_heart && SC.misses > 0;
         if (SC.score >= SC.next_heart) SC.next_heart += 15;
         return;
@@ -309,6 +313,13 @@ void star_debug(int *score, int *misses, bool *over, bool *paused) {
     if (misses) *misses = SC.misses;
     if (over) *over = SC.over;
     if (paused) *paused = SC.paused;
+}
+int star_debug_falling(float *basket, float x[], float y[], float vy[], int max);
+int star_debug_falling(float *basket, float x[], float y[], float vy[], int max) {   /* what is in the sky; returns how many */
+    int n = 0;
+    *basket = SC.px;
+    for (int i = 0; i < SC_STARS && n < max; i++) if (SC.s[i].alive) { x[n] = SC.s[i].x; y[n] = SC.s[i].y; vy[n++] = SC.s[i].vy; }
+    return n;
 }
 void star_debug_drop(bool heart) {
     SC.s[0].alive = true; SC.s[0].heart = heart; SC.s[0].x = SC.px < 120 ? 220.0f : 20.0f; SC.s[0].y = 225.0f; SC.s[0].vy = 4.0f;

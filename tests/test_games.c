@@ -391,6 +391,37 @@ static void test_star_catcher(void) {
     kb_audio_stop_all();
 }
 
+/* Star Catcher promises that the next star is never out of reach. A quick one used to overtake a slow one and land with
+ * it at the other end of the sky: a player who dashed to every star in time still missed some of the first fifty */
+int star_debug_falling(float *basket, float x[], float y[], float vy[], int max);   /* os/apps/mini_apps.c */
+static void test_star_catcher_is_fair(void) {
+    kb_app a = os_app_star_catcher();
+    CHECK(a.init(a.user));
+    for (int game = 0; game < 12; game++) {
+        int score = 0, misses = 0;
+        bool over = false;
+        for (int f = 0; f < 6000 && score < 50 && !over; f++) {
+            float px, x[8], y[8], vy[8], first = 1e9f, to = 0;
+            int n = star_debug_falling(&px, x, y, vy, 8);
+            for (int i = 0; i < n; i++) {
+                float t = (197 - y[i]) / vy[i];
+                if (y[i] < 209 && t < first) { first = t; to = x[i]; }
+            }
+            kb_buttons b = first > 1e8f ? 0 : to > px + 3 ? BM(RIGHT) | BM(B) : to < px - 3 ? BM(LEFT) | BM(B) : 0;
+            step(&a, b, false);
+            star_debug(&score, &misses, &over, NULL);
+            if (misses) break;
+        }
+        CHECK_EQ(misses, 0); CHECK_EQ(score, 50);
+        /* let the rest fall, look at the result, play again */
+        for (int f = 0; f < 6000 && !over; f++) { step(&a, 0, false); star_debug(NULL, NULL, &over, NULL); }
+        hold_frames(&a, 0, 40);
+        tap(&a, BM(A));
+    }
+    a.shutdown(a.user);
+    kb_audio_stop_all();
+}
+
 static void test_sketch_strokes(void) {
     kb_engine_init();
     kb_app a = os_app_sketch_pad();
@@ -674,6 +705,7 @@ int main(void) {
     RUN(test_bunker_logic);
     RUN(test_bunker_fight);
     RUN(test_star_catcher);
+    RUN(test_star_catcher_is_fair);
     RUN(test_sketch_strokes);
     RUN(test_blockfall_restart);
     RUN(test_quest_nap_and_turns);
