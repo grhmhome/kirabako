@@ -383,6 +383,10 @@ static const char *match (MatchState *ms, const char *s, const char *p);
 #define SPECIALS	"^$*+?.([%-"
 
 
+/* Kirabako: patterns count towards the limit that stops endless loops ('lvm.c') */
+extern void kb_lua_work (lua_State *L, int n);
+
+
 static int check_capture (MatchState *ms, int l) {
   l -= '1';
   if (l_unlikely(l < 0 || l >= ms->level ||
@@ -492,7 +496,9 @@ static const char *matchbalance (MatchState *ms, const char *s,
     int b = *p;
     int e = *(p+1);
     int cont = 1;
+    unsigned seen = 0;
     while (++s < ms->src_end) {
+      if (++seen % 64 == 0) kb_lua_work(ms->L, 16);  /* Kirabako */
       if (*s == e) {
         if (--cont == 0) return s+1;
       }
@@ -570,6 +576,7 @@ static const char *match_capture (MatchState *ms, const char *s, int l) {
 static const char *match (MatchState *ms, const char *s, const char *p) {
   if (l_unlikely(ms->matchdepth-- == 0))
     luaL_error(ms->L, "pattern too complex");
+  kb_lua_work(ms->L, 4);  /* Kirabako */
   init: /* using goto to optimize tail recursion */
   if (p != ms->p_end) {  /* end of pattern? */
     switch (*p) {
@@ -670,7 +677,7 @@ static const char *match (MatchState *ms, const char *s, const char *p) {
 
 
 
-static const char *lmemfind (const char *s1, size_t l1,
+static const char *lmemfind (lua_State *L, const char *s1, size_t l1,
                                const char *s2, size_t l2) {
   if (l2 == 0) return s1;  /* empty strings are everywhere */
   else if (l2 > l1) return NULL;  /* avoids a negative 'l1' */
@@ -683,6 +690,8 @@ static const char *lmemfind (const char *s1, size_t l1,
       if (memcmp(init, s2+1, l2) == 0)
         return init-1;
       else {  /* correct 'l1' and 's1' to try again */
+        /* Kirabako: how far memcmp() got is not known; long ones cost more */
+        kb_lua_work(L, 1 + (int)((l2 > 65536 ? 65536 : l2) / 64));
         l1 -= init-s1;
         s1 = init;
       }
@@ -782,7 +791,7 @@ static int str_find_aux (lua_State *L, int find) {
   /* explicit request or no special characters? */
   if (find && (lua_toboolean(L, 4) || nospecials(p, lp))) {
     /* do a plain search */
-    const char *s2 = lmemfind(s + init, ls - init, p, lp);
+    const char *s2 = lmemfind(L, s + init, ls - init, p, lp);
     if (s2) {
       lua_pushinteger(L, (s2 - s) + 1);
       lua_pushinteger(L, (s2 - s) + lp);

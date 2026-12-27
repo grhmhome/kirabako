@@ -1096,6 +1096,11 @@ static void kb_tick (lua_State *L) {
   if (every > 0 && kb_lua_tick != NULL) kb_lua_tick(L);
 }
 
+/* the same for work a library function does in C ('lstrlib.c': patterns can try for years) */
+void kb_lua_work (lua_State *L, int n) {
+  if (!L->hookmask && l_unlikely((L->hookcount -= n) <= 0)) kb_tick(L);
+}
+
 #define kb_loop(ci,n)  { updatetrap(ci); \
   if (!trap && l_unlikely((L->hookcount -= ((n) < 10 ? (n) : 10)) <= 0)) \
     { savestate(L,ci); kb_tick(L); updatetrap(ci); } }

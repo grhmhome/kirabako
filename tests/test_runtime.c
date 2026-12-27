@@ -898,6 +898,22 @@ static void test_nothing_runs_forever(void) {
         "local m = setmetatable({ 1, 2, 3 }, { __len = function() return 2 end }) table.insert(m, 9) assert(m[3] == 9)\n"
         "assert(not pcall(table.insert, nil, 1) and not pcall(table.move, {}, 1))\n"
         "function draw() end\n", 2, 0)[0]);
+    /* text patterns, which can try for years, and searches in long texts */
+    static const char *const finds[] = {
+        "A:rep(40):find(('a?'):rep(40) .. A:rep(40) .. 'b')", "A:rep(200000):find('.-.-b')", "A:rep(200000):match('^(a*)(a*)(a*)b')",
+        "A:rep(200000):gsub('a*b', '')", "('('):rep(400000):find('%b()')", "A:rep(900000):find(A:rep(400000) .. 'b', 1, true)",
+        "pcall(string.rep, A, 9) while true do pcall(string.find, A:rep(30), ('a?'):rep(30) .. A:rep(30) .. 'b') end" };
+    for (int i = 0; i < 7; i++) {
+        snprintf(src, sizeof src, "A = 'a'\nfunction draw() %s%s end\n", i < 6 ? "local r = " : "", finds[i]);
+        CHECK(strstr(played("pattern", src, 2, 0), "took too long") != NULL);
+    }
+    CHECK(!played("text",   /* what games do with text, and a lot of it, in one frame */
+        "local all = ('name = Mochi, score = 1200; '):rep(3000)\n"   /* 81 KB */
+        "function draw()\n"
+        "  local n = 0 for k, v in all:gmatch('(%w+)%s*=%s*(%w+)') do n = n + 1 end assert(n == 6000)\n"
+        "  assert(select(2, all:gsub('score', 'points')) == 3000 and all:find('nothing', 1, true) == nil)\n"
+        "  assert(('((a)(b(c)))d'):match('%b()') == '((a)(b(c)))')\n"
+        "end\n", 3, 0)[0]);
 }
 
 /* Memory outside Lua: none may be lost when making the Lua object for it, or reading a mesh, fails half way */

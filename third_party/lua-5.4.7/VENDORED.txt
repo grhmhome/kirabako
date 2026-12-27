@@ -1,1 +1,3 @@
 Lua 5.4.7 (git tag v5.4.7 of github.com/lua/lua). Excluded: lua.c, onelua.c, ltests.*, linit.c, liolib.c, loslib.c, loadlib.c, ldblib.c (not used: cartridges get a sandbox without io/os/package/debug).
+Changed for Kirabako (marked in the code): lvm.c counts loops and calls, lstrlib.c counts the work of patterns and searches, for the limit that
+stops endless loops.
