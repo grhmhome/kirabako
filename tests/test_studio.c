@@ -8695,6 +8695,40 @@ static void test_no_tiles(void) {
     st_project_free(&p);
 }
 
+/* a big game: the console's check does not refuse it for the project's own files, which the game does not read */
+static void test_big_game(void) {
+    st_project p;
+    st_play *pl = play_template("Platformer", &p);
+    st_play_close(pl);
+    int m = st_project_add_map(&p, "Huge", 1024, 1024, 0);
+    CHECK(m >= 0, "a map of 1024 by 1024 cells");
+    for (int i = 0; m >= 0 && i < 1024 * 1024; i++) p.map[m].cells[1][i] = (uint16_t)(1 + i % 9);
+    for (int i = 0; i < 250; i++) {
+        int k = st_project_add_event(&p, ST_OWN_GAME, 0, ST_TRIG_TIMER);
+        for (int j = 0; k >= 0 && j < 16; j++) st_event_add_action(&p.ev[k], ST_ACT_SCORE);
+    }
+    char out[700], err[400] = "";
+    snprintf(out, sizeof out, "%s/biggame", tmp);
+    st_publish *r = calloc(1, sizeof *r);
+    CHECK(r && st_publish_game(&p, NULL, out, r, err, sizeof err) && r->problems == 0 && r->kbx[0], "is made: %s%s", err, r && r->nlines ? r->line[0] : "");
+    pl = r ? st_play_open(r->kbx, NULL, err, sizeof err) : NULL;
+    if (pl) hold(pl, 0, 60);
+    CHECK(pl && !st_play_failed(pl), "and runs: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    /* started on the huge map (reading it took more steps than the console gives a game) */
+    p.title.on = false;
+    p.menus.title_menu = false;
+    st_map swap = p.map[0];
+    p.map[0] = p.map[m];
+    p.map[m] = swap;
+    pl = r && st_publish_game(&p, NULL, out, r, err, sizeof err) ? st_play_open(r->folder, NULL, err, sizeof err) : NULL;
+    if (pl) hold(pl, 0, 60);
+    CHECK(pl && !st_play_failed(pl), "and starts on the huge map: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    free(r);
+    st_project_free(&p);
+}
+
 /* every sprite, script and map has a file of its own, whatever they are called and however many there are */
 static void test_file_names(void) {
     st_project p, q;
@@ -8983,6 +9017,7 @@ int main(void) {
     RUN(test_ui_typed_numbers);
     RUN(test_no_tiles);
     RUN(test_file_names);
+    RUN(test_big_game);
     char cmd[700];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
     if (!getenv("KB_KEEP_TMP") && system(cmd) != 0) printf("  (could not remove %s)\n", tmp);

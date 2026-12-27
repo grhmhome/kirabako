@@ -566,9 +566,10 @@ end
 local LAYERS = { "back", "main", "front" }
 
 local function parse_row(row, out, y, w)
+  if not string.find(row, "[1-9]") then return end   -- nothing on it (a new map is empty): a big map has many of these
   local x = 0
   for v in string.gmatch(row, "[^,]+") do
-    out:set(x, y, tonumber(v) - 1)   -- 0 empty -> -1, tile n + 1 -> n
+    if v ~= "0" then out:set(x, y, tonumber(v) - 1) end   -- 0 empty, tile n + 1 -> n
     x = x + 1
     if x >= w then break end
   end

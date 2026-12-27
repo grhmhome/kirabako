@@ -383,6 +383,22 @@ static bool version_ok(const char *v) {   /* 1.2.3 */
     return parts == 3;
 }
 
+/* can the console's JSON reader, which has room for less than the Studio's, read the file? */
+static bool console_reads(const char *path) {
+    char *text = malloc((size_t)KB_JSON_MAX_INPUT + 1);
+    FILE *f = text ? fopen(path, "rb") : NULL;
+    size_t n = f ? fread(text, 1, (size_t)KB_JSON_MAX_INPUT + 1, f) : 0;
+    if (f) fclose(f);
+    bool ok = false;
+    if (n > 0 && n <= KB_JSON_MAX_INPUT) {
+        kb_json_doc doc;
+        ok = kb_json_parse(text, n, &doc);
+        kb_json_free(&doc);
+    }
+    free(text);
+    return ok;
+}
+
 /* a name as the console takes it: at most cap - 1 bytes, cut at a whole character, no control characters; true when cut */
 static bool manifest_text(const char *text, const char *none, char *out, size_t cap) {
     size_t n = 0, len = strlen(text);
@@ -404,6 +420,15 @@ bool st_project_export(const st_project *p, const char *src, const char *dir, bo
         if (why[0]) { snprintf(err, (size_t)errlen, "%s", why); return false; }
     }
     if (!st_project_save(p, dir, err, errlen)) return false;
+    /* the project's files the game does not read (it has all of it in game.lua) are left out when they are more than the
+     * console's check takes: it would refuse the game for them */
+    for (int i = -1; i < p->nmap; i++) {
+        char file[48], path[1400];
+        if (i >= 0) st_map_file_name(p, i, file, sizeof file);
+        if (i >= 0) snprintf(path, sizeof path, "%s/maps/%s.json", dir, file);
+        else snprintf(path, sizeof path, "%s/project.json", dir);
+        if (!console_reads(path)) remove(path);
+    }
     /* ---- manifest: a valid id, version and developer whatever was typed */
     char id[64] = { 0 };
     int n = 0;
