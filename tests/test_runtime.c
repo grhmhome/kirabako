@@ -480,7 +480,21 @@ static void test_slow_card(void) {
     CHECK(kb_rt_save(saves, "test.a", "new", 3, err, sizeof err));
     CHECK(saved_is(saves, "test.a", "new"));     /* waited for, after a failure */
     kb_rt_save_finish();
+    CHECK(!kb_runtime_save_lost());
     CHECK(!kb_rt_save("/proc/no-such-folder", "test.a", "x", 1, err, sizeof err));
+    CHECK(kb_runtime_save_lost());
+    /* a game that was told "saved" before the card failed: known once the session has ended, and only for that one */
+    const char *d = lua_cart("brokencard", "function update() if kb.frame() == 2 then assert(kb.save('x')) end end function draw() kb.cls(0) end\n");
+    for (int k = 0; k < 2; k++) {
+        s = start(d, &o);
+        card_broken = !k;
+        run(s, 5);
+        CHECK(!kb_session_failed(s));
+        kb_session_end(s);
+        CHECK_EQ(kb_runtime_save_lost(), !k);
+        CHECK(saved_is(saves, "test.brokencard", k ? "x" : NULL));
+    }
+    card_broken = 0;
 }
 #endif
 

@@ -53,6 +53,7 @@ kb_session *kb_session_start(kb_cart *cart, const kb_session_opts *opts, char *e
     kb_session *s = calloc(1, sizeof *s);
     if (!s) { SETERR("out of memory"); kb_cart_close(cart); return NULL; }
     s->cart = cart;
+    kb_rt_save_begin();
     s->opts = opts ? *opts : kb_session_opts_default();
     s->check_every = s->opts.presence_check > 0 ? s->opts.presence_check : 30;
     apply_manifest_palette(m);

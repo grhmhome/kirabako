@@ -72,6 +72,7 @@ static struct {
     bool     have_thread, busy;   /* have_thread: to be joined; busy: it has not finished yet */
     save_job now, next;           /* being written; waiting (data == NULL: none) */
     bool     failed;              /* the last one could not be put on the card */
+    bool     lost;                /* so was the newest save, for whatever reason (main thread only) */
     pthread_t th;
 } SV = { .m = PTHREAD_MUTEX_INITIALIZER };
 
@@ -104,7 +105,7 @@ static void *save_main(void *u) {
     for (;;) {
         bool ok = f && save_settle(&SV.now, f);   /* nobody else changes `now` while busy */
         pthread_mutex_lock(&SV.m);
-        if (!ok) SV.failed = true;
+        SV.failed = !ok;   /* the newest one counts */
         free(SV.now.data);
         SV.now = SV.next;
         SV.next.data = NULL;
@@ -118,8 +119,11 @@ void kb_rt_save_finish(void) {
     if (!SV.have_thread) return;
     pthread_join(SV.th, NULL);
     SV.have_thread = false;
-    if (SV.failed) kb_log(KB_LOG_WARN, "a save could not be put on the card");
+    if (SV.failed) { SV.lost = true; kb_log(KB_LOG_WARN, "a save could not be put on the card"); }
 }
+
+bool kb_runtime_save_lost(void) { return SV.lost; }
+void kb_rt_save_begin(void) { SV.lost = false; }
 
 bool kb_rt_save(const char *save_dir, const char *id, const void *data, size_t len, char *err, size_t errlen) {
     save_job j;
@@ -135,6 +139,7 @@ bool kb_rt_save(const char *save_dir, const char *id, const void *data, size_t l
     if (SV.busy && !failed && !other) {
         free(SV.next.data);
         SV.next = j;
+        SV.lost = false;
         pthread_mutex_unlock(&SV.m);
         return true;
     }
@@ -142,6 +147,7 @@ bool kb_rt_save(const char *save_dir, const char *id, const void *data, size_t l
     kb_rt_save_finish();   /* the usual case: the thread has nothing left to do and this does not wait */
     mkdir(save_dir, 0755);
     FILE *f = save_write(&j, err, errlen);
+    SV.lost = !f;
     if (!f) { free(j.data); return false; }
     SV.now = j;
     SV.busy = true;
@@ -152,7 +158,7 @@ bool kb_rt_save(const char *save_dir, const char *id, const void *data, size_t l
     free(SV.now.data);
     SV.now.data = NULL;
     SV.busy = false;
-    SV.failed = !ok;
+    SV.failed = SV.lost = !ok;
     if (!ok) SETERR("write failed");
     return ok;
 }

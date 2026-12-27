@@ -15,6 +15,7 @@ kb_tilemap *kb_rt_load_map(kb_cart *cart, const char *path, int tw, int th, char
  * kb_rt_save_finish() returns once everything saved is on the card (the end of a session does this) */
 bool  kb_rt_save(const char *save_dir, const char *id, const void *data, size_t len, char *err, size_t errlen);
 void  kb_rt_save_finish(void);
+void  kb_rt_save_begin(void);   /* a new session: kb_runtime_save_lost() starts over */
 char *kb_rt_load_save(const char *save_dir, const char *id, size_t *len);   /* malloc'd or NULL */
 
 /* ---- Lua ---- */

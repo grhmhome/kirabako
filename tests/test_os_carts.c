@@ -485,6 +485,39 @@ static void test_native_switch(void) {
     deny_native = false;
 }
 
+#ifdef __linux__
+/* A full card (/dev/full takes the place of the file being written): the old save stays, and the player is told on the
+ * way home, whatever the game made of kb.save()'s answer. */
+static void test_full_card(void) {
+    char cart[400], p[700], b[16] = "";
+    snprintf(cart, sizeof cart, "%s/saver", tmp_root);
+    puts_(cart, "manifest.json", "{\"kirabako\":1,\"id\":\"x.saver\",\"name\":\"Saver\",\"developer\":\"X\",\"version\":\"1\",\"type\":\"game\","
+                                 "\"runtime\":\"lua\",\"entry\":\"main.lua\",\"engine\":\"0.1.0\"}");
+    puts_(cart, "main.lua", "function update() if kb.btnp('a') then kb.save('new') end end function draw() kb.cls(0) end\n");
+    puts_(data_dir, "saves/x.saver.sav", "old");
+    snprintf(p, sizeof p, "%s/saves/x.saver.sav.tmp", data_dir);
+    for (int full = 1; full >= 0; full--) {
+        reset_script();
+        idle(10);
+        at_insert(cart);
+        idle(70);
+        tap(B(DOWN)); tap(B(A)); idle(5);
+        tap(B(A)); idle(5); tap(B(A)); idle(20);
+        tap(B(A)); idle(5);
+        hold(B(START) | B(SELECT), OS_HOME_HOLD_FRAMES + 2);
+        if (full) CHECK(symlink("/dev/full", p) == 0);
+        run_os(false, 5);
+        CHECK(strcmp(P.app_seen, "x.saver") == 0);
+        CHECK_EQ(os_current_scene(), OS_SCENE_CART);
+        CHECK_EQ(os_modal_active(), full);
+        snprintf(p, sizeof p, "%s/saves/x.saver.sav", data_dir);
+        FILE *f = fopen(p, "rb");
+        CHECK(f && fread(b, 1, 3, f) == 3 && !strcmp(b, full ? "old" : "new"));
+        if (f) fclose(f);
+    }
+}
+#endif
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_os_carts_%d", (int)getpid());
     snprintf(data_dir, sizeof data_dir, "%s/data", tmp_root);
@@ -501,6 +534,9 @@ int main(void) {
     RUN(test_installed_in_library);
     RUN(test_autostart);
     RUN(test_native_switch);
+#ifdef __linux__
+    RUN(test_full_card);
+#endif
     char cmd[300];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp_root);
     if (system(cmd) != 0) fprintf(stderr, "  (could not remove %s)\n", tmp_root);

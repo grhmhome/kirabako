@@ -257,6 +257,7 @@ static void message(const char *m) {
     int t = 60 + 3 * (int)strlen(O.msg);   /* long enough to read; A or B closes it sooner */
     O.msg_t = t > 150 ? t : 150;
 }
+void os_message(const char *text) { message(text); }
 static void go(os_scene s) { O.scene = s; }
 /* native (C) cartridges: on out of the box; the system can force them on or off, developer mode can turn them off */
 static bool native_forced(void) { return O.cfg.allow_native || O.cfg.deny_native; }
@@ -358,7 +359,12 @@ static void launch(int item) {
 
 static void return_home(void) {
     perf_end();
-    if (O.session) { kb_session_end(O.session); O.session = NULL; }
+    if (O.session) {
+        kb_session_end(O.session);
+        O.session = NULL;
+        /* many games do not look at what kb.save() returns, and a card may fail after it has */
+        if (kb_runtime_save_lost()) message("The game could not be saved: the memory card is full or write-protected.");
+    }
     if (O.app.shutdown) O.app.shutdown(O.app.user);
     memset(&O.app, 0, sizeof O.app);
     kb_log(KB_LOG_INFO, "returned to OS from %s", O.app_id);

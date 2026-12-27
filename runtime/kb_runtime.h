@@ -37,6 +37,10 @@ void        kb_session_update(kb_session *s);
 void        kb_session_draw(kb_session *s);
 void        kb_session_end(kb_session *s);
 
+/* After kb_session_end(): what the software saved last did not get onto the card (full, write-protected, broken).
+ * The software may have been told too late, or not have said so to the player. */
+bool        kb_runtime_save_lost(void);
+
 bool        kb_session_failed(const kb_session *s);
 const char *kb_session_error(const kb_session *s);          /* "" when running fine */
 bool        kb_session_quit_requested(const kb_session *s); /* the software called kb.quit() */

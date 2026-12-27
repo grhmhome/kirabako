@@ -105,8 +105,10 @@ static void sk_draw(void *u) {
 static void sk_shutdown(void *u) {
     (void)u;
     char p[600];
-    if (os_data_file("sketch.dat", p, sizeof p) && !os_file_write(p, (const char *)SK.canvas, sizeof SK.canvas))
+    if (os_data_file("sketch.dat", p, sizeof p) && !os_file_write(p, (const char *)SK.canvas, sizeof SK.canvas)) {
         kb_log(KB_LOG_WARN, "could not save %s", p);
+        os_message("The drawing could not be saved: the memory card is full or write-protected.");
+    }
     kb_sound_free(SK.dot); SK.dot = NULL;
 }
 

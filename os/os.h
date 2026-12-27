@@ -69,5 +69,7 @@ const char       *os_cart_state_name(os_cart_state s);
 /* A file in the OS data folder, for built-in apps that keep things (Palette Studio). false when this session
  * has no data folder (nothing is saved). */
 bool              os_data_file(const char *name, char *out, size_t cap);
+/* Built-in software that is ending has something to tell the player: shown on the home screen. */
+void os_message(const char *text);
 
 #endif
