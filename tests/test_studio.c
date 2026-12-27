@@ -5555,6 +5555,18 @@ static void test_damaged_sounds(void) {
 }
 
 static void test_api(void) {
+    {   /* a script that ends in the middle of a string, as while it is typed: nothing past its end is looked at */
+        static const char *const ends[] = { "x = \"kb", "x = 'a\\", "x = [[kb", "x = [[kb]", "--[[ kb", "x = \"" };
+        for (size_t i = 0; i < sizeof ends / sizeof ends[0]; i++) {
+            size_t l = strlen(ends[i]);
+            char *code = malloc(l + 64);   /* what comes after it would be a warning */
+            memcpy(code, ends[i], l + 1);
+            strcpy(code + l + 1, " kb.nosuch() ");
+            st_api_warning w[4];
+            CHECK(st_api_lint(code, w, 4) == 0, "%s: no warnings from past its end", ends[i]);
+            free(code);
+        }
+    }
     CHECK(st_api_count() > 180, "the API has %d entries", st_api_count());
     static const char *const want[] = { "kb.rectfill", "kb.text", "kb.btnp", "kb.particles", "kb.cycle", "kb.scene.go", "snd:play", "song:play",
                                         "map:solid_at", "game.particles", "game.cutscene", "game.hud_show", "self.x", "on_update", "math.floor" };
