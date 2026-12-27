@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.1, December 2026: fixes
+
+### Kirabako OS
+- A game's progress or a drawing that does not reach the memory card (full, write-protected) is reported instead of lost without a word.
+- Games written in C: half a file (a copy to the card that was interrupted) is refused instead of crashing the console. They start on a full card. After a crash the console names the game.
+- Up to 512 games keep their name and folder while their card is out (was 256). Renaming a palette no longer shortens a long `palettes.txt`.
+
+### RG CubeXX and Raspberry Pi
+- CubeXX updates: a power cut at the wrong moment, or the same update twice, no longer loses the version to go back to. This part is in the card image, not in update files.
+- CubeXX: a C game that crashes three times no longer counts as Kirabako not starting.
+- Raspberry Pi installer: `config.txt` and `cmdline.txt` are changed in one step, also when `config.txt` does not end in a new line. `KIRABAKO_ARGS` stays when you install again.
+
+### Making games
+- Endless loops the limit missed are stopped: finalizers, `table.move` and others with huge lengths, text patterns and searches.
+- A game can no longer stop the console by using up all its memory, by a strict `_G`, or by drawing with a picture that was already collected. Pictures, sounds and maps collected deep inside nested calls are freed.
+- Things drawn, placed or checked against a map very far away no longer freeze or draw nonsense.
+- High notes of samples with a very short loop hold.
+- `kirabako-pack` keeps the old `.kbx` when the disk is full. `kirabako-convert` says why it cannot write a file.
+- A new test, `test_fuzz_lua`, calls the whole Lua API with nonsense.
+
+### Kirabako Studio
+- Menus & text no longer stops the Studio when the title menu has a Settings item, as in every template.
+- Projects with many sprites save quickly. Similar names ("hero", "hero 2") never share a file.
+- A number typed into a box always goes to the object it was typed for.
+- Games with very large maps, or without a tile set, export and start.
+- Damaged XM and MOD files are refused. MOD files with 10 to 32 channels, and very long sounds, are handled.
+- Sprites are at most 256 pixels on a side, which is what the console draws.
+
+### Games
+- Lantern Hop: a way out of the pit before the last goal.
+- Dewdrop Maze: A always starts a game, also just before the demo.
+- Star Catcher: every star can be caught.
+- Mochi Quest: the winning time fits its box.
+
 ## 0.1.0, December 2026: first public version
 
 ### Engine and speed

@@ -1,6 +1,6 @@
 # Status
 
-_December 2026. Engine 0.1.0._
+_December 2026. Engine 0.1.1._
 
 This page says what exists and where it has been tried. Nothing here claims a device it has not run on.
 
@@ -10,7 +10,7 @@ This page says what exists and where it has been tried. Nothing here claims a de
 
 | | Builds | Automated tests | Used for real |
 |---|---|---|---|
-| Linux x86_64 (gcc, clang) | Yes | Yes, all 46 test programs; most also with address and undefined-behaviour checks | Simulator and Studio |
+| Linux x86_64 (gcc, clang) | Yes | Yes, all 47 test programs; most also with address and undefined-behaviour checks | Simulator and Studio |
 | Linux arm64 (gcc) | Yes | Yes, the 20 core test programs, with the same golden frames as x86_64 | Yes, on the two devices below |
 | macOS arm64 (Apple clang) | Yes | Yes, all 41 test programs, with the same golden frames as Linux | Yes: simulator, Studio and games |
 | Windows x86_64 | Yes, cross-compiled | Under Wine, earlier version | Yes; not reported: sound, controllers, SD cards |

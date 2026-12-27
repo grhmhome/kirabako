@@ -13,8 +13,8 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "Kirabako"
       VALUE "ProductName", "Kirabako"
-      VALUE "FileVersion", "0.1.0"
-      VALUE "ProductVersion", "0.1.0"
+      VALUE "FileVersion", "0.1.1"
+      VALUE "ProductVersion", "0.1.1"
     END
   END
   BLOCK "VarFileInfo"

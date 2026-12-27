@@ -104,7 +104,7 @@ if sect('first'):
     v = start(wav=f'{W}/sound.wav')
     ok('starts straight into Kirabako', running(v), v.sh('cat /run/boot.log /run/kirabako.log'))
     log = v.sh('cat /run/kirabako.log')
-    ok('19 programs: 12 built in, 7 on the card', '19 programs' in log, log)
+    ok('16 programs: 12 built in, 4 on the card', '16 programs' in log, log)
     ok('the pad has the console\'s own button map', 'anbernic-h700 map' in log, log)
     ok('sound device open', 'audio: ALSA "default"' in log, log)
     ok('the screen settings tool finds the sound chip', 'Invalid' not in v.sh('cat /run/sound.log'), v.sh('cat /run/sound.log'))
@@ -160,7 +160,7 @@ if sect('games'):
     put(EXTRA, 'Games/')
     v = start()
     running(v)
-    ok('a .kbx dropped into Games is in the Library', '20 programs' in v.sh('cat /run/kirabako.log'), v.sh('cat /run/kirabako.log'))
+    ok('a .kbx dropped into Games is in the Library', '17 programs' in v.sh('cat /run/kirabako.log'), v.sh('cat /run/kirabako.log'))
     ok('settings kept', 'master = 6' in v.sh('cat /card/Kirabako/settings.cfg'))
     ok('off', off(v))
     v.kill()
@@ -230,7 +230,7 @@ if sect('update'):
     off(v); v.kill()
     v = start(); running(v)
     ok('still there at the next start, without the message', v.sh('cat /etc/kirabako/version') == 'test-2' and 'updated' not in v.sh('cat /run/boot.log'))
-    ok('games and settings kept', '20 programs' in v.sh('cat /run/kirabako.log') and 'master = 6' in v.sh('cat /card/Kirabako/settings.cfg'))
+    ok('games and settings kept', '17 programs' in v.sh('cat /run/kirabako.log') and 'master = 6' in v.sh('cat /card/Kirabako/settings.cfg'))
     off(v); v.kill()
 
 if sect('bad updates'):

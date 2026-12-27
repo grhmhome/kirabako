@@ -12,8 +12,8 @@ extern "C" {
 
 #define KB_VERSION_MAJOR 0
 #define KB_VERSION_MINOR 1
-#define KB_VERSION_PATCH 0
-#define KB_VERSION_STRING "0.1.0"
+#define KB_VERSION_PATCH 1
+#define KB_VERSION_STRING "0.1.1"
 
 /* The console's native display. Everything renders at exactly this size. */
 #define KB_SCREEN_W 240
