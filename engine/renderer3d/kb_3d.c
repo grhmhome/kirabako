@@ -543,8 +543,8 @@ void kb3d_draw_boxed(const kb3d_mesh *mesh, const kb_mat4 *model, const kb3d_mat
         o->c.x = x; o->c.y = y; o->c.z = z; o->c.w = w;
         o->c.u = v->u; o->c.v = v->v;
         int out = (x < -w ? OUT_L : 0) | (x > w ? OUT_R : 0) | (y < -w ? OUT_B : 0) | (y > w ? OUT_T : 0) | (z < -w ? OUT_N : 0) | (z > w ? OUT_F : 0);
-        /* needs draw_tri(): in front of the near plane, behind the eye, or far outside the guard band */
-        if ((out & OUT_N) || !(w > 1e-6f) || !(fabsf(x) <= 16.0f * w) || !(fabsf(y) <= 16.0f * w)) out |= HARD;
+        /* needs draw_tri(): in front of the near plane, behind the eye, far outside the guard band, or endless */
+        if ((out & OUT_N) || !(w > 1e-6f && w < 1e30f) || !(fabsf(x) <= 16.0f * w) || !(fabsf(y) <= 16.0f * w)) out |= HARD;
         o->out = (uint8_t)out;
         o->placed = 0;
         o->lit = 0;

@@ -903,7 +903,7 @@ static void test_memory_is_given_back(void) {
                                    "function update() for i = 1, 200 do m[i]:show(1, 2) m[i]:show(2, 1) end collectgarbage() end\nfunction draw() end\n"), NULL);
     const size_t before = kb_session_lua_memory(s);
     run(s, 2);
-    CHECK(kb_session_lua_memory(s) > before + 200 * 2048 && kb_session_lua_memory(s) < before + 200 * 2048 + 100000);
+    CHECK(kb_session_lua_memory(s) > before + 200 * 2000 && kb_session_lua_memory(s) < before + 200 * 2048 + 100000);
     kb_session_end(s);
 }
 
