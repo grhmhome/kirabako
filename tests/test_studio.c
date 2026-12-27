@@ -5460,6 +5460,100 @@ static void test_ui_scenes(void) {
 }
 
 /* ------------------------------------------------------------------ Lua: the API, autocomplete, checks, eject */
+/* sound files from anywhere: a damaged one is refused, or read without harm, and leaves nothing behind (the sanitizer builds
+ * check the memory; before the check, some of these stopped the Studio or never came back) */
+static bool sound_from(const uint8_t *b, size_t n, const char *name, int *frames) {
+    char src[800], dst[800], err[400] = "";
+    snprintf(src, sizeof src, "%s/%s", tmp, name);
+    snprintf(dst, sizeof dst, "%s/damaged.wav", tmp);
+    remove(dst);
+    FILE *f = fopen(src, "wb");
+    if (!f) return false;
+    fwrite(b, 1, n, f);
+    fclose(f);
+    *frames = 0;
+    bool ok = st_audio_import(src, dst, false, false, frames, err, sizeof err);
+    if (ok ? *frames < 1 : (!err[0] || exists(dst))) CHECK(false, "%s: read with sound in it, or refused with a reason and no file (%s)", name, err);
+    return ok;
+}
+static void test_damaged_sounds(void) {
+    char path[800];
+    size_t n;
+    int frames;
+    snprintf(path, sizeof path, "%s/tone.xm", KB_TEST_DATA_DIR);
+    uint8_t *xm = (uint8_t *)slurp(path, &n);
+    CHECK(xm && n == 1320, "tone.xm (%zu bytes)", n);
+    if (xm && n == 1320) {
+        enum { ROW0 = 345, CELL = 5, SAMPLE = 1248 };   /* its cells: note, instrument, volume, effect, its number */
+        uint8_t b[1320];
+#define FRESH memcpy(b, xm, n)
+        FRESH;
+        b[ROW0 + CELL + 3] = 0x0D; b[ROW0 + CELL + 4] = 0x99;
+        CHECK(sound_from(b, n, "break.xm", &frames), "XM: a break to row 99 of 64");
+        FRESH;
+        b[ROW0 + CELL + 3] = 0x0E; b[ROW0 + CELL + 4] = 0x93;
+        CHECK(sound_from(b, n, "retrigger.xm", &frames) && frames > 80000, "XM: a channel's sound started again before it had one");
+        b[ROW0 + CELL + 4] = 0xD0;
+        CHECK(sound_from(b, n, "delay.xm", &frames) && frames > 80000, "XM: a note delayed with no note");
+        FRESH;
+        b[66] = 200;
+        CHECK(sound_from(b, n, "restart.xm", &frames) && frames > 80000, "XM: starting again past its end");
+        FRESH;
+        b[74] = 0; b[SAMPLE + 16] = (uint8_t)-60; b[ROW0 + 4] = 0x47;
+        CHECK(sound_from(b, n, "low.xm", &frames) && frames > 80000, "XM: a note below the lowest");
+        FRESH;
+        b[64] = 0; b[65] = 1;
+        CHECK(sound_from(b, n, "long.xm", &frames), "XM: 256 positions");
+        FRESH;
+        b[SAMPLE + 3] = 0xFF;
+        CHECK(sound_from(b, n, "sample.xm", &frames) && frames > 80000, "XM: a sample of 4 GB in a small file keeps what is there");
+        FRESH;
+        b[ROW0 - 4] = 1;
+        CHECK(!sound_from(b, n, "rows.xm", &frames), "XM: more notes than rows is refused");
+        uint32_t rs = 7;
+        int read = 0;
+        for (int k = 0; k < 120; k++) {
+            FRESH;
+            for (int j = 0; j < 1 + k % 5; j++) { rs = rs * 1664525u + 1013904223u; b[(rs >> 8) % (j % 2 ? n : 120)] = (uint8_t)(rs >> 24); }
+            read += sound_from(b, k % 3 ? n : (rs >> 6) % n, "changed.xm", &frames);
+        }
+        CHECK(read < 120, "XM: 120 changed and cut files, %d read", read);
+#undef FRESH
+    }
+    free(xm);
+    snprintf(path, sizeof path, "%s/tone.mod", KB_TEST_DATA_DIR);
+    uint8_t *mod = (uint8_t *)slurp(path, &n);
+    CHECK(mod && n == 2140, "tone.mod (%zu bytes)", n);
+    if (mod && n == 2140) {
+        uint8_t b[1084 + 64 * 16 * 4 + 32];
+        memcpy(b, mod, n);
+        b[1084 + 4 + 2] = 0x0D; b[1084 + 4 + 3] = 0x99;
+        CHECK(sound_from(b, n, "break.mod", &frames), "MOD: a break to row 99 of 64");
+        memcpy(b, mod, n);
+        b[952 + 100] = 200;
+        CHECK(!sound_from(b, n, "order.mod", &frames), "MOD: pattern 200 is refused");
+        memcpy(b, mod, n);
+        b[20 + 26] = 0x40;
+        CHECK(sound_from(b, n, "loop.mod", &frames), "MOD: a loop that starts past its sample");
+        /* sixteen channels: the tag is "16CH" */
+        memset(b, 0, sizeof b);
+        memcpy(b, mod, 1080);
+        memcpy(b + 1080, "16CH", 4);
+        memcpy(b + 1084, mod + 1084, 4);
+        memcpy(b + 1084 + 64 * 16 * 4, mod + 2108, 32);
+        CHECK(sound_from(b, sizeof b, "sixteen.mod", &frames) && frames > 160000, "MOD: sixteen channels are read (%d frames)", frames);
+        uint32_t rs = 11;
+        int read = 0;
+        for (int k = 0; k < 120; k++) {
+            memcpy(b, mod, n);
+            for (int j = 0; j < 1 + k % 5; j++) { rs = rs * 1664525u + 1013904223u; b[(rs >> 8) % n] = (uint8_t)(rs >> 24); }
+            read += sound_from(b, k % 3 ? n : (rs >> 6) % n, "changed.mod", &frames);
+        }
+        CHECK(read < 120, "MOD: 120 changed and cut files, %d read", read);
+    }
+    free(mod);
+}
+
 static void test_api(void) {
     CHECK(st_api_count() > 180, "the API has %d entries", st_api_count());
     static const char *const want[] = { "kb.rectfill", "kb.text", "kb.btnp", "kb.particles", "kb.cycle", "kb.scene.go", "snd:play", "song:play",
@@ -8662,6 +8756,7 @@ int main(void) {
     RUN(test_song_game);
     RUN(test_ui_song);
     RUN(test_audio_edit);
+    RUN(test_damaged_sounds);
     RUN(test_ui_audio_edit);
     RUN(test_effects);
     RUN(test_ui_effects);
