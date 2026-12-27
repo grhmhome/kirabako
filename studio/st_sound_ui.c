@@ -66,7 +66,8 @@ void st_sound_menu(st_app *a, char *model, const char *label, const char *popup,
     if (!mu_begin_popup(ctx, popup)) return;
     st_project *p = &a->proj;
     int nf = p->nsfx, nt = nf + p->ntune, na = nt + p->naudio, all = na + p->nsong;
-    for (int i = -1; i < all; i++) {
+    for (int row = -1; row < all; row++) {   /* for music, songs and tunes come first and the effects last */
+        int i = row < 0 || !music ? row : row < p->nsong ? na + row : row < all - nf ? nf + row - p->nsong : row - (all - nf);
         const char *nm = i < 0 ? "" : i < nf ? p->sfx[i].name : i < nt ? p->tune[i - nf].name : i < na ? p->audio[i - nt].name : p->song[i - na].name;
         const char *kind = i < 0 ? "" : i < nf ? "  (effect)" : i < nt ? "  (tune)" : i < na ? "  (audio)" : "  (song)";
         char item[120];
@@ -705,7 +706,7 @@ void st_audio_page(st_app *a) {
         mu_label(ctx, "File");
         mu_Id id = mu_get_id(ctx, "Import file", 11);
         mu_Rect r = mu_layout_next(ctx);
-        mu_textbox_raw(ctx, a->sound_path, (int)sizeof a->sound_path, id, r, 0);
+        mu_textbox_raw(ctx, a->sound_path, (int)sizeof a->sound_path, id, r, MU_OPT_SELECTALL);
         st_ui_register(a->ui, "Import file", r);
     }
     mu_layout_row(ctx, 3, (int[]){ px(a, 200), px(a, 200), px(a, 140) }, 0);

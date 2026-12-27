@@ -824,6 +824,16 @@ int st_project_find_script(const st_project *p, const char *name) {
     return -1;
 }
 
+void st_project_rename_script(st_project *p, int i, const char *name) {
+    if (i < 0 || i >= p->nscript) return;
+    char old[ST_NAME_MAX];
+    copy_str(old, sizeof old, p->script[i].name);
+    copy_str(p->script[i].name, sizeof p->script[i].name, name);
+    for (int k = 0; k < p->nmap; k++) if (!strcmp(p->map[k].script, old)) copy_str(p->map[k].script, sizeof p->map[k].script, p->script[i].name);
+    for (int k = 0; k < p->nobj; k++) if (!strcmp(p->obj[k].script, old)) copy_str(p->obj[k].script, sizeof p->obj[k].script, p->script[i].name);
+    for (int k = 0; k < p->nflag; k++) if (!strcmp(p->flag[k].script, old)) copy_str(p->flag[k].script, sizeof p->flag[k].script, p->script[i].name);
+}
+
 int st_project_add_script(st_project *p, const char *name, const char *code) {
     if (p->nscript >= ST_MAX_SCRIPTS) return -1;
     size_t len = code ? strlen(code) : 0;

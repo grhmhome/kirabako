@@ -422,6 +422,12 @@ int main(int argc, char **argv) {
                            : k == SDLK_TAB ? ST_KEY_TAB : k == SDLK_BACKSPACE ? ST_KEY_BACKSPACE
                            : k == SDLK_RETURN || k == SDLK_KP_ENTER ? ST_KEY_RETURN : k == SDLK_SPACE ? ST_KEY_SPACE : 0;
                     if (down && ck && st_app_key(app, ck | ((mod & KMOD_SHIFT) ? ST_KEY_SHIFT : 0))) break;
+#ifdef __APPLE__
+                    bool word = (mod & KMOD_ALT) != 0;
+#else
+                    bool word = cmd;
+#endif
+                    if (down && ck && st_app_box_key(app, ck | ((mod & KMOD_SHIFT) ? ST_KEY_SHIFT : 0), word, cmd && !word)) break;   /* a text box's */
                     int mk = k == SDLK_BACKSPACE ? MU_KEY_BACKSPACE : k == SDLK_RETURN || k == SDLK_KP_ENTER ? MU_KEY_RETURN
                            : k == SDLK_LSHIFT || k == SDLK_RSHIFT ? MU_KEY_SHIFT : k == SDLK_LCTRL || k == SDLK_RCTRL ? MU_KEY_CTRL
                            : k == SDLK_LALT || k == SDLK_RALT ? MU_KEY_ALT : 0;

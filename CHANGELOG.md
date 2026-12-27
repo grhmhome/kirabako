@@ -21,6 +21,10 @@
 - A new test, `test_fuzz_lua`, calls the whole Lua API with nonsense.
 
 ### Kirabako Studio
+- Text and number boxes have a cursor and a selection: a click selects a name or number, and the arrows, Home, End, Tab, double click, dragging, cut and copy work.
+- Objects and World always open from their tabs, also when an events page was left open there.
+- Long menus stay inside the window and scroll; Escape closes them. Music lists show songs and tunes first.
+- A renamed script stays with the maps that use it, and the Scripts page says which maps those are.
 - Menus & text no longer stops the Studio when the title menu has a Settings item, as in every template.
 - Projects with many sprites save quickly. Similar names ("hero", "hero 2") never share a file.
 - A number typed into a box always goes to the object it was typed for.

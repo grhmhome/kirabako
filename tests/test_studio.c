@@ -1200,6 +1200,7 @@ static void press_at(int x, int y) {
     hover(x, y);
     st_ui_mouse_button(app->ui, x, y, MU_MOUSE_LEFT, true); frame();
     st_ui_mouse_button(app->ui, x, y, MU_MOUSE_LEFT, false); frame();
+    frame();   /* a menu that opened near an edge has moved into the window */
 }
 static bool click(const char *label) {
     int x, y;
@@ -1672,6 +1673,7 @@ static void test_ui_maps(void) {
     frame();
     CHECK(st_ui_find(app->ui, "Lua syntax OK", NULL), "the object template is valid Lua");
     CHECK(click("Script name"), "rename it");
+    st_app_box_key(app, ST_KEY_END, false, false);   /* (the click selected it all) */
     type(" brain");
     CHECK(!strcmp(app->proj.obj[0].script, "player brain"), "the object follows the rename: %s", app->proj.obj[0].script);
     CHECK(click("Save"), "save");
@@ -1754,6 +1756,7 @@ static void test_ui_events(void) {
     CHECK(click("Show events") && !app->show_lua, "back to the events");
     /* renaming a variable renames it in the events */
     CHECK(click("Variables##fromev") && click("var0_name"), "rename the variable");
+    st_app_box_key(app, ST_KEY_END, false, false);
     type("!");
     CHECK(!strcmp(app->proj.ev[0].act[0].ref, "coins!") && !strcmp(app->proj.ev[0].cond_var, "coins!"), "the event follows: %s", app->proj.ev[0].act[0].ref);
     /* an object's event */
@@ -8576,6 +8579,127 @@ static void test_save_safety(void) {
 
 /* small windows, pasting and dropping files, closing without saving, and names while they are typed */
 /* a number typed into a box belongs to what the box was for, whatever is clicked to leave it */
+/* what new users ran into: boxes without a selection, menus off the window, tabs that led to Art, renamed scripts */
+static void test_ui_new_users(void) {
+    char projects[700];
+    snprintf(projects, sizeof projects, "%s/projectsnew", tmp);
+    app = st_app_create(fonts, 1.0f, projects);
+    if (!app) return;
+    app->clip_set = clip_store;
+    app->clip_get = clip_load;
+    clock_s = 1900;
+    st_rect r;
+    int x, y;
+
+    /* the first box anybody sees: a click selects "My Game", and typing replaces it */
+    frames(2);
+    CHECK(click("Name"), "the new game's name");
+    type("Moon \xC3\xA9");
+    CHECK(!strcmp(app->new_name, "Moon \xC3\xA9"), "typing after a click replaces the name: %s", app->new_name);
+    st_app_box_key(app, ST_KEY_LEFT, false, false); frame();
+    type("X");
+    st_app_box_key(app, ST_KEY_BACKSPACE, false, false); st_app_box_key(app, ST_KEY_DELETE, false, false); type("a");
+    CHECK(!strcmp(app->new_name, "Moon a"), "arrows, Backspace and Delete, by whole characters: %s", app->new_name);
+    st_app_box_key(app, ST_KEY_LEFT | ST_KEY_SHIFT, true, false); frame();
+    st_app_shortcut(app, 'x', false); frame();
+    CHECK(!strcmp(app->new_name, "Moon "), "cut a word: \"%s\"", app->new_name);
+    st_app_box_key(app, ST_KEY_HOME, false, false); st_app_shortcut(app, 'v', false); frames(3);
+    CHECK(!strcmp(app->new_name, "aMoon "), "and paste it in front: \"%s\"", app->new_name);
+    st_app_shortcut(app, 'a', false); st_app_shortcut(app, 'c', false); frame();
+    type("Moon walk");
+    char *had = clip_load();
+    CHECK(!strcmp(app->new_name, "Moon walk") && had && !strcmp(had, "aMoon "), "select all, copy, type over: %s", app->new_name);
+    free(had);
+    CHECK(st_ui_find(app->ui, "Name", &r), "the box");
+    int wx = r.x + 60, wy = r.y + r.h / 2;       /* on "walk" */
+    clock_s += 2;
+    press_at(wx, wy); type("|");
+    CHECK(strchr(app->new_name, '|') && app->new_name[strlen(app->new_name) - 1] != '|', "a second click puts the cursor there: %s", app->new_name);
+    st_app_box_key(app, ST_KEY_BACKSPACE, false, false); frame();
+    clock_s += 2;
+    for (int i = 0; i < 2; i++) {   /* quicker than frames of the other clicks */
+        st_ui_mouse_button(app->ui, wx, wy, MU_MOUSE_LEFT, true); frame();
+        st_ui_mouse_button(app->ui, wx, wy, MU_MOUSE_LEFT, false); frame();
+    }
+    type("run");
+    CHECK(!strcmp(app->new_name, "Moon run"), "a double click takes the word: %s", app->new_name);
+    st_ui_mouse_button(app->ui, r.x + r.w - 4, wy, MU_MOUSE_LEFT, true); frame();
+    for (int k = r.x + r.w - 4; k >= r.x; k -= 20) { st_ui_mouse_move(app->ui, k, wy); frame(); }
+    st_ui_mouse_move(app->ui, r.x, wy); frame();
+    st_ui_mouse_button(app->ui, r.x, wy, MU_MOUSE_LEFT, false); frame();
+    type("Z");
+    CHECK(!strcmp(app->new_name, "Z"), "dragging selects: %s", app->new_name);
+
+    CHECK(st_app_new_project(app, "New users"), "a project");
+    st_project *p = &app->proj;
+    st_project_add_objtype(p, "hero", ST_BEH_PLATFORMER);
+    st_project_add_objtype(p, "crab", ST_BEH_PATROL);
+    st_project_add_tileset(p, "ground", 16);
+    st_project_add_map(p, "one", 20, 15, 0);
+    st_project_add_map(p, "two", 20, 15, 0);
+
+    /* numbers: a click and a number; Tab goes on to the next box, Shift+Tab back */
+    st_app_tab(app, ST_TAB_OBJECTS);
+    app->sel_obj = 1;
+    frames(2);
+    CHECK(click("speed"), "a number");
+    type("8");
+    st_app_box_key(app, ST_KEY_TAB, false, false); frames(2);
+    CHECK(p->obj[1].speed == 8, "typing replaces a number, Tab takes it (%d)", p->obj[1].speed);
+    CHECK(app->ui->mu.box != 0, "and goes on to the next box");
+    st_app_box_key(app, ST_KEY_TAB | ST_KEY_SHIFT, false, false); frames(2);
+    type("9"); key(MU_KEY_RETURN); frame();
+    CHECK(p->obj[1].speed == 9, "Shift+Tab comes back (%d)", p->obj[1].speed);
+
+    /* a tab whose events page was open comes back to it, and never leads to another tab */
+    st_app_events(app, ST_OWN_OBJECT, 1);
+    st_app_tab(app, ST_TAB_GAME); frames(2);
+    st_app_tab(app, ST_TAB_OBJECTS); frames(2);
+    CHECK(app->tab == ST_TAB_OBJECTS && app->view == ST_VIEW_EVENTS && app->ev_kind == ST_OWN_OBJECT && app->ev_owner == 1, "Objects opens (view %d)", app->view);
+    st_app_events(app, ST_OWN_MAP, 1);
+    st_app_events(app, ST_OWN_GAME, 0); frames(2);
+    st_app_tab(app, ST_TAB_WORLD); frames(2);
+    CHECK(app->tab == ST_TAB_WORLD && app->view == ST_VIEW_EVENTS && app->ev_kind == ST_OWN_MAP && app->ev_owner == 1, "World opens (view %d)", app->view);
+    st_app_tab(app, ST_TAB_OBJECTS); frames(2);
+    CHECK(app->view == ST_VIEW_EVENTS && app->ev_kind == ST_OWN_OBJECT && app->ev_owner == 1, "each tab with its own events");
+    st_app_tab(app, ST_TAB_GAME); frames(2);
+    CHECK(app->view == ST_VIEW_EVENTS && app->ev_kind == ST_OWN_GAME, "the game's too");
+    st_project_delete_objtype(p, 1); frame();
+    st_app_tab(app, ST_TAB_OBJECTS); frames(2);
+    CHECK(app->tab == ST_TAB_OBJECTS && app->view == ST_VIEW_OBJECT, "the object is gone: its page, not Art (view %d)", app->view);
+
+    /* a renamed script stays with its maps */
+    app->sel_map = 0;
+    CHECK(st_app_map_script(app, 0) >= 0, "a map's script");
+    snprintf(p->map[1].script, sizeof p->map[1].script, "%s", p->map[0].script);
+    st_app_show(app, ST_VIEW_SCRIPT); frames(2);
+    CHECK(click("Script name"), "its name");
+    type("tide");
+    CHECK(!strcmp(p->script[app->sel_script].name, "tide") && !strcmp(p->map[0].script, "tide") && !strcmp(p->map[1].script, "tide"),
+          "maps follow a renamed script: %s, %s", p->map[0].script, p->map[1].script);
+
+    /* a menu taller than the room below it: inside the window, songs first, the rest by the wheel, Escape closes it */
+    for (int i = 0; i < 40; i++) { char n[20]; snprintf(n, sizeof n, "fx %d", i); st_project_add_sfx(p, n); }
+    st_project_add_song(p, "my song");
+    st_app_show(app, ST_VIEW_SCREENS); frames(2);
+    CHECK(click_seen("(no music)##titlemusic"), "the title's music menu");
+    frames(3);
+    char song[40], last[40];
+    snprintf(song, sizeof song, "my song  (song)##snd%d", p->nsfx);
+    snprintf(last, sizeof last, "fx 39  (effect)##snd%d", 39);
+    CHECK(st_ui_find(app->ui, song, &r) && r.y >= 0 && r.y + r.h <= H, "a song is in reach (y %d)", r.y);
+    CHECK(st_ui_find(app->ui, last, &r) && r.y > H, "the last effect is further down (y %d)", r.y);
+    CHECK(at(song, &x, &y), "the song");
+    hover(x, y);
+    for (int i = 0; i < 40; i++) { st_ui_scroll(app->ui, 120); frame(); }
+    CHECK(st_ui_find(app->ui, last, &r) && r.y >= 0 && r.y + r.h <= H, "until the menu is scrolled (y %d)", r.y);
+    CHECK(st_app_key(app, ST_KEY_ESCAPE), "Escape closes the menu"); frames(2);
+    CHECK(!st_ui_find(app->ui, last, &r), "it is closed");
+    CHECK(click_seen("(no music)##titlemusic"), "again"); frames(3);
+    CHECK(click(song) && !strcmp(p->title.music, "my song"), "the song is chosen: %s", p->title.music);
+    st_app_destroy(app);
+}
+
 static void test_ui_typed_numbers(void) {
     char projects[700], label[64];
     snprintf(projects, sizeof projects, "%s/projectstyped", tmp);
@@ -9043,6 +9167,7 @@ int main(void) {
     RUN(test_save_safety);
     RUN(test_ui_care);
     RUN(test_ui_typed_numbers);
+    RUN(test_ui_new_users);
     RUN(test_no_tiles);
     RUN(test_file_names);
     RUN(test_big_game);

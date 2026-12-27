@@ -1292,7 +1292,7 @@ void st_model_page(st_app *a) {
     mu_label(ctx, "File");
     mu_Id id = mu_get_id(ctx, "Model file", 10);
     mu_Rect r = mu_layout_next(ctx);
-    mu_textbox_raw(ctx, a->model_path, (int)sizeof a->model_path, id, r, 0);
+    mu_textbox_raw(ctx, a->model_path, (int)sizeof a->model_path, id, r, MU_OPT_SELECTALL);
     st_ui_register(a->ui, "Model file", r);
     mu_layout_row(ctx, 1, (int[]){ px(a, 160) }, 0);
     if (st_button(a->ui, "Import##model")) import_model(a);

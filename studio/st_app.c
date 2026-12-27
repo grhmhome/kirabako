@@ -487,12 +487,31 @@ bool st_app_code_focused(const st_app *a) {
 
 static void draw_frame(st_app *a, int W, int H, double now);
 bool st_app_key(st_app *a, int key) {
+    if ((key & 0xff) == ST_KEY_ESCAPE && mu_close_popup(&a->ui->mu)) return true;
     if (a->has_project && st_find_key(a, key)) return true;
     bool song = a->song_focus && a->view == ST_VIEW_SONG;
     if ((key & 0xff) == ST_KEY_SPACE && !song) return false;
     if ((key & 0xff) == ST_KEY_ESCAPE && !(st_app_code_focused(a) && a->code.ac_open)) return false;   /* only to close the list */
     if ((!st_app_code_focused(a) && !song) || a->nkeys >= (int)(sizeof a->keys / sizeof a->keys[0])) return false;
     a->keys[a->nkeys++] = key;
+    return true;
+}
+
+bool st_app_box_key(st_app *a, int key, bool word, bool line) {
+    int k = 0;
+    switch (key & 0xff) {
+    case ST_KEY_LEFT: k = line ? MU_EDIT_HOME : word ? MU_EDIT_WORDLEFT : MU_EDIT_LEFT; break;
+    case ST_KEY_RIGHT: k = line ? MU_EDIT_END : word ? MU_EDIT_WORDRIGHT : MU_EDIT_RIGHT; break;
+    case ST_KEY_HOME: case ST_KEY_UP: k = MU_EDIT_HOME; break;
+    case ST_KEY_END: case ST_KEY_DOWN: k = MU_EDIT_END; break;
+    case ST_KEY_TAB: k = MU_EDIT_TAB; break;
+    case ST_KEY_DELETE: k = MU_EDIT_DELETE; break;
+    case ST_KEY_BACKSPACE: k = MU_EDIT_BACKSPACE; break;
+    default: return false;
+    }
+    if (!a->ui->mu.box) return false;
+    if ((key & ST_KEY_SHIFT) && k != MU_EDIT_DELETE && k != MU_EDIT_BACKSPACE) k |= MU_EDIT_SHIFT;
+    st_ui_text(a->ui, (char[]){ (char)k, 0 });
     return true;
 }
 
@@ -568,6 +587,10 @@ void st_app_shortcut(st_app *a, char key, bool shift) {
     if (key != 'v' && key != 'a' && key != 'c' && key != 'x') take_typed(a);
     if ((st_app_code_focused(a) || (a->song_focus && a->view == ST_VIEW_SONG)) && (key == 'a' || key == 'c' || key == 'x' || key == 'v')) {
         st_app_key(a, key == 'a' ? ST_KEY_SELECT_ALL : key == 'c' ? ST_KEY_COPY : key == 'x' ? ST_KEY_CUT : ST_KEY_PASTE);
+        return;
+    }
+    if (key == 'a' || key == 'c' || key == 'x') {
+        if (a->ui->mu.box) st_ui_text(a->ui, (char[]){ key == 'a' ? MU_EDIT_ALL : key == 'c' ? MU_EDIT_COPY : MU_EDIT_CUT, 0 });
         return;
     }
     if (key == 'v') {   /* into the text box being typed in: a path from the Finder, a name */
@@ -646,6 +669,8 @@ void st_app_show(st_app *a, st_view v) {
     a->tab = v == ST_VIEW_EVENTS ? (a->ev_kind == ST_OWN_MAP || a->ev_kind == ST_OWN_THING ? ST_TAB_WORLD : a->ev_kind == ST_OWN_OBJECT ? ST_TAB_OBJECTS : ST_TAB_GAME)
                                  : st_view_tab(v);
     a->tab_view[a->tab] = v;
+    a->tab_ev[a->tab].kind = a->ev_kind;
+    a->tab_ev[a->tab].owner = a->ev_owner;
 }
 
 void st_app_events(st_app *a, int owner_kind, int owner) {
@@ -659,7 +684,20 @@ void st_app_events(st_app *a, int owner_kind, int owner) {
 
 void st_app_tab(st_app *a, st_tab t) {
     if (t < 0 || t >= ST_TAB_COUNT) t = ST_TAB_GAME;
-    st_app_show(a, st_view_tab(a->tab_view[t]) == t ? a->tab_view[t] : (st_view)(t == ST_TAB_GAME ? ST_VIEW_GUIDE : ST_VIEW_SPRITE));
+    static const st_view home[ST_TAB_COUNT] = { [ST_TAB_GAME] = ST_VIEW_GUIDE, [ST_TAB_ART] = ST_VIEW_SPRITE, [ST_TAB_SOUND] = ST_VIEW_SFX,
+        [ST_TAB_WORLD] = ST_VIEW_MAP, [ST_TAB_OBJECTS] = ST_VIEW_OBJECT, [ST_TAB_SCRIPTS] = ST_VIEW_SCRIPT };
+    st_view v = a->tab_view[t];
+    if (v == ST_VIEW_EVENTS) {   /* the events that were open there (an object's, a map's, the game's), if they still are */
+        int k = a->tab_ev[t].kind, o = a->tab_ev[t].owner;
+        st_tab of = k == ST_OWN_MAP || k == ST_OWN_THING ? ST_TAB_WORLD : k == ST_OWN_OBJECT ? ST_TAB_OBJECTS : ST_TAB_GAME;
+        /* another object or map chosen meanwhile (Find, a click on a map) is the one wanted now */
+        bool there = k == ST_OWN_GAME || (k == ST_OWN_OBJECT && o == a->sel_obj) || (k == ST_OWN_MAP && o == a->sel_map) ||
+                     (k == ST_OWN_THING && ST_THING_MAP(o) == a->sel_map);
+        if (of == t && there) st_app_events(a, k, o);
+        else st_app_show(a, home[t]);
+        return;
+    }
+    st_app_show(a, st_view_tab(v) == t ? v : home[t]);
 }
 
 /* ------------------------------------------------------------------ small widgets */
@@ -673,7 +711,7 @@ static void text_field(st_app *a, const char *label, char *model, int cap) {
     snprintf(buf, sizeof buf, "%s", model);
     mu_Id id = mu_get_id(ctx, label, (int)strlen(label));
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, buf, cap < (int)sizeof buf ? cap : (int)sizeof buf, id, r, 0);
+    int res = mu_textbox_raw(ctx, buf, cap < (int)sizeof buf ? cap : (int)sizeof buf, id, r, cap <= ST_NAME_MAX ? MU_OPT_SELECTALL : 0);
     st_ui_register(a->ui, label, r);
     if ((res & MU_RES_CHANGE) && strcmp(buf, model)) {
         change_grouped(a);
@@ -688,7 +726,7 @@ static void path_field(st_app *a, const char *label, char *model, int cap) {
     mu_label(ctx, label);
     mu_Id id = mu_get_id(ctx, label, (int)strlen(label));
     mu_Rect r = mu_layout_next(ctx);
-    mu_textbox_raw(ctx, model, cap, id, r, 0);
+    mu_textbox_raw(ctx, model, cap, id, r, MU_OPT_SELECTALL);
     st_ui_register(a->ui, label, r);
 }
 void st_path_field(st_app *a, const char *label, char *model, int cap) { path_field(a, label, model, cap); }
@@ -737,7 +775,7 @@ static bool typed_int(st_app *a, const char *key, int *v, int lo, int hi) {
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
     if (!*editing) snprintf(text, sizeof f->text, "%d", *v);
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, text, (int)sizeof f->text, id, r, 0);
+    int res = mu_textbox_raw(ctx, text, (int)sizeof f->text, id, r, MU_OPT_SELECTALL);
     st_ui_register(a->ui, key, r);
     if (field_typing(a, f, id, r)) return false;
     if (!*editing && !(res & MU_RES_SUBMIT)) return false;
@@ -801,7 +839,7 @@ bool st_edit_text(st_app *a, const char *key, const char *current, char *out, in
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
     if (!f->editing) snprintf(text, (size_t)tcap, "%s", current);
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, text, tcap, id, r, 0);
+    int res = mu_textbox_raw(ctx, text, tcap, id, r, tcap <= ST_NAME_MAX ? MU_OPT_SELECTALL : 0);
     st_ui_register(a->ui, key, r);
     f->drawn = a->frame_no;
     f->editing = ctx->focus == id;
@@ -816,7 +854,7 @@ bool st_inline_text(st_app *a, const char *key, char *model, int cap) {
     snprintf(buf, sizeof buf, "%s", model);
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, buf, cap < (int)sizeof buf ? cap : (int)sizeof buf, id, r, 0);
+    int res = mu_textbox_raw(ctx, buf, cap < (int)sizeof buf ? cap : (int)sizeof buf, id, r, cap <= ST_NAME_MAX ? MU_OPT_SELECTALL : 0);
     st_ui_register(a->ui, key, r);
     if ((res & MU_RES_CHANGE) && strcmp(buf, model)) {
         change_grouped(a);
@@ -835,7 +873,7 @@ bool st_tenths_field(st_app *a, const char *key, int *v, int lo, int hi) {
     mu_Id id = mu_get_id(ctx, key, (int)strlen(key));
     if (!*editing) snprintf(text, sizeof f->text, "%d.%d", *v / 10, *v % 10);
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, text, (int)sizeof f->text, id, r, 0);
+    int res = mu_textbox_raw(ctx, text, (int)sizeof f->text, id, r, MU_OPT_SELECTALL);
     st_ui_register(a->ui, key, r);
     if (field_typing(a, f, id, r)) return false;
     if (!*editing && !(res & MU_RES_SUBMIT)) return false;
@@ -1854,16 +1892,14 @@ static void script_editor(st_app *a) {
     }
     st_script *sc = &a->proj.script[a->sel_script];
     st_heading(a->ui, sc->name);
-    char old[ST_NAME_MAX];
-    snprintf(old, sizeof old, "%s", sc->name);
-    text_field(a, "Script name", sc->name, sizeof sc->name);
-    if (strcmp(old, sc->name)) {
-        if (!sc->name[0] || st_project_find_script(&a->proj, sc->name) != a->sel_script) snprintf(sc->name, sizeof sc->name, "%s", old);
-        else {   /* flags and objects follow the rename */
-            for (int k = 0; k < a->proj.nflag; k++)
-                if (!strcmp(a->proj.flag[k].script, old)) snprintf(a->proj.flag[k].script, sizeof a->proj.flag[0].script, "%s", sc->name);
-            for (int k = 0; k < a->proj.nobj; k++)
-                if (!strcmp(a->proj.obj[k].script, old)) snprintf(a->proj.obj[k].script, sizeof a->proj.obj[0].script, "%s", sc->name);
+    char typed[ST_NAME_MAX];
+    mu_layout_row(ctx, 2, (int[]){ label_w(a), -1 }, 0);
+    mu_label(ctx, "Script name");
+    if (st_edit_text(a, "Script name", sc->name, typed, sizeof typed) && typed[0] && strcmp(typed, sc->name)) {
+        if (st_project_find_script(&a->proj, typed) >= 0) st_app_message(a, true, "Another script is called \"%s\"", typed);
+        else {
+            change_grouped(a);
+            st_project_rename_script(&a->proj, a->sel_script, typed);
         }
     }
     {   /* who uses it */
@@ -1874,7 +1910,9 @@ static void script_editor(st_app *a) {
             if (!strcmp(a->proj.obj[k].script, sc->name)) { n += snprintf(used + n, sizeof used - (size_t)n, "%sobject %s", any ? ", " : "", a->proj.obj[k].name); any = true; }
         for (int k = 0; k < a->proj.nflag && n < (int)sizeof used - 60; k++)
             if (!strcmp(a->proj.flag[k].script, sc->name)) { n += snprintf(used + n, sizeof used - (size_t)n, "%sflag %s", any ? ", " : "", a->proj.flag[k].name); any = true; }
-        if (!any) snprintf(used, sizeof used, "Not used yet: choose it in an object's or a tile flag's Script menu, or it does nothing.");
+        for (int k = 0; k < a->proj.nmap && n < (int)sizeof used - 60; k++)
+            if (!strcmp(a->proj.map[k].script, sc->name)) { n += snprintf(used + n, sizeof used - (size_t)n, "%smap %s", any ? ", " : "", a->proj.map[k].name); any = true; }
+        if (!any) snprintf(used, sizeof used, "Not used yet: choose it in a map's, an object's or a tile flag's Script menu, or it does nothing.");
         mu_layout_row(ctx, 1, (int[]){ -1 }, 0);
         mu_label(ctx, used);
     }
@@ -2079,7 +2117,7 @@ static void palette_editor(st_app *a) {
     mu_layout_row(ctx, 3, (int[]){ label_w(a), st_ui_px(a->ui, 120), st_ui_px(a->ui, 80) }, 0);
     mu_label(ctx, "Hex");
     mu_Rect hr = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, a->hex, sizeof a->hex, mu_get_id(ctx, "Hex", 3), hr, 0);
+    int res = mu_textbox_raw(ctx, a->hex, sizeof a->hex, mu_get_id(ctx, "Hex", 3), hr, MU_OPT_SELECTALL);
     st_ui_register(a->ui, "Hex", hr);
     bool apply = st_button(a->ui, "Apply") || (res & MU_RES_SUBMIT);
     if (apply) {
@@ -2583,6 +2621,8 @@ static void draw_frame(st_app *a, int W, int H, double now) {
     a->typing = NULL;
     if (!st_canvas_resize(&a->canvas, W, H)) return;
     st_ui *ui = a->ui;
+    ui->mu.time = now;
+    ui->mu.screen = mu_vec2(W, H);
     st_ui_begin(ui);
     if (ui->mu.focus != a->edit_focus) a->edit_focus = 0;
     if (!a->has_project) {
@@ -2695,6 +2735,10 @@ static void draw_frame(st_app *a, int W, int H, double now) {
         a->song_focus = false;
     }
     st_ui_end(ui, &a->canvas);
+    if (ui->mu.copied[0]) {
+        if (a->clip_set) a->clip_set(ui->mu.copied);
+        ui->mu.copied[0] = 0;
+    }
     st_tutorial_highlight(a);
     for (int i = 0; i < a->nfields; i++)   /* a box no longer shown was left: it does not wait to be shown for something else */
         if (a->fields[i]->editing && a->fields[i]->drawn != a->frame_no) a->fields[i]->editing = false;

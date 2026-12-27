@@ -283,7 +283,7 @@ static void left_column(st_app *a) {
         mu_label(ctx, "Folder");
         mu_Id id = mu_get_id(ctx, "Export folder", 13);   /* not part of the project: no undo step */
         mu_Rect r = mu_layout_next(ctx);
-        mu_textbox_raw(ctx, a->export_dir, (int)sizeof a->export_dir, id, r, 0);
+        mu_textbox_raw(ctx, a->export_dir, (int)sizeof a->export_dir, id, r, MU_OPT_SELECTALL);
         st_ui_register(a->ui, "Export folder", r);
     }
     char slug[40], line[1400];

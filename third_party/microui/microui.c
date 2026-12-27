@@ -20,6 +20,7 @@
 ** IN THE SOFTWARE.
 */
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -140,6 +141,8 @@ void mu_begin(mu_Context *ctx) {
   ctx->command_list.idx = 0;
   ctx->root_list.idx = 0;
   ctx->scroll_target = NULL;
+  ctx->box_prev = 0;
+  ctx->popup = NULL;
   ctx->hover_root = ctx->next_hover_root;
   ctx->next_hover_root = NULL;
   ctx->mouse_delta.x = ctx->mouse_pos.x - ctx->last_mouse_pos.x;
@@ -182,6 +185,7 @@ void mu_end(mu_Context *ctx) {
   /* reset input state */
   ctx->key_pressed = 0;
   ctx->input_text[0] = '\0';
+  ctx->box_tab = 0;
   ctx->mouse_pressed = 0;
   ctx->scroll_delta = mu_vec2(0, 0);
   ctx->last_mouse_pos = ctx->mouse_pos;
@@ -778,50 +782,184 @@ int mu_checkbox(mu_Context *ctx, const char *label, int *state) {
 }
 
 
+/* Kirabako: text boxes with a cursor, a selection, the usual keys and Tab (microui only types at the end) */
+static int box_left(const char *buf, int i) {
+  if (i > 0) { do { i--; } while (i > 0 && (buf[i] & 0xc0) == 0x80); }
+  return i;
+}
+static int box_right(const char *buf, int i) {
+  if (buf[i]) { do { i++; } while ((buf[i] & 0xc0) == 0x80); }
+  return i;
+}
+static int box_in_word(char c) { return (c & 0x80) || isalnum((unsigned char) c) || c == '_'; }
+static int box_word_left(const char *buf, int i) {
+  while (i > 0 && !box_in_word(buf[i - 1])) { i--; }
+  while (i > 0 && box_in_word(buf[i - 1])) { i--; }
+  return i;
+}
+static int box_word_right(const char *buf, int i) {
+  while (buf[i] && !box_in_word(buf[i])) { i++; }
+  while (box_in_word(buf[i])) { i++; }
+  return i;
+}
+/* puts n bytes in the place of the selection, as many as fit, whole characters only; 1 if the text changed */
+static int box_put(mu_Context *ctx, char *buf, int bufsz, const char *text, int n) {
+  int a = mu_min(ctx->box_cursor, ctx->box_anchor), b = mu_max(ctx->box_cursor, ctx->box_anchor);
+  int len = strlen(buf), had = b > a;
+  n = mu_min(n, bufsz - 1 - (len - (b - a)));
+  while (n > 0 && (text[n] & 0xc0) == 0x80) { n--; }
+  if (n < 0) { n = 0; }
+  memmove(buf + a + n, buf + b, len - b + 1);
+  memcpy(buf + a, text, n);
+  ctx->box_cursor = ctx->box_anchor = a + n;
+  return had || n > 0;
+}
+static int box_at(mu_Context *ctx, const char *buf, int x) {
+  int i = 0, was = 0;
+  while (buf[i]) {
+    int n = box_right(buf, i), w = ctx->text_width(ctx->style->font, buf, n);
+    if (x < (was + w) / 2) { break; }
+    i = n; was = w;
+  }
+  return i;
+}
+
 int mu_textbox_raw(mu_Context *ctx, char *buf, int bufsz, mu_Id id, mu_Rect r,
   int opt)
 {
-  int res = 0;
+  int res = 0, pad = ctx->style->padding;
+  if (ctx->box_tab && ~opt & MU_OPT_NOINTERACT) { ctx->box_tab = 0; mu_set_focus(ctx, id); }
   mu_update_control(ctx, id, r, opt | MU_OPT_HOLDFOCUS);
 
   if (ctx->focus == id) {
-    /* handle text input */
-    int len = strlen(buf);
-    int n = mu_min(bufsz - len - 1, (int) strlen(ctx->input_text));
-    while (n > 0 && (ctx->input_text[n] & 0xc0) == 0x80) { n--; }   /* Kirabako: a full box never takes half a character */
-    if (n > 0) {
-      memcpy(buf + len, ctx->input_text, n);
-      len += n;
-      buf[len] = '\0';
-      res |= MU_RES_CHANGE;
+    int len = strlen(buf), gained = ctx->box != id;
+    int pressed = ctx->mouse_pressed & MU_MOUSE_LEFT, i = 0;
+    if (gained) {
+      ctx->box = id;
+      ctx->box_ofs = ctx->box_clicks = ctx->box_drag = ctx->box_anchor = 0;
+      ctx->box_cursor = len;
+      if (!pressed) {   /* by Tab: make sure it can be seen */
+        mu_Container *cnt = mu_get_current_container(ctx);
+        int below = r.y + r.h - (cnt->body.y + cnt->body.h), above = cnt->body.y - r.y;
+        if (below > 0) { cnt->scroll.y += below + pad; } else if (above > 0) { cnt->scroll.y = mu_max(0, cnt->scroll.y - above - pad); }
+      }
     }
-    /* handle backspace */
-    if (ctx->key_pressed & MU_KEY_BACKSPACE && len > 0) {
-      /* skip utf-8 continuation bytes */
-      while ((buf[--len] & 0xc0) == 0x80 && len > 0);
-      buf[len] = '\0';
-      res |= MU_RES_CHANGE;
+    /* the text may have changed since (Undo) */
+    ctx->box_cursor = mu_min(ctx->box_cursor, len);
+    ctx->box_anchor = mu_min(ctx->box_anchor, len);
+    while ((buf[ctx->box_cursor] & 0xc0) == 0x80) { ctx->box_cursor--; }
+    while ((buf[ctx->box_anchor] & 0xc0) == 0x80) { ctx->box_anchor--; }
+
+    if (pressed) {
+      int at = box_at(ctx, buf, ctx->mouse_pos.x - r.x - pad + ctx->box_ofs);
+      int dx = ctx->mouse_pos.x - ctx->box_click_at.x, dy = ctx->mouse_pos.y - ctx->box_click_at.y;
+      int again = !gained && ctx->time - ctx->box_click_time < 0.4 && dx * dx + dy * dy < 25;
+      ctx->box_clicks = again ? ctx->box_clicks % 3 + 1 : 1;
+      ctx->box_click_time = ctx->time;
+      ctx->box_click_at = ctx->mouse_pos;
+      ctx->box_press = at;
+      ctx->box_drag = 1;
+      if (ctx->box_clicks == 2) {
+        ctx->box_anchor = box_in_word(buf[at]) ? box_word_left(buf, box_right(buf, at)) : box_word_left(buf, at);
+        ctx->box_cursor = box_word_right(buf, ctx->box_anchor);
+      } else if (ctx->box_clicks == 3 || (gained && opt & MU_OPT_SELECTALL)) {
+        ctx->box_anchor = 0;
+        ctx->box_cursor = len;
+      } else {
+        ctx->box_cursor = at;
+        if (gained || ~ctx->key_down & MU_KEY_SHIFT) { ctx->box_anchor = at; }
+      }
+    } else if (ctx->box_drag && ctx->mouse_down & MU_MOUSE_LEFT) {
+      int dx = ctx->mouse_pos.x - ctx->box_click_at.x;
+      if (ctx->box_drag == 2 || dx > 4 || dx < -4) {
+        if (ctx->box_drag == 1) { ctx->box_anchor = ctx->box_press; }
+        ctx->box_drag = 2;
+        ctx->box_cursor = box_at(ctx, buf, ctx->mouse_pos.x - r.x - pad + ctx->box_ofs);
+      }
+    } else {
+      ctx->box_drag = 0;
+    }
+
+    /* typed text and editing keys, in the order they came */
+    while (ctx->input_text[i]) {
+      int c = (unsigned char) ctx->input_text[i], to = -1, n = 1;
+      int a = mu_min(ctx->box_cursor, ctx->box_anchor), b = mu_max(ctx->box_cursor, ctx->box_anchor);
+      int shift = c >= (MU_EDIT_SHIFT | MU_EDIT_LEFT) && c < 0x20;
+      if (c >= 0x20 && c != 0x7f) {
+        while ((unsigned char) ctx->input_text[i + n] >= 0x20 && ctx->input_text[i + n] != 0x7f) { n++; }
+        if (box_put(ctx, buf, bufsz, ctx->input_text + i, n)) { res |= MU_RES_CHANGE; }
+        i += n;
+        continue;
+      }
+      i++;
+      switch (shift ? c & ~MU_EDIT_SHIFT : c) {
+      case MU_EDIT_ALL: ctx->box_anchor = 0; ctx->box_cursor = strlen(buf); break;
+      case MU_EDIT_LEFT: to = a < b && !shift ? a : box_left(buf, ctx->box_cursor); break;
+      case MU_EDIT_RIGHT: to = a < b && !shift ? b : box_right(buf, ctx->box_cursor); break;
+      case MU_EDIT_WORDLEFT: to = box_word_left(buf, ctx->box_cursor); break;
+      case MU_EDIT_WORDRIGHT: to = box_word_right(buf, ctx->box_cursor); break;
+      case MU_EDIT_HOME: to = 0; break;
+      case MU_EDIT_END: to = strlen(buf); break;
+      case MU_EDIT_DELETE: case MU_EDIT_BACKSPACE:
+        if (a == b) { ctx->box_anchor = c == MU_EDIT_DELETE ? box_right(buf, a) : box_left(buf, a); }
+        if (box_put(ctx, buf, bufsz, "", 0)) { res |= MU_RES_CHANGE; }
+        break;
+      case MU_EDIT_COPY: case MU_EDIT_CUT:
+        if (a < b) {
+          n = mu_min(b - a, (int) sizeof(ctx->copied) - 1);
+          while (n > 0 && (buf[a + n] & 0xc0) == 0x80) { n--; }
+          memcpy(ctx->copied, buf + a, n);
+          ctx->copied[n] = '\0';
+          if (c == MU_EDIT_CUT && box_put(ctx, buf, bufsz, "", 0)) { res |= MU_RES_CHANGE; }
+        }
+        break;
+      case MU_EDIT_TAB:   /* the next box drawn takes over, with what was typed after the Tab; Shift: the one before */
+        if (shift && !ctx->box_prev) { break; }
+        if (!shift) { ctx->box_tab = 1; }
+        mu_set_focus(ctx, shift ? ctx->box_prev : 0);
+        break;
+      }
+      if (to >= 0) {
+        ctx->box_cursor = to;
+        if (!shift) { ctx->box_anchor = to; }
+      }
+      if (ctx->focus != id) { break; }
+    }
+    memmove(ctx->input_text, ctx->input_text + i, strlen(ctx->input_text + i) + 1);
+
+    if (ctx->focus == id && ctx->key_pressed & MU_KEY_BACKSPACE) {
+      if (ctx->box_cursor == ctx->box_anchor) { ctx->box_anchor = box_left(buf, ctx->box_cursor); }
+      if (box_put(ctx, buf, bufsz, "", 0)) { res |= MU_RES_CHANGE; }
     }
     /* handle return */
-    if (ctx->key_pressed & MU_KEY_RETURN) {
+    if (ctx->focus == id && ctx->key_pressed & MU_KEY_RETURN) {
       mu_set_focus(ctx, 0);
       res |= MU_RES_SUBMIT;
     }
   }
+  if (ctx->focus != id && ctx->box == id) { ctx->box = 0; }
+  if (~opt & MU_OPT_NOINTERACT) { ctx->box_prev = id; }
 
   /* draw */
   mu_draw_control_frame(ctx, id, r, MU_COLOR_BASE, opt);
   if (ctx->focus == id) {
     mu_Color color = ctx->style->colors[MU_COLOR_TEXT];
     mu_Font font = ctx->style->font;
-    int textw = ctx->text_width(font, buf, -1);
-    int texth = ctx->text_height(font);
-    int ofx = r.w - ctx->style->padding - textw - 1;
-    int textx = r.x + mu_min(ofx, ctx->style->padding);
-    int texty = r.y + (r.h - texth) / 2;
+    int a = mu_min(ctx->box_cursor, ctx->box_anchor), b = mu_max(ctx->box_cursor, ctx->box_anchor);
+    int texth = ctx->text_height(font), inner = r.w - pad * 2 - 1;
+    int all = ctx->text_width(font, buf, -1), at = ctx->text_width(font, buf, ctx->box_cursor);
+    int texty = r.y + (r.h - texth) / 2, textx;
+    if (at - ctx->box_ofs > inner) { ctx->box_ofs = at - inner; }
+    if (at < ctx->box_ofs) { ctx->box_ofs = at; }
+    if (all - ctx->box_ofs < inner) { ctx->box_ofs = mu_max(0, all - inner); }
+    textx = r.x + pad - ctx->box_ofs;
     mu_push_clip_rect(ctx, r);
+    if (a < b) {
+      int xa = ctx->text_width(font, buf, a), xb = ctx->text_width(font, buf, b);
+      mu_draw_rect(ctx, mu_rect(textx + xa, texty, xb - xa, texth), ctx->style->colors[MU_COLOR_BUTTONFOCUS]);
+    }
     mu_draw_text(ctx, font, buf, -1, mu_vec2(textx, texty), color);
-    mu_draw_rect(ctx, mu_rect(textx + textw, texty, 1, texth), color);
+    mu_draw_rect(ctx, mu_rect(textx + at, texty, 1, texth), color);
     mu_pop_clip_rect(ctx);
   } else {
     mu_draw_control_text(ctx, buf, r, MU_COLOR_TEXT, opt);
@@ -1157,6 +1295,14 @@ int mu_begin_window_ex(mu_Context *ctx, const char *title, mu_Rect rect, int opt
     mu_Rect r = get_layout(ctx)->body;
     cnt->rect.w = cnt->content_size.x + (cnt->rect.w - r.w);
     cnt->rect.h = cnt->content_size.y + (cnt->rect.h - r.h);
+    /* Kirabako: a menu near an edge moves in; one taller than the screen scrolls */
+    if (opt & MU_OPT_POPUP) { ctx->popup = cnt; }
+    if (opt & MU_OPT_POPUP && ctx->screen.x > 0) {
+      cnt->rect.w = mu_min(cnt->rect.w, ctx->screen.x);
+      cnt->rect.h = mu_min(cnt->rect.h, ctx->screen.y);
+      cnt->rect.x = mu_clamp(cnt->rect.x, 0, ctx->screen.x - cnt->rect.w);
+      cnt->rect.y = mu_clamp(cnt->rect.y, 0, ctx->screen.y - cnt->rect.h);
+    }
   }
 
   /* close if this is a popup window and elsewhere was clicked */
@@ -1182,13 +1328,22 @@ void mu_open_popup(mu_Context *ctx, const char *name) {
   /* position at mouse cursor, open and bring-to-front */
   cnt->rect = mu_rect(ctx->mouse_pos.x, ctx->mouse_pos.y, 1, 1);
   cnt->open = 1;
+  cnt->scroll = mu_vec2(0, 0);
   mu_bring_to_front(ctx, cnt);
+}
+
+
+int mu_close_popup(mu_Context *ctx) {
+  int open = ctx->popup && ctx->popup->open;
+  if (open) { ctx->popup->open = 0; }
+  ctx->popup = NULL;
+  return open;
 }
 
 
 int mu_begin_popup(mu_Context *ctx, const char *name) {
   int opt = MU_OPT_POPUP | MU_OPT_AUTOSIZE | MU_OPT_NORESIZE |
-            MU_OPT_NOSCROLL | MU_OPT_NOTITLE | MU_OPT_CLOSED;
+            MU_OPT_NOTITLE | MU_OPT_CLOSED;
   return mu_begin_window_ex(ctx, name, mu_rect(0, 0, 0, 0), opt);
 }
 

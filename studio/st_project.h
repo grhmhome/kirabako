@@ -731,6 +731,7 @@ void     st_project_delete_flag(st_project *p, int custom_index);
 int      st_project_add_script(st_project *p, const char *name, const char *code);
 void     st_project_delete_script(st_project *p, int i);
 int      st_project_find_script(const st_project *p, const char *name);
+void     st_project_rename_script(st_project *p, int i, const char *name);   /* maps, objects and flags that use it follow */
 bool     st_script_set_code(st_script *s, const char *code, size_t len);   /* false if too long / no memory */
 /* checks Lua syntax with the engine's Lua; true if it compiles, else err (with the line) and *line (1-based) */
 bool     st_lua_check(const char *code, size_t len, const char *name, char *err, int errlen, int *line);

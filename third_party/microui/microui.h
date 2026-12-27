@@ -89,7 +89,15 @@ enum {
   MU_OPT_AUTOSIZE     = (1 << 9),
   MU_OPT_POPUP        = (1 << 10),
   MU_OPT_CLOSED       = (1 << 11),
-  MU_OPT_EXPANDED     = (1 << 12)
+  MU_OPT_EXPANDED     = (1 << 12),
+  MU_OPT_SELECTALL    = (1 << 13)    /* Kirabako: a text box whose first click selects all of it (names, numbers) */
+};
+
+/* Kirabako: editing keys travel in the typed text ('mu_input_text'), so their order is kept. | MU_EDIT_SHIFT selects */
+enum {
+  MU_EDIT_ALL = 0x01, MU_EDIT_LEFT = 0x02, MU_EDIT_RIGHT = 0x03, MU_EDIT_HOME = 0x04, MU_EDIT_END = 0x05,
+  MU_EDIT_DELETE = 0x06, MU_EDIT_BACKSPACE = 0x08, MU_EDIT_TAB = 0x09, MU_EDIT_WORDLEFT = 0x0e, MU_EDIT_WORDRIGHT = 0x0f,
+  MU_EDIT_SHIFT = 0x10, MU_EDIT_COPY = 0x10, MU_EDIT_CUT = 0x11
 };
 
 enum {
@@ -211,6 +219,16 @@ struct mu_Context {
   int key_down;
   int key_pressed;
   char input_text[32];
+  /* Kirabako: the text box being typed in (cursor, selection, how far its text is moved left), and menus kept on the screen */
+  mu_Id box, box_prev;                /* the box these belong to; the box drawn before */
+  int box_cursor, box_anchor, box_ofs, box_press;
+  int box_tab;                        /* Tab was pressed: the next box drawn takes over */
+  int box_clicks, box_drag;
+  mu_Vec2 box_click_at;
+  double box_click_time, time;        /* set 'time' (seconds) every frame */
+  char copied[1024];                  /* what Copy or Cut took: not empty until somebody takes it */
+  mu_Vec2 screen;                     /* set every frame: popups stay inside */
+  mu_Container *popup;                /* the one shown */
 };
 
 
@@ -289,6 +307,7 @@ void mu_end_treenode(mu_Context *ctx);
 int mu_begin_window_ex(mu_Context *ctx, const char *title, mu_Rect rect, int opt);
 void mu_end_window(mu_Context *ctx);
 void mu_open_popup(mu_Context *ctx, const char *name);
+int mu_close_popup(mu_Context *ctx);   /* Kirabako: 1 if one was open */
 int mu_begin_popup(mu_Context *ctx, const char *name);
 void mu_end_popup(mu_Context *ctx);
 void mu_begin_panel_ex(mu_Context *ctx, const char *name, int opt);

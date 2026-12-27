@@ -107,8 +107,10 @@ Press **Play** (top left) whenever you like: the game runs in a window over the 
 and keeps running while you change things. In the World tab, **Play here** starts on the map you are looking at. **Save**, **Undo** and **Redo** are
 next to the tabs; the line at the bottom says whether the project is saved and shows messages.
 
-Numbers are typed: click a box, type, then press Return or click somewhere else. A number out of range is brought
-into range (the bottom line says so); anything that is not a number puts the old value back.
+Text boxes work as anywhere: a click on a name or a number selects it, so typing replaces it; a second click puts
+the cursor there; the arrows, Home, End, double click, dragging, Shift, cut, copy and paste do what you expect, and
+Tab goes on to the next box. Numbers count when you press Return or Tab or click somewhere else. A number out of
+range is brought into range (the bottom line says so); anything that is not a number puts the old value back.
 
 ## What it does
 

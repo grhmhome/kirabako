@@ -141,7 +141,7 @@ static void tr_field(st_app *a, st_lang *l, const char *src, const char *key) {
     snprintf(buf, sizeof buf, "%s", st_lang_get(l, src));
     mu_Id id = mu_get_id(ctx, src, (int)strlen(src));   /* the box goes with the words, not with its row */
     mu_Rect r = mu_layout_next(ctx);
-    int res = mu_textbox_raw(ctx, buf, (int)sizeof buf, id, r, 0);
+    int res = mu_textbox_raw(ctx, buf, (int)sizeof buf, id, r, MU_OPT_SELECTALL);
     st_ui_register(a->ui, key, r);
     if (!(res & MU_RES_CHANGE)) return;
     st_app_change_grouped(a);
@@ -156,7 +156,7 @@ static void table_row(st_app *a) {
     mu_layout_row(ctx, 3, (int[]){ -(px(a, 120) + px(a, 120) + 2 * ctx->style->spacing), px(a, 120), -1 }, 0);
     mu_Id id = mu_get_id(ctx, "table path", 10);
     mu_Rect r = mu_layout_next(ctx);
-    mu_textbox_raw(ctx, a->lang_path, (int)sizeof a->lang_path, id, r, 0);
+    mu_textbox_raw(ctx, a->lang_path, (int)sizeof a->lang_path, id, r, MU_OPT_SELECTALL);
     st_ui_register(a->ui, "Table path", r);
     char err[400];
     if (st_button(a->ui, "Save the table")) {

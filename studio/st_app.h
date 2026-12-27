@@ -81,6 +81,7 @@ typedef struct st_app {
 
     st_tab tab;
     st_view view, tab_view[ST_TAB_COUNT];   /* the view shown, and the one each tab comes back to */
+    struct { int kind, owner; } tab_ev[ST_TAB_COUNT];   /* whose events, where that is the events page */
     bool help;                      /* the "How this works" boxes are shown */
     int help_h;                     /* height the help box took at the top of the editor this frame */
     bool map_settings;              /* the map's right-hand column shows the map's settings, not tiles and objects */
@@ -320,6 +321,8 @@ void st_app_shortcut(st_app *app, char key, bool shift);
 void st_app_message(st_app *app, bool error, const char *fmt, ...);
 /* a key for the code editor (ST_KEY_*, | ST_KEY_SHIFT); true if the code editor has the focus and took it */
 bool st_app_key(st_app *app, int key);
+/* a key for the text box being typed in (ST_KEY_*, | ST_KEY_SHIFT; word: Ctrl, Alt on a Mac; line: Cmd on a Mac); false if there is none */
+bool st_app_box_key(st_app *app, int key, bool word, bool line);
 bool st_app_code_focused(const st_app *app);
 /* the music editor (st_song_ui.c) */
 void st_song_play(st_app *app, bool from_cursor);   /* plays the song being edited (from the cursor or the start) */
