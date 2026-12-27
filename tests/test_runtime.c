@@ -769,6 +769,58 @@ static void test_native(void) {
 #endif
 }
 
+/* ------------------------------------------------------------------ what a cartridge must not be able to do */
+/* Run a cartridge for some frames; what its error screen would say ("" when it went well). */
+static const char *played(const char *name, const char *src, int frames, size_t memory) {
+    static char said[700];
+    kb_session_opts o = kb_session_opts_default();
+    o.lua_memory = memory;
+    kb_session *s = start(lua_cart(name, src), &o);
+    CHECK(s != NULL);
+    run(s, frames);
+    snprintf(said, sizeof said, "%s", s ? kb_session_error(s) : "no session");
+    kb_session_end(s);
+    return said;
+}
+/* A finalizer (__gc) can still hold objects that were collected together with its own: they are errors, never freed memory */
+static void test_freed_objects(void) {
+    const int pictures = kb_surface_live_count();
+    const char *e = played("freed",
+        "local dead, seen = {}, {}\n"
+        "local mesh = kb.shape.cube(3)\n"
+        "local function keep(name, make)\n"   /* made before and after what it holds: finalized after and before it */
+        "  local a = setmetatable({}, { __gc = function(t) dead[name .. 1] = t.o end })\n"
+        "  a.o = make()\n"
+        "  setmetatable({ o = a.o }, { __gc = function(t) dead[name .. 2] = t.o end })\n"
+        "end\n"
+        "local function img() return kb.new_image(200, 200) end\n"
+        "function update()\n"
+        "  keep('image', img)\n"
+        "  keep('sheet', function() return kb.sheet(img(), 8, 8) end)\n"
+        "  keep('mat', function() return kb.material{ texture = img() } end)\n"
+        "  keep('part', function() local p = kb.particles(9) p:sheet(kb.sheet(img(), 8, 8)) p:emit(9, 9, 9) return p end)\n"
+        "  do local i = img() setmetatable({ i = i }, { __gc = function(t) kb.target(t.i) end }) end\n"
+        "  collectgarbage() collectgarbage()\n"
+        "  kb.cls(3) kb.rectfill(0, 0, 200, 200, 2) kb.target()\n"
+        "  local use = { function(o) o:pget(1, 1) end, function(o) o:draw(1, 1) end, function(o) o:draw(1, 1, 1) end,\n"
+        "    function(o) kb.spr(o, 1, 1, 1) end, function(o) o:cell_size() end, function(o) kb.sheet(o, 8, 8) end,\n"
+        "    function(o) kb.d3.begin() kb.d3.draw(mesh, o) end, function(o) kb.d3.begin() kb.d3.billboard(0, 0, 0, 1, 1, o, 1) end }\n"
+        "  for name, o in pairs(dead) do\n"
+        "    seen[name] = true\n"
+        "    for _, f in ipairs(use) do assert(not pcall(f, o), name) end\n"
+        "  end\n"
+        "  for _, k in ipairs{ 'image', 'sheet', 'mat', 'part' } do assert(seen[k .. 1] and seen[k .. 2], k) end\n"
+        "end\n"
+        "function draw()\n"   /* a 3D pass on a picture that is collected before the pass is over */
+        "  do local i = img() kb.target(i) kb.d3.begin() kb.target() end\n"
+        "  collectgarbage() collectgarbage()\n"
+        "  kb.d3.draw(mesh, kb.material{})\n"
+        "end\n", 5, 0);
+    if (e[0]) fprintf(stderr, "  freed: %s\n", e);
+    CHECK(!e[0]);
+    CHECK_EQ(kb_surface_live_count(), pictures);
+}
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_runtime_test_%d", (int)getpid());
     mkdirs(tmp_root);
@@ -792,6 +844,7 @@ int main(void) {
     RUN(test_archive_cart);
     RUN(test_lua_3d);
     RUN(test_native);
+    RUN(test_freed_objects);
     CHECK_EQ(bad_frames, 0);
     char cmd[300];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp_root);

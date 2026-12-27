@@ -337,7 +337,17 @@ static kb_surface *check_image(lua_State *L, int i) {
     return u->s;
 }
 static int image_gc(lua_State *L) { ud_image *u = OBJECT(L, 1, IMAGE); if (u->s) { kb_surface_destroy(u->s); ext_sub(L, u->bytes); } u->s = NULL; return 0; }
-static kb_sheet *check_sheet(lua_State *L, int i) { return ((ud_sheet *)OBJECT(L, i, SHEET))->sh; }
+/* A finalizer (__gc) of the cartridge's own can still hold objects that were collected together with it. An object keeps
+ * what it uses in its first user value; is the picture in there still a picture? */
+static inline bool image_alive(const TValue *image) { return ttisfulluserdata(image) && ((const ud_image *)getudatamem(uvalue(image)))->s; }
+static inline bool sheet_alive(const TValue *sheet) {
+    return ttisfulluserdata(sheet) && ((const ud_sheet *)getudatamem(uvalue(sheet)))->sh && image_alive(&uvalue(sheet)->uv[0].uv);
+}
+static kb_sheet *check_sheet(lua_State *L, int i) {
+    ud_sheet *u = OBJECT(L, i, SHEET);
+    if (!sheet_alive(arg_at(L, i))) luaL_argerror(L, i, "sheet or its image already freed");
+    return u->sh;
+}
 static int sheet_gc(lua_State *L) { ud_sheet *u = OBJECT(L, 1, SHEET); kb_sheet_destroy(u->sh); u->sh = NULL; return 0; }
 static int map_gc(lua_State *L) { ud_map *u = OBJECT(L, 1, MAP); if (u->m) { kb_tilemap_destroy(u->m); ext_sub(L, u->bytes); } u->m = NULL; return 0; }
 static int part_gc(lua_State *L) { ud_part *u = OBJECT(L, 1, PART); if (u->ps) { kb_particles_destroy(u->ps); ext_sub(L, u->bytes); } u->ps = NULL; return 0; }
@@ -746,7 +756,12 @@ static int part_emit(lua_State *L) {
     return 1;
 }
 static int part_update(lua_State *L) { kb_particles_update(check_part(L)); return 0; }
-static int part_draw(lua_State *L) { kb_particles_draw(check_part(L)); return 0; }
+static int part_draw(lua_State *L) {
+    kb_particles *ps = check_part(L);
+    if (ps->sheet && !sheet_alive(&uvalue(arg_at(L, 1))->uv[0].uv)) luaL_argerror(L, 1, "the particles' sheet was already freed");
+    kb_particles_draw(ps);
+    return 0;
+}
 static int part_sheet(lua_State *L) {
     kb_particles *ps = check_part(L);
     if (lua_isnoneornil(L, 2)) {
@@ -1433,6 +1448,7 @@ static int d3_draw(lua_State *L) {
     const ud_mesh *um = OBJECT(L, 1, MESH);
     if (!um->m) luaL_argerror(L, 1, "mesh already freed");
     ud_mat *mat = OBJECT(L, 2, MAT);
+    if (mat->m.texture && !image_alive(&uvalue(arg_at(L, 2))->uv[0].uv)) luaL_argerror(L, 2, "the material's texture was already freed");
     kb_mat4 M;
     if (lua_isnoneornil(L, 3)) M = kb_m4_identity();
     else if (lua_istable(L, 3)) {
@@ -1452,7 +1468,7 @@ static int d3_billboard(lua_State *L) {
     const TValue *six = arg_at(L, 6);
     ud_sheet *us = six && ttisfulluserdata(six) && uvalue(six)->metatable == self(L)->meta[OBJ_SHEET] ? (ud_sheet *)getudatamem(uvalue(six)) : NULL;
     if (us) {
-        kb_sheet *sh_ = us->sh;
+        kb_sheet *sh_ = check_sheet(L, 6);
         int n = ival(L, 7);
         next = 8;
         if (n < 0 || n >= kb_sheet_count(sh_)) return 0;

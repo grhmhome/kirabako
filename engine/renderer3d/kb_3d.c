@@ -135,6 +135,8 @@ void kb3d_begin(const kb_mat4 *view, const kb_mat4 *proj) {
     R.L = kb_v3_norm(R.L);
 }
 
+void kb3d__forget(const kb_surface *s) { if (R.tgt == s) R.tgt = NULL; }   /* it goes away: a pass drawing on it is over */
+
 void kb3d_reset(void) {
     R.L = kb_v3_norm(kb_v3(0.4f, 0.8f, 0.45f));
     R.amb = 0.25f;

@@ -72,6 +72,20 @@ void kb_draw_state_pop(void) {
 }
 
 void kb_target(kb_surface *s) { ensure(); S.target = s ? s : kb_screen(); S.user_clip = false; recompute_clip(); }
+/* a surface goes away: nothing may draw on it any more */
+void kb_gfx__forget(const kb_surface *s) {
+    if (S_init && S.target == s) { S.target = kb_screen(); S.user_clip = false; recompute_clip(); }
+    for (int i = 0; i < g_sp; i++)
+        if (g_stack[i].target == s) {
+            const draw_state now = S;
+            S = g_stack[i];
+            S.target = kb_screen();
+            S.user_clip = false;
+            recompute_clip();
+            g_stack[i] = S;
+            S = now;
+        }
+}
 kb_surface *kb_get_target(void) { ensure(); return S.target; }
 void kb_clip(int x, int y, int w, int h) {
     ensure();
