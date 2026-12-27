@@ -520,7 +520,7 @@ static void q_draw(void *u) {
         int s = Q.time / 60, bs = Q.best / 60;
         if (!Q.won) snprintf(b, sizeof b, "Mochi needs a nap.");
         else if (Q.new_best) snprintf(b, sizeof b, "The Moon Bell in %d:%02d. BEST!", s / 60, s % 60);
-        else snprintf(b, sizeof b, "The Moon Bell in %d:%02d (best %d:%02d)", s / 60, s % 60, bs / 60, bs % 60);
+        else snprintf(b, sizeof b, "Moon Bell in %d:%02d (best %d:%02d)", s / 60, s % 60, bs / 60, bs % 60);
         kb_text_centered(b, 121, 122, 3);
         kb_text_centered(Q.won ? "A: PLAY AGAIN" : "A: WAKE UP AND GO ON", 121, 138, Q.end_t > 40 ? 4 : 2);
     }
