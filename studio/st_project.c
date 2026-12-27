@@ -1861,26 +1861,23 @@ static const char *script_name(const st_project *p, int i) { return p->script[i]
 static const char *song_name(const st_project *p, int i) { return p->song[i].name; }
 static const char *model_name(const st_project *p, int i) { return p->model[i].name; }
 
-/* two names can make the same file name ("Hero!" and "hero"): the later ones are numbered */
+/* two names can make the same file name ("Hero!" and "hero"): the later ones are numbered. Each depends on the ones
+ * before it, so they are all made in order, and no two are ever the same ("hero 2" and then "hero" too). */
 static void file_for(name_fn name_of, const st_project *p, int i, const char *fallback, char *out, int cap) {
-    char base[40];
-    st_slug(name_of(p, i), fallback, base, sizeof base);
-    int same = 0;
-    for (int k = 0; k < i; k++) {
-        char other[48];
-        file_for(name_of, p, k, fallback, other, sizeof other);
+    char names[ST_MAX_SPRITES][64];   /* (the most there can be of anything with files) */
+    if (i >= ST_MAX_SPRITES) i = ST_MAX_SPRITES - 1;
+    for (int n = 0; n <= i; n++) {
+        char base[40];
+        st_slug(name_of(p, n), fallback, base, sizeof base);
         size_t bl = strlen(base);
-        if (!strncmp(other, base, bl) && (other[bl] == 0 || other[bl] == '-')) same++;
+        int same = 0;
+        for (int k = 0; k < n; k++) same += !strncmp(names[k], base, bl) && (names[k][bl] == 0 || names[k][bl] == '-');
+        if (same) snprintf(names[n], sizeof names[n], "%s-%d", base, same + 1);
+        else snprintf(names[n], sizeof names[n], "%s", base);
+        for (int k = 0; same && k < n; k++)
+            if (!strcmp(names[k], names[n])) { snprintf(names[n], sizeof names[n], "%s-%d", base, ++same + 1); k = -1; }
     }
-    if (same) {
-        char num[16];
-        snprintf(num, sizeof num, "-%d", same + 1);
-        copy_str(out, cap, base);
-        size_t l = strlen(out);
-        if (l + strlen(num) < (size_t)cap) memcpy(out + l, num, strlen(num) + 1);
-    } else {
-        copy_str(out, cap, base);
-    }
+    copy_str(out, cap, names[i]);
 }
 
 void st_sprite_file_name(const st_project *p, int i, char *out, int cap) { file_for(spr_name, p, i, "sprite", out, cap); }

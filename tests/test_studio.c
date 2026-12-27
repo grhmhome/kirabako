@@ -8695,6 +8695,42 @@ static void test_no_tiles(void) {
     st_project_free(&p);
 }
 
+/* every sprite, script and map has a file of its own, whatever they are called and however many there are */
+static void test_file_names(void) {
+    st_project p, q;
+    char dir[700], err[300] = "", nm[ST_NAME_MAX], a[48], b[48];
+    /* "sprite" deleted and made again after "sprite 2": both were called sprite-2, and the project could not be saved */
+    st_project_init(&p, "Names");
+    st_project_add_sprite(&p, "sprite", 8, 8);
+    st_project_add_sprite(&p, "sprite 2", 8, 8);
+    st_project_delete_sprite(&p, 0);
+    st_project_unique_sprite_name(&p, "sprite", nm, sizeof nm);
+    st_project_add_sprite(&p, nm, 8, 8);
+    memset(st_sprite_frame(&p.spr[0], 0), 1, 64);
+    memset(st_sprite_frame(&p.spr[1], 0), 3, 64);
+    st_sprite_file_name(&p, 0, a, sizeof a);
+    st_sprite_file_name(&p, 1, b, sizeof b);
+    CHECK(strcmp(a, b), "\"%s\" and \"%s\" have files of their own: %s, %s", p.spr[0].name, p.spr[1].name, a, b);
+    snprintf(dir, sizeof dir, "%s/names.kbproj", tmp);
+    memset(&q, 0, sizeof q);
+    CHECK(st_project_save(&p, dir, err, sizeof err) && st_project_load(&q, dir, err, sizeof err) && st_project_equal(&p, &q), "saved and opened the same %s", err);
+    st_project_free(&q);
+    st_project_free(&p);
+    /* as many as there can be (saving took twice as long with each one more: 40 never ended) */
+    st_project_init(&p, "Many");
+    for (int i = 0; i < ST_MAX_SPRITES; i++) {
+        st_project_unique_sprite_name(&p, i % 3 ? "sprite" : "enemy 2", nm, sizeof nm);
+        int s = st_project_add_sprite(&p, nm, 4, 4);
+        if (s >= 0) memset(st_sprite_frame(&p.spr[s], 0), i % 5, 16);
+    }
+    for (int i = 0; i < ST_MAX_SCRIPTS; i++) st_project_add_script(&p, i % 2 ? "s 2" : "s", i % 3 ? "x = 1" : "y = 2");
+    snprintf(dir, sizeof dir, "%s/many.kbproj", tmp);
+    CHECK(p.nspr == ST_MAX_SPRITES && st_project_save(&p, dir, err, sizeof err) && st_project_load(&q, dir, err, sizeof err) && st_project_equal(&p, &q),
+          "%d sprites and %d scripts are saved and opened the same %s", p.nspr, p.nscript, err);
+    st_project_free(&q);
+    st_project_free(&p);
+}
+
 static void test_ui_care(void) {
     char projects[700], path[1100];
     snprintf(projects, sizeof projects, "%s/projectscare", tmp);
@@ -8946,6 +8982,7 @@ int main(void) {
     RUN(test_ui_care);
     RUN(test_ui_typed_numbers);
     RUN(test_no_tiles);
+    RUN(test_file_names);
     char cmd[700];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
     if (!getenv("KB_KEEP_TMP") && system(cmd) != 0) printf("  (could not remove %s)\n", tmp);
