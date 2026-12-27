@@ -476,7 +476,8 @@ static void test_software_that_comes_back(void) {
         os_lib_item_remove(&Bl, os_lib_add_item(&Bl, &it, "Games"));
     }
     CHECK_EQ(Bl.naway, OS_MAX_AWAY);
-    CHECK(!strcmp(Bl.away[OS_MAX_AWAY - 1].id, "x.260"));
+    snprintf(it.id, sizeof it.id, "x.%d", OS_MAX_AWAY + 4);
+    CHECK(!strcmp(Bl.away[OS_MAX_AWAY - 1].id, it.id));
     check_invariants(&Bl);
 }
 
@@ -522,6 +523,58 @@ static void write_data(const char *name, const char *text) {
     FILE *f = fopen(p, "wb");
     CHECK(f != NULL);
     if (f) { fputs(text, f); fclose(f); }
+}
+
+/* a card with as many games as it can take, without its games folder for once: every one goes back where it was */
+static void test_hundreds_come_back(void) {
+    static os_library L;
+    static char text[256 * 1024];
+    os_lib_init_defaults(&L);
+    os_item it;
+    memset(&it, 0, sizeof it);
+    it.builtin = -1;
+    int lost = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        for (int i = 0; i < 512; i++) {
+            snprintf(it.id, sizeof it.id, "dev.somebody-with-a-long-name.their-game-number.%03d", i);
+            snprintf(it.name, sizeof it.name, "Game %d", i);
+            int k = os_lib_add_item(&L, &it, "Games");
+            CHECK(k >= 0);
+            char mine[OS_NAME_MAX];
+            snprintf(mine, sizeof mine, "My very own name %03d", i);
+            if (!pass) { CHECK(os_lib_item_rename(&L, k, mine)); CHECK(os_lib_item_move(&L, k, 1)); }
+            else lost += strcmp(L.items[k].name, mine) || L.items[k].folder != 1;
+        }
+        while (!pass && L.nitems) os_lib_item_remove(&L, L.nitems - 1);
+        if (!pass) {   /* and through the file on the card */
+            int n = os_lib_save(&L, text, 160 * 1024);   /* the room save_library() has */
+            CHECK(n > 0);
+            os_lib_init_defaults(&L);
+            CHECK(os_lib_load(&L, text, (size_t)n));
+        }
+    }
+    CHECK_EQ(lost, 0);
+}
+
+/* one name changed in a palette list longer than 64 KB: the rest of the list stays */
+static void test_rename_in_a_long_list(void) {
+    size_t cap = 2000 * 60, n = 0;
+    char *t = malloc(cap), p[256];
+    for (int i = 0; i < 2000; i++) n += (size_t)snprintf(t + n, cap - n, "Pal %04d|#102030 #304050 #607080 #a0b0c0 #f0f0f0\n", i);
+    write_data("palettes.txt", t);
+    os_config oc = { .data_dir = DATA };
+    (void)os_app(&oc);
+    static os_own_palette list[OS_OWN_MAX];
+    CHECK(os_own_palettes(list, OS_OWN_MAX) > 3);
+    CHECK(os_own_rename(&list[3], "Pal ABCD"));
+    snprintf(p, sizeof p, "%s/palettes.txt", DATA);
+    size_t len = 0;
+    char *now = os_file_read(p, cap, &len);
+    CHECK_EQ((int)len, (int)n);
+    CHECK(now && strstr(now, "\nPal ABCD|#102030") && strstr(now, "\nPal 1999|#102030"));
+    free(now);
+    free(t);
+    remove(p);
 }
 
 static uint32_t col(const kb_palette *p, int i) { return kb_rgb_pack(p->colors[i]); }
@@ -911,6 +964,8 @@ int main(void) {
     RUN(test_failed_save_keeps_the_old_file);
     RUN(test_names_from_other_alphabets);
     RUN(test_software_that_comes_back);
+    RUN(test_hundreds_come_back);
+    RUN(test_rename_in_a_long_list);
     RUN(test_boot_to_main_and_theme_choice);
     RUN(test_theme_cancel_reverts);
     RUN(test_launch_and_return_restores_os_palette);

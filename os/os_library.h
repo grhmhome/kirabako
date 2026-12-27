@@ -36,7 +36,7 @@ typedef struct os_folder {
 
 /* What the owner decided about software that is not here at the moment (its file was taken off the card, or could
  * not be read): the folder, the name and when it was played. It gets them back when it returns. */
-#define OS_MAX_AWAY     256
+#define OS_MAX_AWAY     512     /* as many as can be installed: the games folder may be missing for once */
 typedef struct os_away {
     char     id[OS_ID_MAX];
     char     name[OS_NAME_MAX];         /* "" = not renamed */

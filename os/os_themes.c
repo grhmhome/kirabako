@@ -167,8 +167,8 @@ int os_own_palettes(os_own_palette *out, int max) {
 
 static bool rename_line(os_own_palette *e, const char *name) {
     size_t len;
-    char *text = os_file_read(e->path, 64 * 1024, &len);
-    if (!text) return false;
+    char *text = os_file_read(e->path, 1024 * 1024 + 1, &len);   /* all of it: it is written back (as much as Palette Studio takes) */
+    if (!text || len > 1024 * 1024) { free(text); return false; }
     char *s = text, *end = text + len;
     for (int k = 0; s && s < end && k < e->line; k++) { s = memchr(s, '\n', (size_t)(end - s)); if (s) s++; }
     char *bar = s && s < end ? memchr(s, '|', (size_t)(end - s)) : NULL, *eol = s && s < end ? memchr(s, '\n', (size_t)(end - s)) : NULL;
