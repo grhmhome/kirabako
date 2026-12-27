@@ -5460,7 +5460,133 @@ static void test_ui_scenes(void) {
 }
 
 /* ------------------------------------------------------------------ Lua: the API, autocomplete, checks, eject */
+/* sound files from anywhere: a damaged one is refused, or read without harm, and leaves nothing behind (the sanitizer builds
+ * check the memory; before the check, some of these stopped the Studio or never came back) */
+static bool sound_from(const uint8_t *b, size_t n, const char *name, int *frames) {
+    char src[800], dst[800], err[400] = "";
+    snprintf(src, sizeof src, "%s/%s", tmp, name);
+    snprintf(dst, sizeof dst, "%s/damaged.wav", tmp);
+    remove(dst);
+    FILE *f = fopen(src, "wb");
+    if (!f) return false;
+    fwrite(b, 1, n, f);
+    fclose(f);
+    *frames = 0;
+    bool ok = st_audio_import(src, dst, false, false, frames, err, sizeof err);
+    if (ok ? *frames < 1 : (!err[0] || exists(dst))) CHECK(false, "%s: read with sound in it, or refused with a reason and no file (%s)", name, err);
+    return ok;
+}
+static void test_damaged_sounds(void) {
+    char path[800];
+    size_t n;
+    int frames;
+    snprintf(path, sizeof path, "%s/tone.xm", KB_TEST_DATA_DIR);
+    uint8_t *xm = (uint8_t *)slurp(path, &n);
+    CHECK(xm && n == 1320, "tone.xm (%zu bytes)", n);
+    if (xm && n == 1320) {
+        enum { ROW0 = 345, CELL = 5, SAMPLE = 1248 };   /* its cells: note, instrument, volume, effect, its number */
+        uint8_t b[1320];
+#define FRESH memcpy(b, xm, n)
+        FRESH;
+        b[ROW0 + CELL + 3] = 0x0D; b[ROW0 + CELL + 4] = 0x99;
+        CHECK(sound_from(b, n, "break.xm", &frames), "XM: a break to row 99 of 64");
+        FRESH;
+        b[ROW0 + CELL + 3] = 0x0E; b[ROW0 + CELL + 4] = 0x93;
+        CHECK(sound_from(b, n, "retrigger.xm", &frames) && frames > 80000, "XM: a channel's sound started again before it had one");
+        b[ROW0 + CELL + 4] = 0xD0;
+        CHECK(sound_from(b, n, "delay.xm", &frames) && frames > 80000, "XM: a note delayed with no note");
+        FRESH;
+        b[66] = 200;
+        CHECK(sound_from(b, n, "restart.xm", &frames) && frames > 80000, "XM: starting again past its end");
+        FRESH;
+        b[74] = 0; b[SAMPLE + 16] = (uint8_t)-60; b[ROW0 + 4] = 0x47;
+        CHECK(sound_from(b, n, "low.xm", &frames) && frames > 80000, "XM: a note below the lowest");
+        FRESH;
+        b[64] = 0; b[65] = 1;
+        CHECK(sound_from(b, n, "long.xm", &frames), "XM: 256 positions");
+        FRESH;
+        b[SAMPLE + 3] = 0xFF;
+        CHECK(sound_from(b, n, "sample.xm", &frames) && frames > 80000, "XM: a sample of 4 GB in a small file keeps what is there");
+        FRESH;
+        b[ROW0 - 4] = 1;
+        CHECK(!sound_from(b, n, "rows.xm", &frames), "XM: more notes than rows is refused");
+        uint32_t rs = 7;
+        int read = 0;
+        for (int k = 0; k < 120; k++) {
+            FRESH;
+            for (int j = 0; j < 1 + k % 5; j++) { rs = rs * 1664525u + 1013904223u; b[(rs >> 8) % (j % 2 ? n : 120)] = (uint8_t)(rs >> 24); }
+            read += sound_from(b, k % 3 ? n : (rs >> 6) % n, "changed.xm", &frames);
+        }
+        CHECK(read < 120, "XM: 120 changed and cut files, %d read", read);
+#undef FRESH
+    }
+    free(xm);
+    snprintf(path, sizeof path, "%s/tone.mod", KB_TEST_DATA_DIR);
+    uint8_t *mod = (uint8_t *)slurp(path, &n);
+    CHECK(mod && n == 2140, "tone.mod (%zu bytes)", n);
+    if (mod && n == 2140) {
+        uint8_t b[1084 + 64 * 16 * 4 + 32];
+        memcpy(b, mod, n);
+        b[1084 + 4 + 2] = 0x0D; b[1084 + 4 + 3] = 0x99;
+        CHECK(sound_from(b, n, "break.mod", &frames), "MOD: a break to row 99 of 64");
+        memcpy(b, mod, n);
+        b[952 + 100] = 200;
+        CHECK(!sound_from(b, n, "order.mod", &frames), "MOD: pattern 200 is refused");
+        memcpy(b, mod, n);
+        b[20 + 26] = 0x40;
+        CHECK(sound_from(b, n, "loop.mod", &frames), "MOD: a loop that starts past its sample");
+        /* sixteen channels: the tag is "16CH" */
+        memset(b, 0, sizeof b);
+        memcpy(b, mod, 1080);
+        memcpy(b + 1080, "16CH", 4);
+        memcpy(b + 1084, mod + 1084, 4);
+        memcpy(b + 1084 + 64 * 16 * 4, mod + 2108, 32);
+        CHECK(sound_from(b, sizeof b, "sixteen.mod", &frames) && frames > 160000, "MOD: sixteen channels are read (%d frames)", frames);
+        uint32_t rs = 11;
+        int read = 0;
+        for (int k = 0; k < 120; k++) {
+            memcpy(b, mod, n);
+            for (int j = 0; j < 1 + k % 5; j++) { rs = rs * 1664525u + 1013904223u; b[(rs >> 8) % n] = (uint8_t)(rs >> 24); }
+            read += sound_from(b, k % 3 ? n : (rs >> 6) % n, "changed.mod", &frames);
+        }
+        CHECK(read < 120, "MOD: 120 changed and cut files, %d read", read);
+    }
+    free(mod);
+    /* longer than a sound can be in a game (20 minutes): said when it is imported, not when the game is made */
+    uint32_t len = 21 * 60 * 4000;   /* 8-bit, 4000 Hz */
+    uint8_t *w = malloc(44 + len);
+    static const uint8_t head[44] = { 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0,
+                                      0xA0, 0x0F, 0, 0, 0xA0, 0x0F, 0, 0, 1, 0, 8, 0, 'd', 'a', 't', 'a', 0, 0, 0, 0 };
+    if (w) {
+        memcpy(w, head, 44);
+        for (int k = 0; k < 4; k++) w[40 + k] = (uint8_t)(len >> (8 * k));
+        for (uint32_t i = 0; i < len; i++) w[44 + i] = (uint8_t)(i % 9 < 4 ? 100 : 160);
+        CHECK(!sound_from(w, 44 + len, "long.wav", &frames), "a sound of 21 minutes is refused");
+        len = 19 * 60 * 4000;
+        for (int k = 0; k < 4; k++) w[40 + k] = (uint8_t)(len >> (8 * k));
+        snprintf(path, sizeof path, "%s/damaged.wav", tmp);
+        char err[200] = "";
+        kb_sound *ks = sound_from(w, 44 + len, "long.wav", &frames) ? kb_sound_load_wav_file(path, err, sizeof err) : NULL;
+        CHECK(ks && (int)ks->frames == frames, "one of 19 is imported and can be read back: %s", err);
+        kb_sound_free(ks);
+        remove(path);
+    }
+    free(w);
+}
+
 static void test_api(void) {
+    {   /* a script that ends in the middle of a string, as while it is typed: nothing past its end is looked at */
+        static const char *const ends[] = { "x = \"kb", "x = 'a\\", "x = [[kb", "x = [[kb]", "--[[ kb", "x = \"" };
+        for (size_t i = 0; i < sizeof ends / sizeof ends[0]; i++) {
+            size_t l = strlen(ends[i]);
+            char *code = malloc(l + 64);   /* what comes after it would be a warning */
+            memcpy(code, ends[i], l + 1);
+            strcpy(code + l + 1, " kb.nosuch() ");
+            st_api_warning w[4];
+            CHECK(st_api_lint(code, w, 4) == 0, "%s: no warnings from past its end", ends[i]);
+            free(code);
+        }
+    }
     CHECK(st_api_count() > 180, "the API has %d entries", st_api_count());
     static const char *const want[] = { "kb.rectfill", "kb.text", "kb.btnp", "kb.particles", "kb.cycle", "kb.scene.go", "snd:play", "song:play",
                                         "map:solid_at", "game.particles", "game.cutscene", "game.hud_show", "self.x", "on_update", "math.floor" };
@@ -8449,6 +8575,224 @@ static void test_save_safety(void) {
 }
 
 /* small windows, pasting and dropping files, closing without saving, and names while they are typed */
+/* a number typed into a box belongs to what the box was for, whatever is clicked to leave it */
+static void test_ui_typed_numbers(void) {
+    char projects[700], label[64];
+    snprintf(projects, sizeof projects, "%s/projectstyped", tmp);
+    app = st_app_create(fonts, 1.0f, projects);
+    if (!app) return;
+    clock_s = 1700;
+    CHECK(st_app_new_project(app, "Typed"), "a project");
+    for (int i = 0; i < 3; i++) st_project_add_objtype(&app->proj, i == 0 ? "one" : i == 1 ? "two" : "three", ST_BEH_PATROL);
+    st_app_tab(app, ST_TAB_OBJECTS);
+    app->sel_obj = 0;
+    frames(2);
+    int before = app->proj.obj[1].speed;
+    CHECK(click("speed"), "the first object's speed");
+    clear_field();
+    type("77");
+    CHECK(click("two##obj1") && app->sel_obj == 1, "another object is clicked, with no Return");
+    CHECK(app->proj.obj[0].speed == 77 && app->proj.obj[1].speed == before, "the first has the number typed (%d), the second its own (%d)",
+          app->proj.obj[0].speed, app->proj.obj[1].speed);
+    CHECK(click("speed"), "the second's");
+    clear_field();
+    type("55");
+    st_app_shortcut(app, 's', false);
+    CHECK(app->proj.obj[1].speed == 55 && !app->dirty, "Save takes what is typed too (%d)", app->proj.obj[1].speed);
+    CHECK(click("speed"), "again");
+    clear_field();
+    type("44");
+    st_app_shortcut(app, 'z', false);
+    frames(2);
+    CHECK(app->proj.obj[1].speed == 55, "Undo takes it back (%d)", app->proj.obj[1].speed);
+    CHECK(click("speed"), "again");
+    clear_field();
+    type("33");
+    st_app_show(app, ST_VIEW_GUIDE);   /* the page goes away under it */
+    frames(2);
+    app->sel_obj = 2;
+    before = app->proj.obj[2].speed;
+    st_app_show(app, ST_VIEW_OBJECT);
+    frames(2);
+    CHECK(app->proj.obj[2].speed == before, "and it does not turn up in a third (%d)", app->proj.obj[2].speed);
+    /* many boxes: each keeps its own (there was room for 256) */
+    st_event *e = NULL;
+    for (int i = 0; i < 60; i++) {
+        int k = st_project_add_event(&app->proj, ST_OWN_OBJECT, i / 20, ST_TRIG_TIMER);
+        e = &app->proj.ev[k];
+        for (int j = 0; j < 8; j++) e->act[st_event_add_action(e, ST_ACT_SCORE)].a = 1000 + k * 10 + j;
+    }
+    for (int i = 0; i < 3; i++) { st_app_events(app, ST_OWN_OBJECT, i); frames(3); }
+    const char *found = NULL;
+    int last = -1;
+    for (int i = 0; i < app->ui->nreg; i++) {   /* the last score box that can be clicked */
+        int ev, act;
+        char rest[32];
+        if (sscanf(app->ui->reg[i].label, "ev%d_a%d_%31s", &ev, &act, rest) == 3 && app->ui->reg[i].r.y > 150 && app->ui->reg[i].r.y < H - 90) {
+            snprintf(label, sizeof label, "%s", app->ui->reg[i].label);
+            found = label;
+            last = ev * 8 + act;
+        }
+    }
+    CHECK(found && last > 256, "a box after the first 256 (%d)", last);
+    if (found) {
+        CHECK(click(found), "%s", found);
+        clear_field();
+        type("5");
+        frames(3);
+        press_at(W - 8, H / 2);
+        int wrong = 0;
+        for (int i = 0; i < 480; i++) wrong += app->proj.ev[i / 8].act[i % 8].a != (i == last ? 5 : 1000 + i / 8 * 10 + i % 8);
+        CHECK(wrong == 0, "only the one typed in changed (%d are wrong)", wrong);
+    }
+    /* a damaged model is refused, with nothing to undo */
+    snprintf(app->model_path, sizeof app->model_path, "%s/bad.obj", tmp);
+    spit(app->model_path, "v 0 0 0\nf 1 2 3\n");
+    app->sel_model = -1;
+    st_app_save(app);
+    st_app_show(app, ST_VIEW_MODEL);
+    frames(2);
+    int steps_before = app->hist.nundo;
+    CHECK(click("Import##model") && app->proj.nmodel == 0 && app->hist.nundo == steps_before && !app->dirty, "a bad OBJ file changes nothing: %s", app->status);
+    /* the title menu's page shows every kind of item there is (Settings stopped the Studio) */
+    app->proj.menus.title_menu = true;
+    for (int k = 0; k < ST_ITEM_COUNT; k++) {
+        app->proj.menus.nitems = 0;
+        st_menus_add_item(&app->proj.menus, k);
+        st_app_show(app, ST_VIEW_MENUS);
+        frames(2);
+        CHECK(app->view == ST_VIEW_MENUS && app->proj.menus.item[0].kind == k, "a title menu with \"%s\"", st_item_names[k]);
+    }
+    st_app_destroy(app);
+    app = NULL;
+    /* names longer than a cartridge's: the game is still made */
+    st_project p;
+    char out[800], notes[600] = "", err[400] = "", path[900];
+    st_project_init(&p, "The Very Long and Winding Adventures of X\xC3\xA9");
+    snprintf(p.developer, sizeof p.developer, "A developer with a name past forty bytes \xC3\xA9");
+    snprintf(p.version, sizeof p.version, "12345.1.2");
+    snprintf(out, sizeof out, "%s/longname", tmp);
+    CHECK(st_project_export(&p, NULL, out, false, notes, sizeof notes, err, sizeof err), "a long name: made (%s)", err);
+    snprintf(path, sizeof path, "%s/manifest.json", out);
+    size_t len = 0;
+    char *text = slurp(path, &len);
+    kb_cart_manifest *m = calloc(1, sizeof *m);
+    CHECK(text && m && kb_cart_manifest_parse(text, len, m, err, sizeof err) == KB_CART_OK && !strcmp(m->version, "1.0.0"), "and the console takes it: %s", err);
+    CHECK(strstr(notes, "39") != NULL, "which is said: %s", notes);
+    free(m);
+    free(text);
+    st_project_free(&p);
+}
+
+/* the only tile set deleted: its maps are empty, and the game still runs on them */
+static void test_no_tiles(void) {
+    st_project p;
+    st_play *pl = play_template("Platformer", &p);
+    st_play_close(pl);
+    st_project_delete_tileset(&p, 0);
+    char cart[700], err[400] = "", notes[2000];
+    snprintf(cart, sizeof cart, "%s/notiles", tmp);
+    CHECK(p.nts == 0 && st_project_export(&p, NULL, cart, true, notes, sizeof notes, err, sizeof err), "a platformer with no tiles is made: %s", err);
+    pl = st_play_open(cart, NULL, err, sizeof err);
+    if (pl) {
+        hold(pl, 0, 40);
+        hold(pl, BTN(A), 2);
+        hold(pl, BTN(RIGHT), 120);
+    }
+    CHECK(pl && !st_play_failed(pl) && !log_has(pl, "error"), "and runs: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    st_project_free(&p);
+}
+
+/* the console draws sprites of up to 256 pixels: a game with one that big runs, a bigger one is said when it is made */
+static void test_big_sprite(void) {
+    st_project p;
+    char out[700], err[400] = "", notes[300];
+    st_project_init(&p, "Big sprite");
+    int s = st_project_add_sprite(&p, "banner", 256, 256);
+    p.title.sprite = s;
+    p.title.on = true;
+    snprintf(out, sizeof out, "%s/bigsprite", tmp);
+    CHECK(st_project_export(&p, NULL, out, false, notes, sizeof notes, err, sizeof err), "256×256 is made: %s", err);
+    st_play *pl = st_play_open(out, NULL, err, sizeof err);
+    if (pl) hold(pl, 0, 20);
+    CHECK(pl && !st_play_failed(pl), "and runs: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    st_sprite_resize(&p.spr[s], 257, 16);
+    CHECK(!st_project_export(&p, NULL, out, false, notes, sizeof notes, err, sizeof err) && strstr(err, "banner") && strstr(err, "257"), "257 is not: %s", err);
+    st_project_free(&p);
+}
+
+/* a big game: the console's check does not refuse it for the project's own files, which the game does not read */
+static void test_big_game(void) {
+    st_project p;
+    st_play *pl = play_template("Platformer", &p);
+    st_play_close(pl);
+    int m = st_project_add_map(&p, "Huge", 1024, 1024, 0);
+    CHECK(m >= 0, "a map of 1024 by 1024 cells");
+    for (int i = 0; m >= 0 && i < 1024 * 1024; i++) p.map[m].cells[1][i] = (uint16_t)(1 + i % 9);
+    for (int i = 0; i < 250; i++) {
+        int k = st_project_add_event(&p, ST_OWN_GAME, 0, ST_TRIG_TIMER);
+        for (int j = 0; k >= 0 && j < 16; j++) st_event_add_action(&p.ev[k], ST_ACT_SCORE);
+    }
+    char out[700], err[400] = "";
+    snprintf(out, sizeof out, "%s/biggame", tmp);
+    st_publish *r = calloc(1, sizeof *r);
+    CHECK(r && st_publish_game(&p, NULL, out, r, err, sizeof err) && r->problems == 0 && r->kbx[0], "is made: %s%s", err, r && r->nlines ? r->line[0] : "");
+    pl = r ? st_play_open(r->kbx, NULL, err, sizeof err) : NULL;
+    if (pl) hold(pl, 0, 60);
+    CHECK(pl && !st_play_failed(pl), "and runs: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    /* started on the huge map (reading it took more steps than the console gives a game) */
+    p.title.on = false;
+    p.menus.title_menu = false;
+    st_map swap = p.map[0];
+    p.map[0] = p.map[m];
+    p.map[m] = swap;
+    pl = r && st_publish_game(&p, NULL, out, r, err, sizeof err) ? st_play_open(r->folder, NULL, err, sizeof err) : NULL;
+    if (pl) hold(pl, 0, 60);
+    CHECK(pl && !st_play_failed(pl), "and starts on the huge map: %s", pl ? st_play_error(pl) : err);
+    st_play_close(pl);
+    free(r);
+    st_project_free(&p);
+}
+
+/* every sprite, script and map has a file of its own, whatever they are called and however many there are */
+static void test_file_names(void) {
+    st_project p, q;
+    char dir[700], err[300] = "", nm[ST_NAME_MAX], a[48], b[48];
+    /* "sprite" deleted and made again after "sprite 2": both were called sprite-2, and the project could not be saved */
+    st_project_init(&p, "Names");
+    st_project_add_sprite(&p, "sprite", 8, 8);
+    st_project_add_sprite(&p, "sprite 2", 8, 8);
+    st_project_delete_sprite(&p, 0);
+    st_project_unique_sprite_name(&p, "sprite", nm, sizeof nm);
+    st_project_add_sprite(&p, nm, 8, 8);
+    memset(st_sprite_frame(&p.spr[0], 0), 1, 64);
+    memset(st_sprite_frame(&p.spr[1], 0), 3, 64);
+    st_sprite_file_name(&p, 0, a, sizeof a);
+    st_sprite_file_name(&p, 1, b, sizeof b);
+    CHECK(strcmp(a, b), "\"%s\" and \"%s\" have files of their own: %s, %s", p.spr[0].name, p.spr[1].name, a, b);
+    snprintf(dir, sizeof dir, "%s/names.kbproj", tmp);
+    memset(&q, 0, sizeof q);
+    CHECK(st_project_save(&p, dir, err, sizeof err) && st_project_load(&q, dir, err, sizeof err) && st_project_equal(&p, &q), "saved and opened the same %s", err);
+    st_project_free(&q);
+    st_project_free(&p);
+    /* as many as there can be (saving took twice as long with each one more: 40 never ended) */
+    st_project_init(&p, "Many");
+    for (int i = 0; i < ST_MAX_SPRITES; i++) {
+        st_project_unique_sprite_name(&p, i % 3 ? "sprite" : "enemy 2", nm, sizeof nm);
+        int s = st_project_add_sprite(&p, nm, 4, 4);
+        if (s >= 0) memset(st_sprite_frame(&p.spr[s], 0), i % 5, 16);
+    }
+    for (int i = 0; i < ST_MAX_SCRIPTS; i++) st_project_add_script(&p, i % 2 ? "s 2" : "s", i % 3 ? "x = 1" : "y = 2");
+    snprintf(dir, sizeof dir, "%s/many.kbproj", tmp);
+    CHECK(p.nspr == ST_MAX_SPRITES && st_project_save(&p, dir, err, sizeof err) && st_project_load(&q, dir, err, sizeof err) && st_project_equal(&p, &q),
+          "%d sprites and %d scripts are saved and opened the same %s", p.nspr, p.nscript, err);
+    st_project_free(&q);
+    st_project_free(&p);
+}
+
 static void test_ui_care(void) {
     char projects[700], path[1100];
     snprintf(projects, sizeof projects, "%s/projectscare", tmp);
@@ -8662,6 +9006,7 @@ int main(void) {
     RUN(test_song_game);
     RUN(test_ui_song);
     RUN(test_audio_edit);
+    RUN(test_damaged_sounds);
     RUN(test_ui_audio_edit);
     RUN(test_effects);
     RUN(test_ui_effects);
@@ -8697,6 +9042,11 @@ int main(void) {
     RUN(test_ui_large);
     RUN(test_save_safety);
     RUN(test_ui_care);
+    RUN(test_ui_typed_numbers);
+    RUN(test_no_tiles);
+    RUN(test_file_names);
+    RUN(test_big_game);
+    RUN(test_big_sprite);
     char cmd[700];
     snprintf(cmd, sizeof cmd, "rm -rf '%s'", tmp);
     if (!getenv("KB_KEEP_TMP") && system(cmd) != 0) printf("  (could not remove %s)\n", tmp);

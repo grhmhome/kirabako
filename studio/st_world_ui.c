@@ -1224,8 +1224,12 @@ static void import_model(st_app *a) {
     char *dot = strrchr(nm, '.');
     if (dot && dot != nm) *dot = 0;
     char err[300];
-    st_app_change(a);
-    int i = st_project_add_model(&a->proj, nm, text, n, err, sizeof err);
+    int i = st_project_add_model(&a->proj, nm, text, n, err, sizeof err);   /* once to see that it can be read: a refused */
+    if (i >= 0) {                                                           /* file changes nothing, not even Undo */
+        st_project_delete_model(&a->proj, i);
+        st_app_change(a);
+        i = st_project_add_model(&a->proj, nm, text, n, err, sizeof err);
+    }
     free(text);
     if (i < 0) { st_app_message(a, true, "%s", err); return; }
     a->sel_model = i;

@@ -373,22 +373,68 @@ static bool version_ok(const char *v) {   /* 1.2.3 */
     int parts = 0;
     while (*v) {
         if (!isdigit((unsigned char)*v)) return false;
-        while (isdigit((unsigned char)*v)) v++;
+        int digits = 0;
+        while (isdigit((unsigned char)*v)) { v++; digits++; }
         parts++;
-        if (*v == '.') v++;
+        if (digits > 4) return false;
+        if (*v == '.' && v[1]) v++;
         else if (*v) return false;
     }
     return parts == 3;
 }
 
+/* can the console's JSON reader, which has room for less than the Studio's, read the file? */
+static bool console_reads(const char *path) {
+    char *text = malloc((size_t)KB_JSON_MAX_INPUT + 1);
+    FILE *f = text ? fopen(path, "rb") : NULL;
+    size_t n = f ? fread(text, 1, (size_t)KB_JSON_MAX_INPUT + 1, f) : 0;
+    if (f) fclose(f);
+    bool ok = false;
+    if (n > 0 && n <= KB_JSON_MAX_INPUT) {
+        kb_json_doc doc;
+        ok = kb_json_parse(text, n, &doc);
+        kb_json_free(&doc);
+    }
+    free(text);
+    return ok;
+}
+
+/* a name as the console takes it: at most cap - 1 bytes, cut at a whole character, no control characters; true when cut */
+static bool manifest_text(const char *text, const char *none, char *out, size_t cap) {
+    size_t n = 0, len = strlen(text);
+    if (len >= cap) {
+        len = cap - 1;
+        while (len > 0 && ((unsigned char)text[len] & 0xC0) == 0x80) len--;   /* text[len] starts a character */
+    }
+    for (size_t i = 0; i < len; i++) if ((unsigned char)text[i] >= 0x20) out[n++] = text[i];
+    out[n] = 0;
+    if (!n) snprintf(out, cap, "%s", none);
+    return text[len] != 0;
+}
+
 bool st_project_export(const st_project *p, const char *src, const char *dir, bool debug, char *notes, int noteslen, char *err, int errlen) {
     if (notes && noteslen) notes[0] = 0;
+    for (int i = 0; i < p->nspr; i++)      /* (from a project made before the Studio kept to this) */
+        if (p->spr[i].w > ST_SPRITE_DRAWN || p->spr[i].h > ST_SPRITE_DRAWN) {
+            snprintf(err, (size_t)errlen, "The sprite \"%s\" is %d×%d pixels: the console draws sprites of up to %d×%d. Make it smaller on the Art tab, or make two of it",
+                     p->spr[i].name, p->spr[i].w, p->spr[i].h, ST_SPRITE_DRAWN, ST_SPRITE_DRAWN);
+            return false;
+        }
     for (int i = 0; i < p->nsong; i++) {   /* a song that cannot play stops the export, with what to fix */
         char why[300];
         st_song_problems(p, &p->song[i], why, sizeof why);
         if (why[0]) { snprintf(err, (size_t)errlen, "%s", why); return false; }
     }
     if (!st_project_save(p, dir, err, errlen)) return false;
+    /* the project's files the game does not read (it has all of it in game.lua) are left out when they are more than the
+     * console's check takes: it would refuse the game for them */
+    for (int i = -1; i < p->nmap; i++) {
+        char file[48], path[1400];
+        if (i >= 0) st_map_file_name(p, i, file, sizeof file);
+        if (i >= 0) snprintf(path, sizeof path, "%s/maps/%s.json", dir, file);
+        else snprintf(path, sizeof path, "%s/project.json", dir);
+        if (!console_reads(path)) remove(path);
+    }
     /* ---- manifest: a valid id, version and developer whatever was typed */
     char id[64] = { 0 };
     int n = 0;
@@ -398,11 +444,13 @@ bool st_project_export(const st_project *p, const char *src, const char *dir, bo
     }
     if (!n) snprintf(id, sizeof id, "studio.game");
     const char *version = version_ok(p->version) ? p->version : "1.0.0";
-    const char *developer = p->developer[0] ? p->developer : "Unknown";
+    char cart_name[40], developer[40];   /* the longest the console takes */
+    bool cut = manifest_text(p->name, "My Game", cart_name, sizeof cart_name) | manifest_text(p->developer, "Unknown", developer, sizeof developer);
     if (notes && noteslen) {
         char t[300] = "";
         if (strcmp(id, p->id)) snprintf(t + strlen(t), sizeof t - strlen(t), "ID used: %s. ", id);
         if (strcmp(version, p->version)) snprintf(t + strlen(t), sizeof t - strlen(t), "Version used: 1.0.0 (versions look like 1.2.3). ");
+        if (cut) snprintf(t + strlen(t), sizeof t - strlen(t), "The name and developer are shown up to 39 letters long. ");
         snprintf(notes, (size_t)noteslen, "%s", t);
     }
     int start_pal = p->nmap ? p->map[0].pal : 0;
@@ -411,7 +459,7 @@ bool st_project_export(const st_project *p, const char *src, const char *dir, bo
     add(&m, "{\n  \"kirabako\": 1,\n  \"id\": ");
     jstr(&m, id);
     add(&m, ",\n  \"name\": ");
-    jstr(&m, p->name[0] ? p->name : "My Game");
+    jstr(&m, cart_name);
     add(&m, ",\n  \"developer\": ");
     jstr(&m, developer);
     add(&m, ",\n  \"version\": \"%s\",\n  \"description\": ", version);

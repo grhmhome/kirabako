@@ -566,9 +566,10 @@ end
 local LAYERS = { "back", "main", "front" }
 
 local function parse_row(row, out, y, w)
+  if not string.find(row, "[1-9]") then return end   -- nothing on it (a new map is empty): a big map has many of these
   local x = 0
   for v in string.gmatch(row, "[^,]+") do
-    out:set(x, y, tonumber(v) - 1)   -- 0 empty -> -1, tile n + 1 -> n
+    if v ~= "0" then out:set(x, y, tonumber(v) - 1) end   -- 0 empty, tile n + 1 -> n
     x = x + 1
     if x >= w then break end
   end
@@ -625,6 +626,7 @@ local function box(a) return math.floor(a.x) - a.ox + a.hx, math.floor(a.y) - a.
 
 local W3                -- the 3D part (world3d.lua), loaded with the first 3D map
 local load_map_3d       -- (below, with the 3D hooks)
+local NO_TILES = { def = { size = 16, solid = {}, flags = {} } }   -- a project with maps but no tile sets
 
 local function load_map(i)
   local m = G.maps[i]
@@ -632,7 +634,7 @@ local function load_map(i)
   S.w3 = nil
   S.gen = (S.gen or 0) + 1         -- scripts can change maps in the middle of a frame: loops check this
   S.map_index, S.mapdef = i, m
-  S.tileset = tilesets[m.tileset]
+  S.tileset = tilesets[m.tileset] or NO_TILES
   local ts = S.tileset.def.size
   S.ts = ts
   S.layers = {}
@@ -2850,8 +2852,10 @@ local function draw_game()
   draw_backs(false, cx, cy)
   show_tiles()
   kb.camera(cx, cy)
-  S.layers[1]:draw(S.tileset.sheet)
-  S.layers[2]:draw(S.tileset.sheet)
+  if S.tileset.sheet then
+    S.layers[1]:draw(S.tileset.sheet)
+    S.layers[2]:draw(S.tileset.sheet)
+  end
   for _, a in ipairs(actors) do
     if a.alive then
       local draws = has_fn(a, "on_draw")
@@ -2860,7 +2864,7 @@ local function draw_game()
     end
   end
   call_map("on_draw")
-  S.layers[3]:draw(S.tileset.sheet)
+  if S.tileset.sheet then S.layers[3]:draw(S.tileset.sheet) end
   FX.draw(false)   -- particles over the map
   if S.debug_boxes then draw_debug_boxes(cx, cy) end   -- Play in editor's collision boxes (debug games only)
   kb.camera()

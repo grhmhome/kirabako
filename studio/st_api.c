@@ -259,13 +259,15 @@ int st_api_lint(const char *code, st_api_warning *out, int max) {
             char q = c;
             for (i++; code[i] && code[i] != q && code[i] != '\n'; i++)
                 if (code[i] == '\\' && code[i + 1]) i++;
+            if (!code[i]) break;   /* the script ends inside it (being typed) */
             if (code[i] == '\n') line++;
             continue;
         }
         if (c == '[' && code[i + 1] == '[') {
             for (i += 2; code[i] && !(code[i] == ']' && code[i + 1] == ']'); i++)
                 if (code[i] == '\n') line++;
-            if (code[i]) i++;
+            if (!code[i]) break;
+            i++;
             continue;
         }
         bool start = (ident((unsigned char)c)) && (i == 0 || (!ident((unsigned char)code[i - 1]) && code[i - 1] != '.' && code[i - 1] != ':'));

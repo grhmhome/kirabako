@@ -25,7 +25,7 @@ This is the same tutorial as the Studio's **Tutorial** window (bottom right of t
 
 In about an hour you will make a small platform game from nothing: a hero who runs and jumps, berries to collect, a slime to stomp on, a flag at the end of each level, sounds and a title screen. At the end you will have a cartridge that plays on the Kirabako console.
 
-This window stays open while you work. Each step says what to do. Show me opens the right page, and a glowing box shows which button to press. When you have done a step, it is ticked off by itself. Next goes on.
+This window stays open while you work: drag it by its top when it is in the way. Each step says what to do. Show me opens the right page, and a glowing box shows which button to press. When you have done a step, it is ticked off by itself. Next goes on.
 
 You can close this window at any time (your game is kept) and open it again with Tutorial at the bottom right. Save often: Save is at the top, or press Cmd+S.
 
@@ -169,7 +169,7 @@ Click berry on the right and click the map in a few places: put at least three b
 
 *Where: World tab · about 1 minute*
 
-Click your flag tile on the right and paint it once at the far right end of the level, standing on the floor. Reaching it finishes the level.
+Hold the right mouse button and drag the map to the left, to see its other end. Click your flag tile on the right and paint it once at the far right end of the level, standing on the floor. Reaching it finishes the level.
 
 ### Step 19: Play it!
 

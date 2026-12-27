@@ -243,8 +243,10 @@ typedef struct st_app {
 
     /* microui knows sliders by the address of their value, so each gets a fixed one; typed number boxes keep
      * their text here while they are being edited */
-    struct { char key[32]; float v; char text[ST_NAME_MAX]; bool editing; } fields[256];
-    int nfields;
+    struct st_field { char key[64]; float v; char text[ST_NAME_MAX]; bool editing; unsigned drawn; mu_Rect r; } **fields;
+    int nfields, cap_fields, next_field;   /* as many as were ever shown; where the next one asked for probably is */
+    struct st_field *typing;        /* the box being typed in (NULL: none) */
+    unsigned frame_no;
 
     /* scripts and the code editor */
     int sel_script;                 /* -1: the import page */

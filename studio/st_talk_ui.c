@@ -523,8 +523,9 @@ void st_menus_page(st_app *a) {
             } else {
                 static const char *const WHAT[ST_ITEM_COUNT] = {
                     "the first map (with slots: pick one first)", "the last saved game (shown once there is one)",
-                    "a list of the saved games", "", "", "back to the console's Library" };
-                st_note(a, WHAT[it->kind]);
+                    "a list of the saved games", "", "", "back to the console's Library",
+                    "the player's settings (the Player settings page says which)" };
+                st_note(a, it->kind >= 0 && it->kind < ST_ITEM_COUNT && WHAT[it->kind] ? WHAT[it->kind] : "");
             }
             if ((it->kind == ST_ITEM_CONTINUE || it->kind == ST_ITEM_LOAD) && p->menus.saves == 0) {
                 mu_layout_row(ctx, 2, (int[]){ px(a, 20), -1 }, 0);
