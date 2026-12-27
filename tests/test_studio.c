@@ -8645,6 +8645,15 @@ static void test_ui_typed_numbers(void) {
         for (int i = 0; i < 480; i++) wrong += app->proj.ev[i / 8].act[i % 8].a != (i == last ? 5 : 1000 + i / 8 * 10 + i % 8);
         CHECK(wrong == 0, "only the one typed in changed (%d are wrong)", wrong);
     }
+    /* the title menu's page shows every kind of item there is (Settings stopped the Studio) */
+    app->proj.menus.title_menu = true;
+    for (int k = 0; k < ST_ITEM_COUNT; k++) {
+        app->proj.menus.nitems = 0;
+        st_menus_add_item(&app->proj.menus, k);
+        st_app_show(app, ST_VIEW_MENUS);
+        frames(2);
+        CHECK(app->view == ST_VIEW_MENUS && app->proj.menus.item[0].kind == k, "a title menu with \"%s\"", st_item_names[k]);
+    }
     st_app_destroy(app);
     app = NULL;
     /* names longer than a cartridge's: the game is still made */
