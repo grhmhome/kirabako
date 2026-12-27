@@ -67,12 +67,13 @@ done
 cp "$HERE/README.md" "$R/opt/kirabako/README.md" 2>/dev/null || true
 cp "$HERE/uninstall.sh" "$R/opt/kirabako/uninstall.sh"
 [ -f "$HERE/VERSION" ] && cp "$HERE/VERSION" "$R/opt/kirabako/VERSION"
+ARGS="$(grep '^KIRABAKO_ARGS=' "$R/etc/kirabako.conf" 2> /dev/null | tail -n 1)" || true   # written by the owner: it stays
 cat > "$R/etc/kirabako.conf" <<CONF
 # Kirabako on this Raspberry Pi (written by install.sh; run it again to change)
 AUDIO=$AUDIO
 VIDEO=$VIDEO
 # extra options for the kirabako program, e.g. KIRABAKO_ARGS="--scale-mode fill"
-KIRABAKO_ARGS=""
+${ARGS:-KIRABAKO_ARGS=\"\"}
 CONF
 
 # --- the kirabako user (no login), its data folder, and the games folder on the boot partition. If an account
@@ -121,8 +122,11 @@ fi
 # --- boot: quiet text, HDMI mode (backups first, once)
 CMD="$R/boot/firmware/cmdline.txt"
 CFG="$R/boot/firmware/config.txt"
+# without these two files the Pi does not start, and people pull the plug: they are changed in one step, and an empty
+# backup (cut short) does not count as one
+backup() { [ -s "$1.kirabako-backup" ] || { cp "$1" "$1.tmp" && sync && mv -f "$1.tmp" "$1.kirabako-backup"; }; }
 if [ -f "$CMD" ]; then
-    [ -f "$CMD.kirabako-backup" ] || cp "$CMD" "$CMD.kirabako-backup"
+    backup "$CMD"
     line="$(head -n 1 "$CMD.kirabako-backup")"
     out=""
     for tok in $line; do
@@ -136,7 +140,9 @@ if [ -f "$CMD" ]; then
         done
     fi
     [ "$VIDEO" != native ] && out="$out video=HDMI-A-1:${VIDEO}@60"
-    echo "${out# }" > "$CMD"
+    echo "${out# }" > "$CMD.tmp"
+    sync
+    mv -f "$CMD.tmp" "$CMD"
     say "boot options: ${out# }"
 fi
 # Can the kernel start without Raspberry Pi OS's initramfs? That 16 MB image is loaded and unpacked at every
@@ -183,8 +189,11 @@ initramfs_skippable() {
     return 0
 }
 if [ -f "$CFG" ]; then
-    [ -f "$CFG.kirabako-backup" ] || cp "$CFG" "$CFG.kirabako-backup"
-    sed '/^# --- kirabako ---$/,/^# --- end kirabako ---$/d' "$CFG" > "$CFG.tmp"
+    backup "$CFG"
+    # our part of the last time comes out. It may have Windows line ends by now, or (0.1.0) start in the middle of a
+    # line, where the file did not end in a new line; that line gets one ($a\)
+    sed 's/^\(..*\)# --- kirabako ---/\1\n# --- kirabako ---/' "$CFG" | \
+        sed -e '/^# --- kirabako ---[[:space:]]*$/,/^# --- end kirabako ---[[:space:]]*$/d' | sed -e '$a\' > "$CFG.tmp"
     lines=""
     [ "$QUIET" = yes ] && lines="disable_splash=1"
     # boot_delay: no pause before the kernel; initial_turbo: full clock for the first 30 s (within the firmware's
@@ -200,6 +209,7 @@ if [ -f "$CFG" ]; then
     if [ -n "$lines" ]; then
         { echo "# --- kirabako ---"; echo "[all]"; for l in $lines; do echo "$l"; done; echo "# --- end kirabako ---"; } >> "$CFG.tmp"
     fi
+    sync
     mv -f "$CFG.tmp" "$CFG"
 fi
 
@@ -310,5 +320,6 @@ systemctl daemon-reload
 systemctl disable getty@tty1.service > /dev/null 2>&1 || true
 systemctl enable kirabako.service
 udevadm control --reload > /dev/null 2>&1 || true
+sync
 say "done. Restart the Pi (sudo reboot) and it starts in Kirabako."
 say "For the login prompt: Settings > Device > Linux console in Kirabako (or log in over SSH)."

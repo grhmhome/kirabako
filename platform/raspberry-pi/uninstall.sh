@@ -39,7 +39,7 @@ rm -f "$R/etc/systemd/system/kirabako.service" "$R/etc/systemd/system/kirabako-c
       "$R/etc/udev/rules.d/99-kirabako-card.rules" "$R/etc/sudoers.d/kirabako" "$R/etc/kirabako.conf"
 for f in cmdline.txt config.txt; do
     B="$R/boot/firmware/$f.kirabako-backup"
-    if [ -f "$B" ]; then mv -f "$B" "$R/boot/firmware/$f"; fi
+    if [ -s "$B" ]; then mv -f "$B" "$R/boot/firmware/$f"; fi
 done
 rm -rf "$R/opt/kirabako"
 if [ "$PURGE" = yes ]; then
@@ -52,4 +52,5 @@ if [ "$PURGE" = yes ]; then
 fi
 systemctl daemon-reload > /dev/null 2>&1 || true
 udevadm control --reload > /dev/null 2>&1 || true
+sync
 echo "kirabako: removed. The boot partition's kirabako folder (your cartridges and the log) is left in place."

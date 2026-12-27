@@ -361,4 +361,20 @@ rm -f "$R/etc/fstab"
 "$SH" "$B/install.sh" > /dev/null 2>&1
 check "no fstab: install still succeeds" "[ \$? = 0 ] && [ ! -e '$R/etc/fstab' ]"
 
+# --- a config.txt that does not end in a new line, edited on Windows afterwards, or broken by 0.1.0's installer
+C="$R/boot/firmware/config.txt"
+printf '[all]\nenable_uart=1' > "$C"
+"$SH" "$B/install.sh" > /dev/null 2>&1
+check "config without a new line at its end: its last line stays whole" "grep -qx 'enable_uart=1' '$C' && grep -qx -e '# --- kirabako ---' '$C'"
+sed 's/$/\r/' "$C" > "$T/crlf"; cp "$T/crlf" "$C"
+"$SH" "$B/install.sh" > /dev/null 2>&1
+check "with Windows line ends: still one kirabako block" "[ \$(grep -c kirabako '$C') = 2 ]"
+printf '[all]\nenable_uart=1# --- kirabako ---\n[all]\nboot_delay=0\n# --- end kirabako ---\n' > "$C"
+sed -i 's/^KIRABAKO_ARGS=.*/KIRABAKO_ARGS="--scale-mode fill"/' "$R/etc/kirabako.conf"
+: > "$R/boot/firmware/cmdline.txt.kirabako-backup"
+"$SH" "$B/install.sh" > /dev/null 2>&1
+check "a line 0.1.0 broke is mended" "grep -qx 'enable_uart=1' '$C' && [ \$(grep -c kirabako '$C') = 2 ]"
+check "the owner's extra options stay" "grep -qx 'KIRABAKO_ARGS=\"--scale-mode fill\"' '$R/etc/kirabako.conf'"
+check "an empty backup (cut short) is not taken for the boot line" "grep -q 'root=PARTUUID=' '$R/boot/firmware/cmdline.txt' && grep -q 'root=PARTUUID=' '$R/boot/firmware/cmdline.txt.kirabako-backup'"
+
 if [ "$fails" = 0 ]; then echo "Raspberry Pi installer: all checks passed"; else echo "Raspberry Pi installer: $fails failed"; exit 1; fi
