@@ -898,6 +898,17 @@ static void test_memory_is_given_back(void) {
         "function draw() end\n", 3, 600 * 1024);
     CHECK(!e[0] || strstr(e, "out of memory"));
     CHECK_EQ(kb_surface_live_count(), pictures);
+    /* collected so deep inside nested calls that the finalizer cannot be called any more */
+    e = played("deepgc",
+        "local rep = string.rep\n"
+        "local function deep()\n"
+        "  for i = 1, 30 do kb.new_image(9, 9) kb.sheet(kb.new_image(9, 9), 3, 3) kb.new_map(5, 5) kb.particles(3) kb.tone('sine', 99, 0.001) kb.shape.cube(1) end\n"
+        "  for i = 1, 300 do local t = { i, {}, {}, {} } end\n"
+        "  table.sort({ 1, 2 }, function() deep() return false end)\n"
+        "end\n"
+        "function update() collectgarbage() pcall(deep) end\nfunction draw() end\n", 4, 0);
+    CHECK(!e[0]);
+    CHECK_EQ(kb_surface_live_count(), pictures);
     /* what a map's changed looks take counts too */
     kb_session *s = start(lua_cart("looks", "m = {} for i = 1, 200 do m[i] = kb.new_map(1, 1) end collectgarbage()\n"
                                    "function update() for i = 1, 200 do m[i]:show(1, 2) m[i]:show(2, 1) end collectgarbage() end\nfunction draw() end\n"), NULL);
