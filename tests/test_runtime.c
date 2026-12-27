@@ -876,6 +876,37 @@ static void test_nothing_runs_forever(void) {
         "function draw() end\n", 2, 0)[0]);
 }
 
+/* Memory outside Lua: none may be lost when making the Lua object for it, or reading a mesh, fails half way */
+static void test_memory_is_given_back(void) {
+    const int pictures = kb_surface_live_count();
+    const char *e = played("tight",
+        "local hoard, n = {}, 0\n"
+        "function update()\n"
+        "  collectgarbage()\n"
+        "  for i = 1, 400 do\n"   /* a few bytes more used each time: past every size where the picture fits and its object does not */
+        "    hoard[#hoard + 1] = ('%03d'):format(i):rep(40)\n"
+        "    local ok, img = pcall(kb.new_image, 512, 512)\n"
+        "    if not ok then n = n + 1 end\n"
+        "  end\n"
+        "  local bad = setmetatable({}, { __index = function() error('no') end })\n"
+        "  assert(not pcall(kb.new_mesh, { { 0, 0, 0 }, { 1, 0, 0 }, bad }, { { 1, 2, 3 } }))\n"
+        "  assert(not pcall(kb.new_mesh, { { 0, 0, 0 }, { 1, 0, 0 }, 5 }, { { 1, 2, 3 } }))\n"
+        "  assert(not pcall(kb.new_mesh, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } }, { { 1, 2, 4 } }))\n"
+        "  local x1, _, _, x2 = kb.new_mesh({ { -1, 0, 0 }, { 2, 0, 0 }, { 0, 1, 0 } }, { { 1, 2, 3 } }):bounds()\n"
+        "  assert(x1 == -1 and x2 == 2)\n"
+        "end\n"
+        "function draw() end\n", 3, 600 * 1024);
+    CHECK(!e[0] || strstr(e, "out of memory"));
+    CHECK_EQ(kb_surface_live_count(), pictures);
+    /* what a map's changed looks take counts too */
+    kb_session *s = start(lua_cart("looks", "m = {} for i = 1, 200 do m[i] = kb.new_map(1, 1) end\n"
+                                   "function update() for i = 1, 200 do m[i]:show(1, 2) m[i]:show(2, 1) end end\nfunction draw() end\n"), NULL);
+    const size_t before = kb_session_lua_memory(s);
+    run(s, 2);
+    CHECK(kb_session_lua_memory(s) > before + 200 * 2048 && kb_session_lua_memory(s) < before + 200 * 2048 + 100000);
+    kb_session_end(s);
+}
+
 int main(void) {
     snprintf(tmp_root, sizeof tmp_root, "/tmp/kb_runtime_test_%d", (int)getpid());
     mkdirs(tmp_root);
@@ -899,6 +930,7 @@ int main(void) {
     RUN(test_archive_cart);
     RUN(test_lua_3d);
     RUN(test_native);
+    RUN(test_memory_is_given_back);
     RUN(test_nothing_runs_forever);
     RUN(test_errors_nobody_catches);
     RUN(test_freed_objects);

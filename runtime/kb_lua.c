@@ -38,6 +38,7 @@ struct kb_lua {
     bool            timed_out;
     bool            quit;
     bool            started;
+    bool            closing;            /* in lua_close(): what a finalizer makes now would never be collected */
     char            error[640];
     kb_rng          rng;
     uint64_t        ticks;
@@ -284,8 +285,11 @@ static kb_button btnarg(lua_State *L, int i) {
 
 /* ------------------------------------------------------------------ memory held outside Lua */
 /* Pictures, sounds, maps and particle pools live in C memory but count against the cartridge's limit. */
+#define OBJ_ROOM 256   /* for the Lua object that will own the memory: making that must not fail, or nobody would free it */
 static bool ext_fits(lua_State *L, size_t bytes) {
     kb_lua *K = self(L);
+    if (K->closing) return false;
+    bytes += OBJ_ROOM;
     if (K->mem_used + bytes <= K->mem_limit) return true;
     lua_gc(L, LUA_GCCOLLECT);   /* unreferenced resources may free enough */
     return K->mem_used + bytes <= K->mem_limit;
@@ -552,6 +556,7 @@ static int l_sheet(lua_State *L) {
         lua_replace(L, 1);
     }
     kb_surface *img = check_image(L, 1);
+    if (!ext_fits(L, sizeof(kb_sheet))) oom(L, "kb.sheet");
     kb_sheet *sh = kb_sheet_create(img, cw, ch, false);
     if (!sh) luaL_error(L, "kb.sheet: cells of %dx%d do not fit a %dx%d image", cw, ch, img->w, img->h);
     ud_sheet *u = lua_newuserdatauv(L, sizeof *u, 1);
@@ -667,7 +672,12 @@ static int map_show(lua_State *L) {
     int tile = ival(L, 2), as = optival(L, 3, tile);
     if (tile < 0 || tile > KB_TILEMAP_MAX_TILE) luaL_argerror(L, 2, "tiles are 0..1023");
     if (as < -1 || as > KB_TILEMAP_MAX_TILE) luaL_argerror(L, 3, "tiles are -1..1023");
-    kb_tilemap_show(check_map(L)->m, tile, as);
+    ud_map *u = check_map(L);
+    const size_t looks = (KB_TILEMAP_MAX_TILE + 1) * sizeof *u->m->looks;
+    if (!u->m->looks && as != tile && !ext_fits(L, looks)) oom(L, "map:show");
+    const bool had = u->m->looks != NULL;
+    kb_tilemap_show(u->m, tile, as);
+    if (!had && u->m->looks) { u->bytes += looks; ext_add(L, looks); }
     return 0;
 }
 static int map_edges(lua_State *L) { check_map(L)->edges = lua_toboolean(L, 2); return 0; }
@@ -1014,6 +1024,7 @@ static int l_read(lua_State *L) {
     size_t len;
     char err[160];
     if (!kb_cart_read(K->cart, path, &data, &len, err, sizeof err)) return luaL_error(L, "kb.read(\"%s\"): %s", path, err);
+    if (!ext_fits(L, len)) { free(data); oom(L, "kb.read"); }
     lua_pushlstring(L, (const char *)data, len);
     free(data);
     return 1;
@@ -1036,6 +1047,7 @@ static int l_load(lua_State *L) {
     size_t len;
     char *d = K->has_save_dir ? kb_rt_load_save(K->save_dir, kb_cart_info(K->cart)->id, &len) : NULL;
     if (!d) { lua_pushnil(L); return 1; }
+    if (!ext_fits(L, len)) { free(d); oom(L, "kb.load"); }
     lua_pushlstring(L, d, len);
     free(d);
     return 1;
@@ -1286,9 +1298,10 @@ static int l_new_mesh(lua_State *L) {
     luaL_checktype(L, 2, LUA_TTABLE);
     int nv = (int)lua_rawlen(L, 1), nt = (int)lua_rawlen(L, 2);
     if (nv < 3 || nv > 65535 || nt < 1 || nt > KB3D_OBJ_MAX_TRIANGLES) luaL_error(L, "kb.new_mesh: 3..65535 vertices and 1..%d triangles", KB3D_OBJ_MAX_TRIANGLES);
-    if (!ext_fits(L, (size_t)nv * sizeof(kb3d_vertex) + (size_t)nt * 6)) oom(L, "kb.new_mesh");
     kb3d_mesh *m = kb3d_mesh_new(nv, nt);
     if (!m) oom(L, "kb.new_mesh");
+    push_mesh(L, m, "kb.new_mesh");   /* from here on Lua frees it: a vertex's own metatable can raise an error below */
+    ud_mesh *u = lua_touserdata(L, -1);
     bool normals = true;
     for (int i = 0; i < nv; i++) {
         lua_rawgeti(L, 1, i + 1);
@@ -1314,13 +1327,13 @@ static int l_new_mesh(lua_State *L) {
             else lua_pushnil(L);
             lua_Integer ix = lua_tointegerx(L, -1, &ok);
             lua_pop(L, 1);
-            if (!ok || ix < 1 || ix > nv) { kb3d_mesh_free(m); return luaL_error(L, "kb.new_mesh: triangle %d uses a vertex that does not exist", i + 1); }
+            if (!ok || ix < 1 || ix > nv) return luaL_error(L, "kb.new_mesh: triangle %d uses a vertex that does not exist", i + 1);
             m->idx[i * 3 + k] = (uint16_t)(ix - 1);
         }
         lua_pop(L, 1);
     }
     if (!normals) kb3d_mesh_compute_normals(m);
-    push_mesh(L, m, "kb.new_mesh");
+    kb3d_mesh_bounds(m, &u->box[0], &u->box[1]);
     return 1;
 }
 static int mesh_counts(lua_State *L) { kb3d_mesh *m = check_mesh(L, 1); lua_pushinteger(L, m->nv); lua_pushinteger(L, m->ntri); return 2; }

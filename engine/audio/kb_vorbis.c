@@ -44,7 +44,8 @@ kb_sound *kb_sound_load_ogg_mem(const void *data, size_t len, char *err, size_t 
     if (frames == 0) FAIL("Ogg Vorbis: no audio");
     s = calloc(1, sizeof *s);
     if (!s) FAIL("out of memory");
-    s->data = buf;   /* may be up to 2x the decoded length; freed with the sound */
+    int16_t *fit = realloc(buf, frames * (size_t)ch * sizeof(int16_t));   /* the room that was not needed goes back */
+    s->data = fit ? fit : buf;
     buf = NULL;
     s->frames = (uint32_t)frames;
     s->channels = (uint8_t)ch;
