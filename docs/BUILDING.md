@@ -1,11 +1,11 @@
 # Building Kirabako
 
-## macOS (Apple Silicon — Mac mini M4) — simulator + tests
+## macOS (Apple Silicon): simulator and tests
 
 ```sh
 xcode-select --install            # Apple clang, if not already installed
 brew install cmake sdl2
-cd ~/Documents/Kirabako      # your checkout folder (it may still be called "Project Kawaii")
+cd kirabako                      # the folder you cloned or unpacked
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ctest --test-dir build --output-on-failure
