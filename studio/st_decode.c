@@ -42,45 +42,7 @@ static int16_t clamp16(float v) {
     return (int16_t)(v > 32767.0f ? 32767 : v < -32768.0f ? -32768 : v);
 }
 
-static kb_sound *decode_mp3(const uint8_t *bytes, size_t size, char *why, size_t whylen) {
-    drmp3_config cfg;
-    drmp3_uint64 frames = 0;
-    int16_t *pcm = drmp3_open_memory_and_read_pcm_frames_s16(bytes, size, &cfg, &frames, NULL);
-    if (!pcm || frames == 0 || cfg.channels < 1) {
-        drmp3_free(pcm, NULL);
-        snprintf(why, whylen, "no MP3 audio in it");
-        return NULL;
-    }
-    if (frames > UINT32_MAX / 4) frames = UINT32_MAX / 4;
-    int ch = cfg.channels > 2 ? 2 : (int)cfg.channels;
-    int16_t *data = malloc((size_t)frames * (size_t)ch * sizeof *data);   /* the engine's sounds are freed with free() */
-    if (!data) { drmp3_free(pcm, NULL); snprintf(why, whylen, "out of memory"); return NULL; }
-    for (drmp3_uint64 i = 0; i < frames; i++)
-        for (int c = 0; c < ch; c++) data[i * (size_t)ch + (size_t)c] = pcm[i * cfg.channels + (size_t)c];
-    drmp3_free(pcm, NULL);
-    return new_sound(data, (uint32_t)frames, ch, cfg.sampleRate);
-}
-
-static kb_sound *decode_flac(const uint8_t *bytes, size_t size, char *why, size_t whylen) {
-    unsigned int channels = 0, rate = 0;
-    drflac_uint64 frames = 0;
-    int16_t *pcm = drflac_open_memory_and_read_pcm_frames_s16(bytes, size, &channels, &rate, &frames, NULL);
-    if (!pcm || frames == 0 || channels < 1 || rate < 1000 || rate > 384000) {
-        drflac_free(pcm, NULL);
-        snprintf(why, whylen, "no FLAC audio in it (or a kind dr_flac cannot read)");
-        return NULL;
-    }
-    if (frames > UINT32_MAX / 8) frames = UINT32_MAX / 8;
-    int ch = channels > 2 ? 2 : (int)channels;   /* more than two channels: the first two */
-    int16_t *data = malloc((size_t)frames * (size_t)ch * sizeof *data);
-    if (!data) { drflac_free(pcm, NULL); snprintf(why, whylen, "out of memory"); return NULL; }
-    for (drflac_uint64 i = 0; i < frames; i++)
-        for (int c = 0; c < ch; c++) data[i * (size_t)ch + (size_t)c] = pcm[i * channels + (size_t)c];
-    drflac_free(pcm, NULL);
-    return new_sound(data, (uint32_t)frames, ch, rate);
-}
-
-/* grows a stereo buffer while a module plays */
+/* grows a stereo buffer while a file is read or a module plays */
 typedef struct { int16_t *data; size_t frames, cap; } buf;
 static bool add(buf *b, const int16_t *lr, size_t n) {
     if (b->frames + n > b->cap) {
@@ -94,6 +56,64 @@ static bool add(buf *b, const int16_t *lr, size_t n) {
     memcpy(b->data + b->frames * 2, lr, n * 2 * sizeof *lr);
     b->frames += n;
     return true;
+}
+
+/* MP3 and FLAC are read a part at a time and only so far: a few megabytes of them can hold many hours */
+#define DECODE_MAX_S  1800                   /* half an hour (a project's sound can be 20 minutes) */
+#define PART          4096
+
+/* the next part of a file (at most PART frames of `channels`); how many frames, 0 at its end */
+typedef size_t (*next_part)(void *from, int16_t *out);
+static size_t mp3_part(void *from, int16_t *out) { return (size_t)drmp3_read_pcm_frames_s16(from, PART, out); }
+static size_t flac_part(void *from, int16_t *out) { return (size_t)drflac_read_pcm_frames_s16(from, PART, out); }
+
+/* all of it as stereo (more than two channels: the first two; one: both the same); NULL and `why` if not */
+static kb_sound *read_parts(next_part next, void *from, int channels, uint32_t rate, const char *none, char *why, size_t whylen) {
+    int16_t *in = malloc((size_t)PART * (size_t)channels * sizeof *in), lr[PART * 2];
+    buf b = { 0 };
+    bool ok = in != NULL, longer = false;
+    size_t n;
+    while (ok && !longer && (n = next(from, in)) > 0) {
+        for (size_t i = 0; i < n; i++) {
+            lr[i * 2] = in[i * (size_t)channels];
+            lr[i * 2 + 1] = in[i * (size_t)channels + (channels > 1)];
+        }
+        ok = add(&b, lr, n);
+        longer = b.frames / rate >= DECODE_MAX_S;
+    }
+    free(in);
+    if (!ok || longer || !b.frames) {
+        free(b.data);
+        if (longer) snprintf(why, whylen, "it is longer than %d minutes", DECODE_MAX_S / 60);
+        else snprintf(why, whylen, "%s", ok ? none : "out of memory");
+        return NULL;
+    }
+    return new_sound(b.data, (uint32_t)b.frames, 2, rate);
+}
+
+static kb_sound *decode_mp3(const uint8_t *bytes, size_t size, char *why, size_t whylen) {
+    static const char none[] = "no MP3 audio in it";
+    drmp3 *mp3 = malloc(sizeof *mp3);
+    if (!mp3) { snprintf(why, whylen, "out of memory"); return NULL; }
+    kb_sound *s = NULL;
+    if (drmp3_init_memory(mp3, bytes, size, NULL)) {
+        if (mp3->channels >= 1 && mp3->sampleRate >= 1000) s = read_parts(mp3_part, mp3, (int)mp3->channels, mp3->sampleRate, none, why, whylen);
+        else snprintf(why, whylen, "%s", none);
+        drmp3_uninit(mp3);
+    } else snprintf(why, whylen, "%s", none);
+    free(mp3);
+    return s;
+}
+
+static kb_sound *decode_flac(const uint8_t *bytes, size_t size, char *why, size_t whylen) {
+    static const char none[] = "no FLAC audio in it (or a kind dr_flac cannot read)";
+    drflac *flac = drflac_open_memory(bytes, size, NULL);
+    kb_sound *s = NULL;
+    if (flac && flac->channels >= 1 && flac->sampleRate >= 1000 && flac->sampleRate <= 384000)
+        s = read_parts(flac_part, flac, flac->channels, flac->sampleRate, none, why, whylen);
+    else snprintf(why, whylen, "%s", none);
+    drflac_close(flac);
+    return s;
 }
 
 /* ---- modules from anywhere: jar_xm and jar_mod trust the numbers in the file they are given (positions, lengths, loops,

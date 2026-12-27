@@ -236,6 +236,13 @@ bool st_audio_import(const char *src, const char *dst, bool trim, bool normalise
         while (to > from && fabsf(m[to - 1]) < peak * 0.01f) to--;
         if (to <= from) { from = 0; to = n; }
     }
+    long most = ((long)KB_WAV_MAX_BYTES - 44) / 2;   /* the biggest WAV the Studio and the console read */
+    if (most > (long)KB_SOUND_MAX_FRAMES) most = (long)KB_SOUND_MAX_FRAMES;
+    if (to - from > most) {
+        free(m);
+        snprintf(err, (size_t)errlen, "Cannot import %s: it is %ld minutes long; a sound can be up to %ld", src, (to - from) / ST_SOUND_RATE / 60, most / ST_SOUND_RATE / 60);
+        return false;
+    }
     double gain = normalise && peak > 0 ? 0.95 / peak : 1.0;
     int count = (int)(to - from);
     int16_t *pcm = malloc((size_t)count * sizeof *pcm);

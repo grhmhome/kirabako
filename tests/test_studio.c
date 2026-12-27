@@ -5552,6 +5552,26 @@ static void test_damaged_sounds(void) {
         CHECK(read < 120, "MOD: 120 changed and cut files, %d read", read);
     }
     free(mod);
+    /* longer than a sound can be in a game (20 minutes): said when it is imported, not when the game is made */
+    uint32_t len = 21 * 60 * 4000;   /* 8-bit, 4000 Hz */
+    uint8_t *w = malloc(44 + len);
+    static const uint8_t head[44] = { 'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E', 'f', 'm', 't', ' ', 16, 0, 0, 0, 1, 0, 1, 0,
+                                      0xA0, 0x0F, 0, 0, 0xA0, 0x0F, 0, 0, 1, 0, 8, 0, 'd', 'a', 't', 'a', 0, 0, 0, 0 };
+    if (w) {
+        memcpy(w, head, 44);
+        for (int k = 0; k < 4; k++) w[40 + k] = (uint8_t)(len >> (8 * k));
+        for (uint32_t i = 0; i < len; i++) w[44 + i] = (uint8_t)(i % 9 < 4 ? 100 : 160);
+        CHECK(!sound_from(w, 44 + len, "long.wav", &frames), "a sound of 21 minutes is refused");
+        len = 19 * 60 * 4000;
+        for (int k = 0; k < 4; k++) w[40 + k] = (uint8_t)(len >> (8 * k));
+        snprintf(path, sizeof path, "%s/damaged.wav", tmp);
+        char err[200] = "";
+        kb_sound *ks = sound_from(w, 44 + len, "long.wav", &frames) ? kb_sound_load_wav_file(path, err, sizeof err) : NULL;
+        CHECK(ks && (int)ks->frames == frames, "one of 19 is imported and can be read back: %s", err);
+        kb_sound_free(ks);
+        remove(path);
+    }
+    free(w);
 }
 
 static void test_api(void) {
