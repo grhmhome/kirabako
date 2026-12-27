@@ -309,6 +309,17 @@ static void test_samples(void) {
         CHECK(peak(pcm, RATE * 8 / 10, RATE * 9 / 10, 0) > 3000);
         kb_song_free(s);
     }
+    /* also when the loop is a single short wave and the note so high that one step is longer than the loop */
+    json = "{\"kirabako_song\":1,\"length\":96,\"tracks\":[{\"volume\":1,\"instrument\":{\"wave\":\"sample\",\"sample\":"
+           "\"sounds/samples/beep.wav\",\"root\":60,\"attack\":0,\"sustain\":1,\"release\":0.01,\"loop_start\":1000,\"loop_end\":1008},"
+           "\"notes\":\"0 96 108 127\"}]}";
+    s = kb_song_load_json(json, strlen(json), loader, NULL, err, sizeof err);
+    CHECK(s != NULL);
+    if (s) {
+        kb_song_render(s, pcm, RATE);
+        CHECK(peak(pcm, RATE * 8 / 10, RATE * 9 / 10, 0) > 3000);
+        kb_song_free(s);
+    }
     /* a missing sample is an error with its name */
     json = "{\"kirabako_song\":1,\"tracks\":[{\"instrument\":{\"wave\":\"sample\",\"sample\":\"sounds/x.wav\"}}]}";
     s = kb_song_load_json(json, strlen(json), loader, NULL, err, sizeof err);
