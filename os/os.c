@@ -175,9 +175,9 @@ static void system_keys_tick(void) {
     if (!O.dev_info.own_system) return;
     uint32_t now = kb_system_keys(), was = O.sys_prev;
     O.sys_prev = now;
-#define DIR(up, down) (((now & (up)) ? 1 : 0) - ((now & (down)) ? 1 : 0))
-    int keys = DIR(KB_SYS_VOLUME_UP, KB_SYS_VOLUME_DOWN), sound = DIR(KB_SYS_SOUND_UP, KB_SYS_SOUND_DOWN), lamp = DIR(KB_SYS_LIGHT_UP, KB_SYS_LIGHT_DOWN);
-#undef DIR
+#define UP_DOWN(up, down) (((now & (up)) ? 1 : 0) - ((now & (down)) ? 1 : 0))
+    int keys = UP_DOWN(KB_SYS_VOLUME_UP, KB_SYS_VOLUME_DOWN), sound = UP_DOWN(KB_SYS_SOUND_UP, KB_SYS_SOUND_DOWN), lamp = UP_DOWN(KB_SYS_LIGHT_UP, KB_SYS_LIGHT_DOWN);
+#undef UP_DOWN
     int d = keys ? keys : sound ? sound : lamp;
     bool bright = keys ? (now & KB_SYS_MENU) != 0 : !sound;
     int fired = 0;

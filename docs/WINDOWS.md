@@ -54,7 +54,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build &
 Visual Studio's compiler is not supported.
 
 **Tests from Linux:** with Wine installed, `ctest` in the Windows build folder runs every test as a Windows program. If
-Wine stops at once with `free(): invalid pointer`, start it from a clean environment (`env -i PATH="$PATH" HOME="$HOME" ctest`).
+Wine stops at once with `free(): invalid pointer`, start it from a clean environment (`env -i PATH="$PATH" HOME="$HOME" LANG=C.UTF-8 ctest`; without a UTF-8 `LANG`, names with accents fail).
 
 ## How the port is made
 

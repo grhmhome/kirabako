@@ -86,6 +86,7 @@ grep -q "kirabako-run --watch \".*my_Space game\"" "$T/out" || fail "a path with
 says() { want=$1; shift; "$@" > "$T/out" 2>&1 && fail "$* should fail"; grep -q -- "$want" "$T/out" || { cat "$T/out" >&2; fail "$*: does not say: $want"; }; }
 RUN="$B/kirabako-run$KB_EXE"
 says 'run its folder: kirabako-run ".*star-dash"' $KB_EMU "$RUN" --headless "$T/star-dash/game/main.lua"
+mkdir -p "$T/dl"
 says 'a folder with a manifest.json' $KB_EMU "$RUN" --headless "$T/dl"
 says '"A20-30" is not BUTTON@FROM-TO' $KB_EMU "$RUN" --headless --press "UP@1-2,A20-30" "$T/star-dash"
 says 'need --headless' $KB_EMU "$RUN" --press "A@1-2" "$T/star-dash"

@@ -1,5 +1,6 @@
 /* Kirabako OS: library + settings models, persistence, and full UI sessions driven by scripted input
  * on the headless HAL (every frame validated against the five-colour rule). */
+#include <sys/stat.h>
 #include "kb_test.h"
 #include "os.h"
 #include "os_themes.h"
@@ -403,11 +404,10 @@ static void test_text_wrap(void) {
 /* a save that fails leaves the old file, and the owner is told */
 static void test_failed_save_keeps_the_old_file(void) {
     fresh_data();
-    char tmp[256], cmd[600];
+    char tmp[256];
     put_data("settings.cfg", "theme = Ocean\nmaster = 4\n");
     snprintf(tmp, sizeof tmp, "%s/settings.cfg.tmp", DATA);   /* a folder in the way of the temporary file: writing fails */
-    snprintf(cmd, sizeof cmd, "mkdir '%s'", tmp);
-    CHECK(system(cmd) == 0);
+    CHECK(mkdir(tmp, 0755) == 0);
     reset_script();
     tap(B(UP)); tap(B(A)); idle(3);          /* Settings */
     tap(B(DOWN)); tap(B(A)); idle(3);        /* Sound */
