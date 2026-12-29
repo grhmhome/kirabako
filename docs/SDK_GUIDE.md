@@ -70,11 +70,12 @@ star-dash/
 ## 3. The loop: edit, run, check
 
 1. Keep `kirabako-run --watch star-dash` open and edit: it starts the game again whenever a file in the folder is saved
-   (Lua, pictures, maps, the manifest, a C library that `make` has built). Without `--watch`, **F5** in the window does the
+   (Lua, pictures, maps, the manifest, a C library that `make` has built), with the same random numbers as before, so what
+   changes is what you changed. Without `--watch`, **F5** in the window does the
    same. Errors appear on the console screen and in the terminal with the file and line; `kb.log(...)` / `print(...)` go to
    the terminal.
-2. `kirabako-pack check star-dash` before you share anything: it decodes every picture, sound, map and model, and
-   reports problems with names.
+2. `kirabako-pack check star-dash` before you share anything: it decodes every picture, sound, map, song and model,
+   compiles every Lua file without running it, and reports problems with names.
 3. Try it inside the real OS: `kirabako-sim --card star-dash` puts it in the simulator's SD card slot (Cmd/Ctrl + I
    inserts and removes the card). Launching asks for confirmation, and pulling the card closes the game, like on a
    device.
@@ -96,7 +97,8 @@ it a folder for them.
 `--wav FILE` records the sound, and `--report` prints the time a frame takes. `kirabako-project` does the same service for Studio
 projects: see [STUDIO_FILES.md](STUDIO_FILES.md).
 
-`--press` holds buttons over frame ranges (`BUTTON@FROM-TO`, inclusive); `--press-file` reads the same list from a
+`--press` holds buttons over frame ranges (`BUTTON@FROM-TO`, inclusive; the first frame is 0, when `kb.frame()` is 1, so
+`A@10-12` is down while `kb.frame()` is 11 to 13); `--press-file` reads the same list from a
 file (commas, spaces or new lines), handy for long recorded runs. `--validate-every-frame` fails if any frame breaks
 the five-colour rule; `--seed N` makes `kb.rnd` repeatable. With the same seed and input, a cartridge draws the
 same pixels on every Kirabako (the maths is deterministic), so a screenshot or a checksum makes a good regression

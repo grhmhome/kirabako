@@ -31,7 +31,7 @@ The Studio turns events into Lua (Show as Lua on the Events page, and events.lua
 Runs once: for the game when a new game starts, for a map each time the map starts (going to it, or Restart this map in the pause menu), for an object when it appears (placed on the map, or made by an action or a script).
 
 **For:** the game, maps and objects.  
-**For example:** A map that shows "Find the three keys!" when it starts; a game that sets the variable lives to 3.
+**For example:** A map that shows "Find the three keys!" when it starts; a game that sets the variable keys to 3.
 
 The Lua (in an object's events, with one action, Add to the score 10):
 

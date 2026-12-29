@@ -18,6 +18,13 @@
 - Things drawn, placed or checked against a map very far away no longer freeze or draw nonsense.
 - High notes of samples with a very short loop hold.
 - `kirabako-pack` keeps the old `.kbx` when the disk is full. `kirabako-convert` says why it cannot write a file.
+- `kirabako-pack check` compiles every Lua file, loads every song and looks at every library of a C game: what passes also starts.
+- A cartridge packed inside its own folder (`make kbx`) is no longer packed into the next one.
+- A setting that does not exist (`colour` for `colors`) in `fx:emit`, `kb.material` or `kb.scene.go` stops the game and names the right one, as
+  the guide always said.
+- `kirabako-run --frames -5` and other numbers that are none are refused.
+- `kb.get_palette()` tells the five colours in use.
+- The guides say what C games really do: they start like any other, without a warning, and a crash in one ends the console program.
 - A new test, `test_fuzz_lua`, calls the whole Lua API with nonsense.
 
 ### Kirabako Studio
@@ -25,6 +32,9 @@
 - Objects and World always open from their tabs, also when an events page was left open there.
 - Long menus stay inside the window and scroll; Escape closes them. Music lists show songs and tunes first.
 - A renamed script stays with the maps that use it, and the Scripts page says which maps those are.
+- The player's high contrast stays on when a script changes the colours.
+- *Try again* and *Restart this map* give back the score and the variables the player came with, so nothing counts twice.
+- The Variables page and Find show where lives and the Game over are (Menus & text).
 - Menus & text no longer stops the Studio when the title menu has a Settings item, as in every template.
 - Projects with many sprites save quickly. Similar names ("hero", "hero 2") never share a file.
 - A number typed into a box always goes to the object it was typed for.

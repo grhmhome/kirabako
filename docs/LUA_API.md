@@ -26,7 +26,7 @@ end
 
 The screen is **240 × 240** (`kb.W`, `kb.H`). Colours are palette slots **0 to 4**; `-1` (`kb.TRANSPARENT`) means
 "see-through" where that makes sense. Coordinates may be fractional; they are rounded down. Any wrong argument (a
-colour 7, an unknown button, a missing file) stops the cartridge with an error screen that names the file and line.
+colour 7, an unknown button, a missing file, a setting that does not exist such as `colour` for `colors`) stops the cartridge with an error screen that names the file and line.
 Drawing outside the screen, or a sheet cell that does not exist, is not an error: nothing is drawn.
 
 In the tables, `[...]` marks what may be left out: `kb.text(s, x, y [, c [, scale]])` can be called with three, four or
@@ -76,6 +76,7 @@ Scenes are an optional way to organise screens. Once a scene is active, its func
 |---|---|
 | `kb.palette(name)` | Use a built-in theme (`"Kawaii"`, `"Midnight"`, ...). |
 | `kb.palette({"#RRGGBB", ...})` | Use your own five colours. |
+| `kb.get_palette()` | The five colours in use, as `{"#rrggbb", ...}`: a theme's too. Needs engine 0.1.1. |
 | `kb.cycle(first, last, frames [, dir])` | Rotate slots `first..last` every `frames` frames. Returns a handle (up to 4 at once). |
 | `kb.cycle_stop([handle])` | Stop one cycle (its colours stay where they turned to), or all (every colour back in its slot). |
 | `kb.backdrop(c)` | Slot shown wherever the final picture is see-through (default 0). |

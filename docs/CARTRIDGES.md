@@ -23,7 +23,7 @@ LANTERN-HOP/
 Folders are handy while you develop; `.kbx` files are handy to copy around. Make one with:
 
 ```sh
-kirabako-pack check games/cartridges/lantern-hop     # checks the manifest and decodes every asset
+kirabako-pack check games/cartridges/lantern-hop     # checks the manifest, every asset and every song, and compiles every Lua file
 kirabako-pack pack  games/cartridges/lantern-hop     # writes games/cartridges/lantern-hop.kbx
 kirabako-pack unpack lantern-hop.kbx my-copy         # a .kbx as a folder again (default: lantern-hop beside it)
 kirabako-run        games/cartridges/lantern-hop     # plays it straight away, without the OS
@@ -35,7 +35,8 @@ already has something in it.
 ### File names
 
 Names inside a cartridge may use letters, digits, `.`, `_` and `-`, with `/` between folders, at most 127 characters
-in all. Hidden files (starting with `.`, such as `.DS_Store`) are left out when packing. Links are not allowed.
+in all. Hidden files (starting with `.`, such as `.DS_Store`) and `.kbx` files (cartridges packed earlier) are left out when
+packing. Links are not allowed.
 Upper and lower case are different (`Hero.png` is not `hero.png`), the same on every console.
 
 ## manifest.json
@@ -121,8 +122,8 @@ simulator's Library for you, following the rules below.)
 The console looks for cartridges at the top of the card, and if there are none there, in a `kirabako` folder on it.
 A card can also *be* a single cartridge (its manifest at the top).
 
-**A** asks *"Play Lantern Hop?"* first, and only starts the software when you choose YES. Native software gets a
-second sentence: *"... is native software and is NOT sandboxed. Run it?"*.
+**A** asks *"Play Lantern Hop?"* first, and only starts the software when you choose YES. The question is the same for
+native (C) software; what that means is [below](#native-cartridges).
 
 **You can take the card out at any time**, like a game card. When nothing from it is running, the console has no
 files open on it (scanning reads the manifest and icon and closes them again), so the slot simply goes back to
@@ -173,7 +174,8 @@ call goes through the `kb_native_api` table it receives (`engine/include/kirabak
 across engine updates with the same ABI number. A complete example is in `sdk/native-template/`.
 
 **C and Lua cartridges both run out of the box**: the console, the simulator, `kirabako-run` and Kirabako Studio
-start a native cartridge like any other ("Play …?").
+start a native cartridge like any other ("Play …?"), with no extra warning. A crash in one ends the console program it runs
+in: the console starts again by itself and says which game it was; the simulator and `kirabako-run` close.
 
 > **Native code is not sandboxed.** It runs with the same rights as the console itself and can read or delete files,
 > use the network, or crash the console. Only run native cartridges from people you trust; Lua cartridges are the

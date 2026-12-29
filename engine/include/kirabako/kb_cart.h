@@ -94,11 +94,13 @@ bool kb_cart_present(const kb_cart *c);
 /* Is this path a cartridge candidate (a folder holding manifest.json, or a *.kbx file)? */
 bool kb_cart_candidate(const char *path);
 
-/* Pack a cartridge folder into a .kbx archive (validates the manifest and every path first). */
+/* Pack a cartridge folder into a .kbx archive (validates the manifest and every path first). Hidden files and .kbx files
+ * (cartridges packed earlier, such as this one's own last result) are left out. */
 bool kb_cart_pack(const char *folder, const char *out_kbx, char *err, size_t errlen);
 
-/* Checks a cartridge (folder or .kbx) the way the console reads it: the manifest, every file name, and every asset
- * decoded (PNG, WAV/OGG, CSV, JSON, OBJ, Lua source). Each finding goes to `fn` (may be NULL): OK and OTHER per file
+/* Checks a cartridge (folder or .kbx) the way the console reads it: the manifest, every file name, every asset
+ * decoded (PNG, WAV/OGG, CSV, songs and other JSON, OBJ), every Lua file compiled, every native library's machine
+ * (in the runtime library, which has Lua: runtime/kb_cart_check.c). Each finding goes to `fn` (may be NULL): OK and OTHER per file
  * (`text`: what it is), WARNING (rel ""), PROBLEM (what is wrong). Returns the number of problems; *files (may be
  * NULL) gets the number of files checked. Used by kirabako-pack and Kirabako Studio. */
 typedef enum { KB_CHECK_OK, KB_CHECK_OTHER, KB_CHECK_WARNING, KB_CHECK_PROBLEM } kb_check_kind;

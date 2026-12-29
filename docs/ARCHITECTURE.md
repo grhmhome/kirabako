@@ -17,7 +17,7 @@ specification is unrealistic, ambiguous or self-conflicting together with the co
 | Platform layer | `kb_hal` vtable: `sdl2` backend (macOS, Linux/Pi) and `headless` backend (tests, CI, screenshots). Future: `kmsdrm-direct`, `spi-lcd` (ST7789 240×240). | Game/engine code never includes SDL or Pi headers. |
 | Language / build | C11, CMake ≥ 3.16, warnings-as-errors in CI. | Spec requirement; widely supported toolchains on macOS (Apple clang) and Raspberry Pi OS (gcc). |
 | Scripting | Lua 5.4, vendored, sandboxed (no `io`, `os`, `package`, `debug`, `load` of bytecode), custom allocator memory cap, instruction-count hook. | Milestone 5. |
-| Native games | Built as a **shared library** (`.dylib` on macOS, `.so` on Linux) exposing a fixed C ABI, loaded by a separate **`kirabako-runtime` process** launched by the OS shell. | Same game source runs in simulator and on hardware. Separate process means a crashing game cannot take down the OS, and gives a place to apply Linux restrictions. |
+| Native games | Built as a **shared library** (`.dylib` on macOS, `.so` on Linux) exposing a fixed C ABI, loaded into the console's own process. (The plan was a separate `kirabako-runtime` process; it was not built.) | Same game source runs in simulator and on hardware. A crash in a native game does end the console program: on a console it is started again and names the game; in the simulator it closes. |
 | Target OS image | **Raspberry Pi OS Lite 64-bit (Debian 13 "Trixie")**, booting to a systemd service that runs `kirabako-os` on KMS/DRM — no X11/Wayland. | Pi 3B is ARMv8; 64-bit Lite is the best-supported route. ARM32 stays optional. |
 
 ---
@@ -156,7 +156,7 @@ Cartridges are **untrusted input**.
 | Path traversal | Every manifest path is normalised; `..`, absolute paths, backslashes, NUL bytes and symlinks escaping the cartridge root are rejected (`openat` + `O_NOFOLLOW` walk). |
 | Malicious images/audio | Runtime formats are simple (`.kbi`, WAV PCM, OGG via stb_vorbis) with bounds-checked loaders and size caps. PNG decoding happens only in SDK tools on the developer's machine. |
 | Shell scripts / commands | No field is ever passed to a shell. There is no `exec` of arbitrary files. |
-| Native code | **Not sandboxed by default — and we say so.** `noexec` mounts mean a native `.so` must be copied to an internal staging directory after validation (ELF header, machine type `EM_AARCH64`, `ET_DYN`, size cap) and after the user confirms. Planned hardening (M9+): run `kirabako-runtime` as a dedicated `kirabako-game` user with a seccomp filter, Landlock filesystem rules (read-only cartridge, write-only save dir), no network namespace, and rlimits. Optional Ed25519 signature verification with a "trusted developers" key list; unsigned native cartridges show a warning. On macOS the simulator runs native games **unsandboxed**, and the documentation states that plainly. |
+| Native code | **Not sandboxed by default — and we say so.** `noexec` mounts mean a native `.so` is copied to an internal staging directory after validation (ELF header, machine type, `ET_DYN`, size cap, every part present). It starts like any cartridge, after the usual "Play …?", without a warning of its own; developer mode → Cartridges can refuse native software altogether. It runs in the console's own process with the console's rights. Ideas for later, none of them built: a process and user of its own with a seccomp filter, Landlock rules and rlimits; signatures. On macOS the simulator runs native games **unsandboxed**, and the documentation states that plainly. |
 | Lua resource abuse | Memory cap via custom allocator, instruction-count hook watchdog, only whitelisted libraries, file access only through the `kw.fs` API rooted in the cartridge (read) and the save dir (write). |
 | Removal mid-game | Assets are loaded into RAM at launch, so no file is held open during gameplay. Removal → the runtime receives an event, and the game is asked to save to internal storage and exit. |
 
@@ -183,8 +183,8 @@ Cartridges are **untrusted input**.
    240×240 panels (ST7789) is listed under future backends.
 3. **"Final framebuffer contains transparency"**: a displayed pixel must have a colour. Transparency → backdrop slot at resolve time (§3).
 4. **CRT/scanline effects vs "no extra colours"**: effects are host-only, after validation (§3).
-5. **`noexec` read-only mounts vs native cartridges**: copy-to-staging after validation and confirmation (§6).
-6. **"Sandboxed native apps"**: no sandbox in M1–M8. Planned Linux hardening in M9+. The documentation never claims isolation that does not exist.
+5. **`noexec` read-only mounts vs native cartridges**: copy-to-staging after validation (§6).
+6. **"Sandboxed native apps"**: there is no sandbox, and no separate process. The documentation never claims isolation that does not exist.
 7. **Lighting + textures with 5 colours**: shade LUT + ordered dithering (§3); quality expectations are documented in the M6 tutorial.
 8. **ARM32**: optional and lower priority, given the vc4 issue on 32-bit Trixie (§2).
 9. **Keyboard defaults** in the spec (`A` key → L button, `C` key → C button, Right Shift → Select) are adopted exactly. There are no collisions. They can be remapped via `input.cfg`.

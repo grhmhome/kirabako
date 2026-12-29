@@ -37,7 +37,7 @@ static const st_evdoc TRIGGERS[ST_TRIG_COUNT] = {
         "Restart this map in the pause menu), for an object when it appears (placed on the map, or made by an action "
         "or a script).",
         "",
-        "A map that shows \"Find the three keys!\" when it starts; a game that sets the variable lives to 3." },
+        "A map that shows \"Find the three keys!\" when it starts; a game that sets the variable keys to 3." },
     [ST_TRIG_FRAME] = {
         "Runs 60 times every second, while the game is being played (not on the title screen, in a menu or during "
         "a talk). Use it with Only if, or it does its actions all the time.",

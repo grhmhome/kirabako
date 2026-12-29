@@ -129,6 +129,12 @@ if [ -z "$KB_EMU" ]; then
   kill $pid
 fi
 
+# --- numbers that are not: refused at once, not a game that never ends
+for bad in -5 abc 0 3x ""; do
+  if $KB_EMU "$B/kirabako-run$KB_EXE" --headless --frames "$bad" "$SRC/games/cartridges/ring-run" > /dev/null 2> "$T/err"; then fail "--frames '$bad' was accepted"; fi
+  grep -q "whole number" "$T/err" || fail "--frames '$bad': does not say why"
+done
+
 # --- kirabako-pack unpack: a .kbx becomes the folder it was made from, and packs to the same bytes again
 U="$T/un pack"   # a space in the path
 mkdir -p "$U"

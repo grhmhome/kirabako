@@ -37,7 +37,7 @@ end
 | Shapes | `kb.cls([c])` `kb.pset(x, y, c)` `kb.pget(x, y)` `kb.line(x0, y0, x1, y1, c)` `kb.rect(x, y, w, h, c)` `kb.rectfill(x, y, w, h, c)` `kb.circ(x, y, r, c)` `kb.circfill(x, y, r, c)` `kb.tri(x0, y0, x1, y1, x2, y2, c)` |
 | Text | `kb.text(s, x, y [, c [, scale]])` `kb.textc(s, cx, y [, c [, scale]])` `kb.textwidth(s [, scale])` |
 | How things are drawn | `kb.camera([x, y])` `kb.clip([x, y, w, h])` `kb.pal([from, to])` `kb.fillp([pattern [, alt]])` `kb.dither(level)` `kb.transition(kind, t [, color])` |
-| Palette | `kb.palette(name)` `kb.palette({"#RRGGBB", ...})` `kb.cycle(first, last, frames [, dir])` `kb.cycle_stop([handle])` `kb.backdrop(c)` |
+| Palette | `kb.palette(name)` `kb.palette({"#RRGGBB", ...})` `kb.get_palette()` `kb.cycle(first, last, frames [, dir])` `kb.cycle_stop([handle])` `kb.backdrop(c)` |
 | Buttons | `kb.btn(b)` held · `kb.btnp(b)` just pressed · `kb.btnr(b)` just released · `kb.btnrep(b)` pressed, then repeating |
 | Pictures | `kb.image(path)` `kb.new_image(w, h)` `kb.target([img])` `img:width()` `img:height()` `img:draw(x, y [, flip])` `img:region(sx, sy, sw, sh, x, y [, flip])` `img:scaled(sx, sy, sw, sh, x, y, w, h [, flip])` `img:rotated(cx, cy, angle [, scale [, flip]])` `img:pget(x, y)` `img:pset(x, y, c)` |
 | Sprites | `kb.sheet(img_or_path, w, h)` `kb.spr(sheet, n, x, y [, flip [, wc, hc]])` `sheet:draw(n, x, y [, flip [, wc, hc]])` `sheet:count()` `sheet:cell_size()` |

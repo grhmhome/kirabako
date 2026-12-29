@@ -42,7 +42,8 @@ static void name(hits *hs, const char *nm, const char *kind, int view, int index
 
 static const struct { const char *name; st_view v; } PAGES[] = {
     { "Start here", ST_VIEW_GUIDE }, { "Game settings", ST_VIEW_SETTINGS }, { "Title & end screens", ST_VIEW_SCREENS }, { "Best scores", ST_VIEW_SCREENS },
-    { "Variables", ST_VIEW_VARS }, { "Dialogue", ST_VIEW_DIALOGUE }, { "Menus & text", ST_VIEW_MENUS }, { "Player settings", ST_VIEW_PLAYER },
+    { "Variables", ST_VIEW_VARS }, { "Dialogue", ST_VIEW_DIALOGUE }, { "Menus & text", ST_VIEW_MENUS }, { "Lives and game over", ST_VIEW_MENUS },
+    { "Pause menu", ST_VIEW_MENUS }, { "Saved games", ST_VIEW_MENUS }, { "Player settings", ST_VIEW_PLAYER },
     { "Languages", ST_VIEW_LANGS }, { "HUD", ST_VIEW_HUD }, { "Tile flags", ST_VIEW_FLAGS }, { "Export", ST_VIEW_EXPORT }, { "Learn Lua", ST_VIEW_LEARN },
     { "Import audio or MIDI", ST_VIEW_AUDIO }, { "Import a script", ST_VIEW_IMPORT }, { "Import a 3D model", ST_VIEW_MODEL },
 };

@@ -1113,7 +1113,8 @@ static const help_text HELP[ST_VIEW_COUNT] = {
         "for objects in your Studio games, part 3 builds a whole game in four steps. The Lua cheat sheet (bottom right) "
         "is there whenever you need it." },
     [ST_VIEW_VARS] = { "Variables",
-        "A variable is a named number the game remembers, like coins, keys or lives. Events change it (Set a variable, "
+        "A variable is a named number the game remembers, like coins, keys or stars (lives are ready-made: Menus & text, "
+        "Lives; the game over comes with them). Events change it (Set a variable, "
         "Add to a variable) and check it (only if coins is at least 3). Scripts use game.var(\"coins\") and "
         "game.set_var(\"coins\", 3). Show on screen puts it under the score while you play. Every new game starts each "
         "variable at its start value." },

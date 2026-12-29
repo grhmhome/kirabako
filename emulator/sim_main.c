@@ -12,6 +12,18 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* "300", and nothing else: no sign, no letters after it */
+static bool whole_number(const char *s, uint64_t least, uint64_t most, uint64_t *out) {
+    uint64_t v = 0;
+    if (!s[0]) return false;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9' || v > (UINT64_MAX - (uint64_t)(*s - '0')) / 10) return false;
+        v = v * 10 + (uint64_t)(*s - '0');
+    }
+    *out = v;
+    return v >= least && v <= most;
+}
+
 static void usage(void) {
     printf("kirabako-sim %s (%s-%s)\n"
            "usage: kirabako-sim [options]\n"
@@ -44,7 +56,7 @@ static void usage(void) {
            "  --frames N              exit after N frames\n"
            "  --screenshot FILE       write the final frame as PNG on exit\n"
            "  --validate-every-frame  validate the palette every frame; exit 1 on any violation\n"
-           "  --export-palettes DIR   write the 18 themes as .hex files and exit\n"
+           "  --export-palettes DIR   write the 36 themes as .hex files and exit\n"
            "  --list-themes           print the built-in themes and exit\n"
            "hotkeys: F1 HUD  F2 debugger  F3 debugger page  F4 rebind keys  F5 reset\n"
            "         F6 scale mode  F7 scanlines/CRT  F8 rotate  F9 pause  F10 power\n"
@@ -117,7 +129,7 @@ int main(int argc, char **argv) {
         }
         else if (!strcmp(a, "--validate-every-frame")) { validate_all = true; cfg.validate = KB_VALIDATE_EVERY_FRAME; }
         else if (!strcmp(a, "--theme")) { NEED(); theme = next; }
-        else if (!strcmp(a, "--scale")) { NEED(); cfg.hal_config.window_scale = atoi(next); }
+        else if (!strcmp(a, "--scale")) { uint64_t v; NEED(); if (!whole_number(next, 1, 32, &v)) { fprintf(stderr, "%s: a whole number from 1 to 32, not \"%s\"\n", a, next); return 2; } cfg.hal_config.window_scale = (int)v; }
         else if (!strcmp(a, "--display")) {
             NEED();
             int w = 0, h = 0;
@@ -132,7 +144,7 @@ int main(int argc, char **argv) {
             else if (!strcmp(next, "fill") || !strcmp(next, "fit")) cfg.present.scale_mode = KB_SCALE_FIT;
             else { fprintf(stderr, "unknown scale mode '%s'\n", next); return 2; }
         }
-        else if (!strcmp(a, "--frames")) { NEED(); cfg.max_frames = (uint64_t)strtoull(next, NULL, 10); }
+        else if (!strcmp(a, "--frames")) { uint64_t v; NEED(); if (!whole_number(next, 0, 1000000000000, &v)) { fprintf(stderr, "%s: a whole number from 0 to 1000000000000, not \"%s\"\n", a, next); return 2; } cfg.max_frames = v; }
         else if (!strcmp(a, "--screenshot")) { NEED(); cfg.screenshot_at_exit = next; }
         else if (!strcmp(a, "--screenshot-dir")) { NEED(); cfg.screenshot_dir = next; }
         else if (!strcmp(a, "--input-config")) { NEED(); cfg.hal_config.input_config_path = next; }

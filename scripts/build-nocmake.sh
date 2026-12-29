@@ -20,9 +20,9 @@ ENGINE=("$ROOT/engine/core/kb_core.c" "$ROOT/engine/core/kb_png.c" "$ROOT/engine
         "$ROOT/engine/graphics/kb_surface.c" "$ROOT/engine/graphics/kb_gfx2d.c" "$ROOT/engine/debug/kb_debug.c"
         "$ROOT/engine/input/kb_input.c" "$ROOT/engine/hal/hal_common.c" "$ROOT/engine/hal/hal_headless.c"
         "$ROOT/engine/hal/kb_handheld.c" "$ROOT/engine/core/kb_device.c"
-        "$ROOT/engine/core/kb_json.c" "$ROOT/engine/core/kb_cart.c" "$ROOT/engine/core/kb_cart_check.c" "$ROOT/engine/graphics/kb_image.c" "$ROOT/engine/graphics/kb_png_write.c"
+        "$ROOT/engine/core/kb_json.c" "$ROOT/engine/core/kb_cart.c" "$ROOT/engine/graphics/kb_image.c" "$ROOT/engine/graphics/kb_png_write.c"
         "$ROOT/engine/game/kb_game.c" "$ROOT/engine/audio/kb_vorbis.c"
-        "$ROOT/runtime/kb_runtime.c" "$ROOT/runtime/kb_lua.c" "$ROOT/runtime/kb_native.c" "$ROOT/runtime/kb_rt_assets.c" "$ROOT/runtime/kb_mark.c")
+        "$ROOT/runtime/kb_runtime.c" "$ROOT/runtime/kb_lua.c" "$ROOT/runtime/kb_native.c" "$ROOT/runtime/kb_rt_assets.c" "$ROOT/runtime/kb_mark.c" "$ROOT/runtime/kb_cart_check.c")
 [ "$OS" = linux ] && ENGINE+=("$ROOT/engine/hal/hal_linuxdev.c")
 ENGINE+=("$ROOT/os/os.c" "$ROOT/os/os_ui.c" "$ROOT/os/os_library.c" "$ROOT/os/os_settings.c" "$ROOT/os/os_carts.c" "$ROOT/os/os_themes.c" "$ROOT/os/os_bench.c"
          "$ROOT/os/apps/palette_lab.c" "$ROOT/os/apps/palette_studio.c" "$ROOT/os/apps/mini_apps.c"

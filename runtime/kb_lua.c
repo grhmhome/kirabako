@@ -474,6 +474,17 @@ static bool parse_hex(const char *s, uint32_t *out) {
     *out = v;
     return true;
 }
+static int l_get_palette(lua_State *L) {
+    const kb_palette *p = kb_palette_get();
+    char hex[8];
+    lua_createtable(L, KB_PALETTE_SIZE, 0);
+    for (int i = 0; i < KB_PALETTE_SIZE; i++) {
+        snprintf(hex, sizeof hex, "#%06x", (unsigned)kb_rgb_pack(p->colors[i]));
+        lua_pushstring(L, hex);
+        lua_rawseti(L, -2, i + 1);
+    }
+    return 1;
+}
 static int l_palette(lua_State *L) {
     if (lua_type(L, 1) == LUA_TSTRING) {
         int t = kb_theme_find(lua_tostring(L, 1));
@@ -747,6 +758,26 @@ static kb_particles *check_part(lua_State *L) {
     if (!u->ps) luaL_argerror(L, 1, "particles already freed");
     return u->ps;
 }
+/* A table of settings has only settings: a misspelt one would change nothing, without a word. */
+static void known_fields(lua_State *L, int t, const char *what, const char *const *names) {
+    for (lua_pushnil(L); lua_next(L, t); lua_pop(L, 1)) {
+        if (lua_type(L, -2) != LUA_TSTRING) luaL_error(L, "%s: settings have names, like { %s = ... }", what, names[0]);
+        const char *k = lua_tostring(L, -2), *near_ = NULL;
+        int best = 2, i = 0;
+        while (names[i] && strcmp(names[i], k)) i++;
+        if (names[i]) continue;
+        for (i = 0; names[i]; i++) {
+            int d = letters_apart(k, names[i]);
+            if (d < best || (d == best && !near_)) { best = d; near_ = names[i]; }
+        }
+        if (near_) luaL_error(L, "%s: there is no setting '%s'; did you mean '%s'?", what, k, near_);
+        luaL_Buffer b;   /* nothing near: say what there is */
+        luaL_buffinit(L, &b);
+        for (i = 0; names[i]; i++) { if (i) luaL_addstring(&b, ", "); luaL_addstring(&b, names[i]); }
+        luaL_pushresult(&b);
+        luaL_error(L, "%s: there is no setting '%s' (it knows %s)", what, k, lua_tostring(L, -1));
+    }
+}
 static float tfield(lua_State *L, int t, const char *k, float def) {
     lua_getfield(L, t, k);
     float v = def;
@@ -766,6 +797,9 @@ static int part_emit(lua_State *L) {
     kb_particle_cfg c = kb_particle_cfg_default();
     if (!lua_isnoneornil(L, 5)) {
         luaL_checktype(L, 5, LUA_TTABLE);
+        static const char *const known[] = { "colors", "speed", "speed_min", "speed_max", "angle", "spread", "gravity", "drag", "life", "life_min",
+                                             "life_max", "size", "jitter", NULL };
+        known_fields(L, 5, "particles", known);
         c.angle = tfield(L, 5, "angle", c.angle);
         c.spread = tfield(L, 5, "spread", c.spread);
         c.speed_min = tfield(L, 5, "speed_min", c.speed_min);
@@ -1386,6 +1420,8 @@ static bool bool_field(lua_State *L, int t, const char *k, bool def) {
 static int l_material(lua_State *L) {
     if (lua_isnoneornil(L, 1)) { lua_settop(L, 0); lua_newtable(L); }
     luaL_checktype(L, 1, LUA_TTABLE);
+    static const char *const known[] = { "color", "colors", "texture", "steps", "floor", "flat", "two_sided", "unlit", "dither", "lut", NULL };
+    known_fields(L, 1, "kb.material", known);
     ud_mat *u = lua_newuserdatauv(L, sizeof *u, 1);
     int ui = lua_gettop(L);
     u->m = kb3d_material_ramp(1, 4);
@@ -1675,6 +1711,8 @@ static const char PRELUDE[] =
     "function kb.scene.go(name, opts)\n"
     "  if scenes[name] == nil then error(\"kb.scene.go: no scene called '\" .. tostring(name) .. \"'\", 2) end\n"
     "  opts = opts or {}\n"
+    "  for k in pairs(opts) do if k ~= 'transition' and k ~= 'frames' and k ~= 'color' then\n"
+    "    error(\"kb.scene.go: there is no setting '\" .. tostring(k) .. \"' (it knows transition, frames, color)\", 2) end end\n"
     "  local kind = opts.transition or 'dither'\n"
     "  local frames = math.floor(opts.frames or 16)\n"
     "  local color = opts.color or 0\n"
@@ -1787,7 +1825,7 @@ static int setup(lua_State *L) {
         { "rectfill", l_rectfill }, { "circ", l_circ }, { "circfill", l_circfill }, { "tri", l_tri },
         { "text", l_text }, { "textc", l_textc }, { "textwidth", l_textwidth }, { "camera", l_camera },
         { "clip", l_clip }, { "pal", l_pal }, { "fillp", l_fillp }, { "dither", l_dither }, { "transition", l_transition },
-        { "palette", l_palette }, { "cycle", l_cycle }, { "cycle_stop", l_cycle_stop }, { "backdrop", l_backdrop },
+        { "palette", l_palette }, { "get_palette", l_get_palette }, { "cycle", l_cycle }, { "cycle_stop", l_cycle_stop }, { "backdrop", l_backdrop },
         { "image", l_image }, { "new_image", l_new_image }, { "target", l_target },
         { "sheet", l_sheet }, { "spr", l_spr }, { "anim", l_anim },
         { "map", l_map }, { "new_map", l_new_map }, { "overlap", l_overlap }, { "circles", l_circles }, { "inside", l_inside },

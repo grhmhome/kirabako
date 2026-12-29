@@ -186,6 +186,18 @@ static void draw(void *u) {
 }
 
 static bool standalone_save_dir(char *out, size_t cap, bool make);
+/* "300", and nothing else: no sign, no letters after it */
+static bool whole_number(const char *s, uint64_t least, uint64_t most, uint64_t *out) {
+    uint64_t v = 0;
+    if (!s[0]) return false;
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9' || v > (UINT64_MAX - (uint64_t)(*s - '0')) / 10) return false;
+        v = v * 10 + (uint64_t)(*s - '0');
+    }
+    *out = v;
+    return v >= least && v <= most;
+}
+
 static void usage(void) {
     char saves[PATH_MAX];
     printf("kirabako-run %s — run a Kirabako cartridge\n"
@@ -292,20 +304,25 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *next = i + 1 < argc ? argv[i + 1] : NULL;
 #define NEED() do { if (!next) { fprintf(stderr, "%s needs a value\n", a); return 2; } i++; } while (0)
+#define NUMBER(to, least, most) do { \
+        uint64_t v_; \
+        NEED(); \
+        if (!whole_number(next, (least), (most), &v_)) { fprintf(stderr, "%s: a whole number from %llu to %llu, not \"%s\"\n", a, (unsigned long long)(least), (unsigned long long)(most), next); return 2; } \
+        (to) = v_; } while (0)
         if (!strcmp(a, "--help") || !strcmp(a, "-h")) { usage(); return 0; }
         else if (!strcmp(a, "--allow-native")) o.allow_native = true;   /* (the default) */
         else if (!strcmp(a, "--no-native")) o.allow_native = false;
         else if (!strcmp(a, "--save-dir")) { NEED(); o.save_dir = next; }
         else if (!strcmp(a, "--no-save")) no_save = true;
         else if (!strcmp(a, "--watch")) R.watch = true;
-        else if (!strcmp(a, "--seed")) { NEED(); o.seed = strtoull(next, NULL, 10); }
-        else if (!strcmp(a, "--scale")) { NEED(); scale = atoi(next); }
+        else if (!strcmp(a, "--seed")) NUMBER(o.seed, 0, UINT64_MAX);
+        else if (!strcmp(a, "--scale")) NUMBER(scale, 1, 32);
         else if (!strcmp(a, "--headless")) headless = true;
-        else if (!strcmp(a, "--frames")) { NEED(); frames = strtoull(next, NULL, 10); }
+        else if (!strcmp(a, "--frames")) NUMBER(frames, 1, 1000000000000);
         else if (!strcmp(a, "--screenshot")) { NEED(); shot = next; }
         else if (!strcmp(a, "--sheet")) { NEED(); CAP.sheet = next; }
         else if (!strcmp(a, "--shots")) { NEED(); CAP.dir = next; }
-        else if (!strcmp(a, "--every")) { NEED(); every = atoi(next); if (every < 1) { fprintf(stderr, "--every: 1 or more\n"); return 2; } }
+        else if (!strcmp(a, "--every")) NUMBER(every, 1, 1000000000);
         else if (!strcmp(a, "--wav")) { NEED(); wav = next; }
         else if (!strcmp(a, "--report")) report = true;
         else if (!strcmp(a, "--validate-every-frame")) validate = true;
@@ -326,6 +343,7 @@ int main(int argc, char **argv) {
         else if (path) { fprintf(stderr, "one cartridge at a time: %s, then %s (a path with spaces needs quotes)\n", path, a); return 2; }
         else path = a;
 #undef NEED
+#undef NUMBER
     }
     static char bundled[PATH_MAX + 64], saves[PATH_MAX];
     bool standalone = !path && find_bundled(argv[0], bundled, sizeof bundled);

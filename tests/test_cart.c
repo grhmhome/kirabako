@@ -515,6 +515,52 @@ static void test_pack_on_a_full_disk(void) {
 }
 #endif
 
+/* what used to pass the check and then not start: Lua that does not compile, songs the console refuses, wrong libraries */
+static void test_check_reads_like_the_console(void) {
+    char dir[300], kbx[300], err[160];
+    path(dir, sizeof dir, "STRICT");
+    make_good_cart(dir);
+    CHECK_EQ(kb_cart_check(dir, NULL, NULL, NULL), 0);
+    findings f = { 0 };
+    puts_(dir, "game/extra.lua", "local x = 1\nfunction draw( kb.cls(0) end\n");
+    CHECK_EQ(kb_cart_check(dir, on_finding, &f, NULL), 1);
+    CHECK(!strcmp(f.rel, "game/extra.lua") && !strncmp(f.text, "line 2: ", 8));
+    puts_(dir, "game/extra.lua", "return { 1 }\n");
+#define SONG(wave, notes) "{\"kirabako_song\":1,\"bpm\":120,\"tracks\":[{\"name\":\"Tune\",\"instrument\":{\"wave\":\"" wave "\"},\"notes\":\"" notes "\"}]}"
+    puts_(dir, "songs/tune.json", SONG("square", "0 48 60 100  48 24 64 100"));
+    memset(&f, 0, sizeof f);
+    CHECK_EQ(kb_cart_check(dir, on_finding, &f, NULL), 0);
+    puts_(dir, "songs/tune.json", SONG("sqare", "0 48 60 100"));
+    CHECK_EQ(kb_cart_check(dir, on_finding, &f, NULL), 1);
+    CHECK(!strcmp(f.rel, "songs/tune.json") && strstr(f.text, "sqare"));
+    puts_(dir, "songs/tune.json", SONG("square", "0 48 60 100  48 24 64  96 24 64 100"));
+    CHECK_EQ(kb_cart_check(dir, NULL, NULL, NULL), 1);
+#undef SONG
+    puts_(dir, "songs/tune.json", "{\"tracks\": [\"my own idea of a file\"]}");   /* any other JSON is the game's business */
+    CHECK_EQ(kb_cart_check(dir, NULL, NULL, NULL), 0);
+    /* a .kbx packed into the folder is not packed again */
+    int n1 = 0, n2 = 0;
+    path(kbx, sizeof kbx, "STRICT/strict.kbx");
+    for (int i = 0; i < 3; i++) CHECK(kb_cart_pack(dir, kbx, err, sizeof err));
+    CHECK_EQ(kb_cart_check(dir, NULL, NULL, &n1), 0);
+    CHECK_EQ(kb_cart_check(kbx, NULL, NULL, &n2), 0);
+    CHECK_EQ(n1, n2);
+    /* a native cartridge: a library for another machine than it says is a mistake, one that is not there a warning */
+    path(dir, sizeof dir, "STRICTC");
+    make_good_cart(dir);
+    char text[600];
+    snprintf(text, sizeof text, "{\"kirabako\":1,\"id\":\"dev.test.c\",\"name\":\"C\",\"developer\":\"T\",\"version\":\"1\",\"type\":\"game\",\"engine\":\"0.1.0\","
+             "\"runtime\":\"native\",\"native\":{\"%s\":\"bin/a.so\",\"linux-armhf\":\"bin/none.so\"}}", kb_cart_host_arch());
+    puts_(dir, "manifest.json", text);
+    char junk[200];
+    memset(junk, 'x', sizeof junk - 1);
+    junk[sizeof junk - 1] = 0;
+    puts_(dir, "bin/a.so", junk);
+    memset(&f, 0, sizeof f);
+    CHECK_EQ(kb_cart_check(dir, on_finding, &f, NULL), 1);
+    CHECK(!strcmp(f.rel, "bin/a.so") && strstr(f.text, kb_cart_host_arch()));
+}
+
 /* the check reads every file of a .kbx, not only the script and the icon the manifest names */
 static void test_check_reads_the_whole_archive(void) {
     char dir[300], kbx[300], err[160];
@@ -697,6 +743,7 @@ int main(void) {
     RUN(test_pack_on_a_full_disk);
 #endif
     RUN(test_check_reads_the_whole_archive);
+    RUN(test_check_reads_like_the_console);
     RUN(test_manifest_errors_name_the_word);
     RUN(test_archive);
     RUN(test_pack_refusals);

@@ -86,7 +86,7 @@ add_library(kirabako_engine STATIC
   engine/hal/kb_handheld.c
   engine/core/kb_device.c
   engine/core/kb_json.c
-  engine/core/kb_cart.c engine/core/kb_cart_check.c
+  engine/core/kb_cart.c
   engine/core/kb_math.c
   engine/graphics/kb_image.c
   engine/graphics/kb_png_write.c
@@ -163,7 +163,8 @@ target_include_directories(kb_lua PRIVATE engine/include)
 if(MATH_LIB)
   target_link_libraries(kb_lua PUBLIC ${MATH_LIB})
 endif()
-add_library(kirabako_runtime STATIC runtime/kb_runtime.c runtime/kb_lua.c runtime/kb_native.c runtime/kb_rt_assets.c runtime/kb_mark.c)
+add_library(kirabako_runtime STATIC runtime/kb_runtime.c runtime/kb_lua.c runtime/kb_native.c runtime/kb_rt_assets.c runtime/kb_mark.c
+  runtime/kb_cart_check.c)
 target_include_directories(kirabako_runtime PUBLIC runtime)
 target_link_libraries(kirabako_runtime PUBLIC kirabako_engine kb_lua ${CMAKE_DL_LIBS})
 target_compile_options(kirabako_runtime PRIVATE ${KIRABAKO_WARNINGS})
@@ -190,7 +191,7 @@ add_executable(kirabako-run tools/kirabako_run.c ${KB_WIN_RC})
 target_link_libraries(kirabako-run PRIVATE kirabako_runtime)
 target_compile_options(kirabako-run PRIVATE ${KIRABAKO_WARNINGS})
 add_executable(kirabako-pack tools/kirabako_pack.c ${KB_WIN_RC})
-target_link_libraries(kirabako-pack PRIVATE kirabako_engine)
+target_link_libraries(kirabako-pack PRIVATE kirabako_runtime)
 target_compile_options(kirabako-pack PRIVATE ${KIRABAKO_WARNINGS})
 add_executable(kirabako-new tools/kirabako_new.c ${KB_WIN_RC})
 target_link_libraries(kirabako-new PRIVATE kirabako_engine)

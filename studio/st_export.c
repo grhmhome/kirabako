@@ -724,8 +724,8 @@ bool st_project_export(const st_project *p, const char *src, const char *dir, bo
     const st_options *op = &p->opt;
     if (op->on) {
 #define YN(x) ((x) ? "true" : "false")
-        add(&g, "  options = { controls = %s, contrast = %s, speed = %s, calm = %s, text = %s, does = {", YN(op->controls), YN(op->contrast),
-            YN(op->speed), YN(op->calm), YN(op->text));
+        add(&g, "  options = { controls = %s, contrast = %s, one_contrast = %s, speed = %s, calm = %s, text = %s, does = {", YN(op->controls),
+            YN(op->contrast), YN(op->contrast_pal >= 0 && op->contrast_pal < p->npal), YN(op->speed), YN(op->calm), YN(op->text));
         for (int i = 0; i < ST_PAD_COUNT; i++) {
             if (!op->does[i][0]) continue;
             add(&g, " %s = ", st_pad_ids[i]);

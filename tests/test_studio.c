@@ -7116,6 +7116,68 @@ static void test_languages(void) {
     st_project_free(&p);
 }
 
+/* a script's own colours keep the player's high contrast; a map tried again gives back the score and the variables */
+static void test_scripts_and_the_player(void) {
+    st_project p;
+    talk_project(&p);
+    p.map[0].ninst = 1;
+    p.menus.pause = true;
+    p.opt.on = p.opt.contrast = true;
+    int coins = st_project_add_var(&p, "gems", 0);
+    CHECK(coins >= 0, "a variable");
+    int e = st_project_add_event(&p, ST_OWN_GAME, 0, ST_TRIG_BUTTON);
+    p.ev[e].param = 0;
+    static const char *const does[3] = { "kb.palette({'#301020','#5a3040','#907060','#d0b080','#ffe0a0'})", "game.add_score(5) game.add_var('gems', 2)",
+                                         "game.log('got ' .. game.score())" };
+    for (int i = 0; i < 3; i++) snprintf(p.ev[e].act[add_act(&p, e, ST_ACT_LUA)].text, ST_TEXT_MAX, "%s", does[i]);
+    e = st_project_add_event(&p, ST_OWN_MAP, 0, ST_TRIG_START);
+    snprintf(p.ev[e].act[add_act(&p, e, ST_ACT_LUA)].text, ST_TEXT_MAX, "game.log('in: '..game.score()..' '..game.var('gems'))");
+    char cart[700], saves[700], file[1000], err[300], notes[300];
+    snprintf(cart, sizeof cart, "%s/triescart", tmp);
+    snprintf(saves, sizeof saves, "%s/triessaves", tmp);
+    CHECK(st_project_export(&p, NULL, cart, true, notes, sizeof notes, err, sizeof err), "exported: %s", err);
+    static const uint32_t made[5] = { 0x301020, 0x5a3040, 0x907060, 0xd0b080, 0xffe0a0 };
+    uint32_t hc[5];
+    st_high_contrast(made, hc);
+    for (int high = 0; high < 2; high++) {
+        if (high) {   /* chosen in the game's Settings, some other day */
+            kb_cart *c = kb_cart_open(cart, NULL, err, sizeof err);
+            CHECK(c != NULL, "the cartridge: %s", err);
+            if (!c) break;
+            kb_platform_mkdirs(saves);
+            snprintf(file, sizeof file, "%s/%s.sav", saves, kb_cart_info(c)->id);
+            kb_cart_close(c);
+            spit(file, "{slots={},settings={contrast=true}}");
+        }
+        st_play *pl = st_play_open(cart, high ? saves : NULL, err, sizeof err);
+        CHECK(pl != NULL, "starts: %s", err);
+        if (!pl) break;
+        steps(pl, 20, 0);
+        CHECK(log_has(pl, "in: 0 0"), "a new game");
+        tap(pl, KB_BTN_A);
+        steps(pl, 3, 0);
+        CHECK(log_has(pl, "got 5"), "something picked up");
+        unsigned other = 0;
+        for (int i = 0; i < 240 * 240; i++) {
+            uint32_t c = pl->argb[i] & 0xFFFFFF;
+            bool known = false;
+            for (int j = 0; j < 5; j++) known = known || c == (high ? hc[j] : made[j]);
+            other += !known;
+        }
+        CHECK(!other, "%s: %u pixels in other colours", high ? "high contrast also for a script's palette" : "a script's palette as it is", other);
+        tap(pl, KB_BTN_START);
+        tap(pl, KB_BTN_DOWN);
+        tap(pl, KB_BTN_A);
+        steps(pl, 5, 0);
+        int starts = 0;
+        for (int i = 0; i < pl->nlog; i++) starts += strstr(pl->log[i], "in: 0 0") != NULL;
+        CHECK(log_has(pl, "menu Restart this map") && starts == 2, "the map again: the score and the variables too (%d)", starts);
+        CHECK(!st_play_failed(pl), "no error: %s", st_play_error(pl));
+        st_play_close(pl);
+    }
+    st_project_free(&p);
+}
+
 static void test_player_settings(void) {
     /* high contrast: evenly spaced, the same order, whatever the palette */
     int bad = 0, order = 0;
@@ -9149,6 +9211,7 @@ int main(void) {
     RUN(test_ui_ground3d);
     RUN(test_languages);
     RUN(test_player_settings);
+    RUN(test_scripts_and_the_player);
     RUN(test_speed);
     RUN(test_ui_player_pages);
     RUN(test_map_scripts);

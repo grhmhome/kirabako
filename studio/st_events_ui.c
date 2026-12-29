@@ -701,6 +701,14 @@ void st_variables_page(st_app *a) {
         if (st_button(a->ui, t)) { st_app_change(a); st_project_delete_var(p, i); return; }
     }
     if (!p->nvar) st_paragraph(a, "No variables yet.");
+    int lives = st_project_find_var(p, "lives");
+    if (lives < 0) lives = st_project_find_var(p, "Lives");
+    if (lives >= 0 && p->menus.lives == 0) {   /* the first thing people try: a variable alone ends no game */
+        st_paragraph(a, "To lose a life each time the player is hurt, with a Game over at the end, you need no variable: the game counts "
+                        "them itself when Menus & text says how many there are.");
+        mu_layout_row(ctx, 1, (int[]){ px(a, 200) }, 0);
+        if (st_button(a->ui, "Lives in Menus & text")) st_app_show(a, ST_VIEW_MENUS);
+    }
     mu_layout_row(ctx, 1, (int[]){ px(a, 200) }, 0);
     if (st_button(a->ui, "+ Variable")) {
         char nm[ST_NAME_MAX];

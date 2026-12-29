@@ -806,6 +806,32 @@ static const char *played(const char *name, const char *src, int frames, size_t 
     kb_session_end(s);
     return said;
 }
+/* a misspelt setting is an error that names the right one, not a setting that does nothing */
+static void test_unknown_settings(void) {
+    static const struct { const char *src, *says; } bad[] = {
+        { "function init() kb.particles(9):emit(1, 1, 2, { colour = 3 }) end function draw() end", "did you mean 'color" },
+        { "function init() kb.particles(9):emit(1, 1, 2, { lifetime = 3 }) end function draw() end", "(it knows colors, speed" },
+        { "function init() kb.particles(9):emit(1, 1, 2, { 3 }) end function draw() end", "settings have names" },
+        { "function init() kb.material{ two_side = true } end function draw() end", "did you mean 'two_sided'" },
+        { "function init() kb.scene.add('a', {}) kb.scene.go('a', { frame = 3 }) end function draw() end", "no setting 'frame'" } };
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        const char *e = played("settings", bad[i].src, 2, 0);
+        CHECK(strstr(e, bad[i].says) != NULL && strstr(e, "main.lua:1:") != NULL);
+    }
+    CHECK(!played("settings2",
+        "function init()\n"
+        "  kb.particles(9):emit(1, 1, 2, { angle = 1, spread = 1, speed_min = 1, speed_max = 2, speed = 1, gravity = 0, drag = 0, life_min = 1,\n"
+        "    life_max = 2, life = 3, size = 1, jitter = 1, colors = { 1, 2 } })\n"
+        "  kb.material{ color = 2, steps = 2, floor = 0, flat = true, two_sided = true, unlit = false, dither = false }\n"
+        "  kb.material(setmetatable({ colors = { 1, 3 } }, { __index = { note = 'inherited' } }))\n"
+        "  kb.scene.add('a', { draw = function() end }) kb.scene.go('a', { transition = 'dither', frames = 3, color = 1 })\n"
+        "  kb.palette({ '#000000', '#112233', '#445566', '#778899', '#FFFFFF' })\n"
+        "  local p = kb.get_palette()\n"
+        "  assert(#p == 5 and p[2] == '#112233' and p[5] == '#ffffff')\n"
+        "  kb.palette('Kawaii') assert(kb.get_palette()[2] ~= '#112233')\n"
+        "end\n", 3, 0)[0]);
+}
+
 /* A finalizer (__gc) can still hold objects that were collected together with its own: they are errors, never freed memory */
 static void test_freed_objects(void) {
     const int pictures = kb_surface_live_count();
@@ -1004,6 +1030,7 @@ int main(void) {
     RUN(test_memory_is_given_back);
     RUN(test_nothing_runs_forever);
     RUN(test_errors_nobody_catches);
+    RUN(test_unknown_settings);
     RUN(test_freed_objects);
     CHECK_EQ(bad_frames, 0);
     char cmd[300];

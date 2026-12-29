@@ -71,7 +71,7 @@ local function pressed_a() return kb.btnp("A") and S.ate_a ~= kb.frame() end
 -- without knowing: kb.time and kb.frame stand still in the frames a slowed game skips, and kb.btn("A") asks for the
 -- button the player put A on.
 local P = { set = { lang = "", speed = 100, contrast = false, calm = false, instant = false, longer = false, keys = {} },
-            ticks = 0, owed = 0, raw = { btn = kb.btn, btnp = kb.btnp, btnr = kb.btnr, btnrep = kb.btnrep },
+            ticks = 0, owed = 0, raw = { btn = kb.btn, btnp = kb.btnp, btnr = kb.btnr, btnrep = kb.btnrep, palette = kb.palette },
             pads = { "A", "B", "C", "L", "R", "START", "SELECT", "UP", "DOWN", "LEFT", "RIGHT" }, down = {}, up = {} }
 P.has = G.options or G.langs
 
@@ -388,7 +388,70 @@ local function set_palette(hex)
     for i, pal in ipairs(G.palettes) do if pal == hex then hex = G.contrast and G.contrast[i] or hex end end
   end
   S.pal_base = hex
-  kb.palette(hex)
+  P.raw.palette(hex)
+end
+
+-- High contrast for colours a script made up (st_high_contrast in the Studio does the same to the project's palettes): five
+-- even steps of brightness from black to white, in the order the colours had.
+do
+  local function linear(v) v = v / 255 return v <= 0.03928 and v / 12.92 or ((v + 0.055) / 1.055) ^ 2.4 end
+  local function light(c) return 0.2126 * linear(c[1]) + 0.7152 * linear(c[2]) + 0.0722 * linear(c[3]) end
+  local function shade(c, t)   -- 0: black, 1: the colour, 2: white
+    local out = {}
+    for i = 1, 3 do
+      local v = t <= 1 and c[i] * t or c[i] + (255 - c[i]) * (t - 1)
+      out[i] = math.floor(v + 0.5)
+    end
+    return out
+  end
+  local made, count = {}, 0
+  function P.contrasted(hex)
+    for i, pal in ipairs(G.palettes) do
+      local same = true
+      for k = 1, 5 do same = same and pal[k]:lower() == hex[k]:lower() end
+      if same then return G.contrast and G.contrast[i] or hex end
+    end
+    if G.options and G.options.one_contrast and G.contrast then return G.contrast[1] or hex end
+    local key = table.concat(hex):lower()
+    if made[key] then return made[key] end
+    local c, order = {}, { 1, 2, 3, 4, 5 }
+    for i = 1, 5 do local h = hex[i]:gsub("#", "") c[i] = { tonumber(h:sub(1, 2), 16), tonumber(h:sub(3, 4), 16), tonumber(h:sub(5, 6), 16) } end
+    for i = 2, 5 do
+      for k = i, 2, -1 do
+        if light(c[order[k]]) >= light(c[order[k - 1]]) then break end
+        order[k], order[k - 1] = order[k - 1], order[k]
+      end
+    end
+    local out = {}
+    for i = 1, 5 do
+      local want, lo, hi = 0.05 * 21 ^ ((i - 1) / 4) - 0.05, 0, 2
+      for _ = 1, 12 do
+        local mid = (lo + hi) / 2
+        if light(shade(c[order[i]], mid)) < want then lo = mid else hi = mid end
+      end
+      local s = i == 1 and { 0, 0, 0 } or i == 5 and { 255, 255, 255 } or shade(c[order[i]], hi)
+      out[order[i]] = string.format("#%02x%02x%02x", s[1], s[2], s[3])
+    end
+    if count >= 64 then made, count = {}, 0 end   -- (a script that changes colours all the time)
+    made[key], count = out, count + 1
+    return out
+  end
+  -- a script's own kb.palette(...) keeps the player's high contrast too
+  local function five(p)
+    if type(p) ~= "table" or #p ~= 5 then return false end
+    for i = 1, 5 do if type(p[i]) ~= "string" or not p[i]:match("^#?%x%x%x%x%x%x$") then return false end end
+    return true
+  end
+  function kb.palette(...)
+    local p = ...
+    if not P.set.contrast then return P.raw.palette(...) end
+    if type(p) == "string" and pcall(P.raw.palette, p) then
+      if kb.get_palette then P.raw.palette(P.contrasted(kb.get_palette())) end   -- (consoles before 0.1.1 cannot tell)
+      return
+    end
+    if five(p) then return P.raw.palette(P.contrasted(p)) end
+    return P.raw.palette(...)   -- not a palette: the console says so, with the script's line
+  end
 end
 
 local function rgb(h) return tonumber(h:sub(2, 3), 16), tonumber(h:sub(4, 5), 16), tonumber(h:sub(6, 7), 16) end
@@ -628,8 +691,16 @@ local W3                -- the 3D part (world3d.lua), loaded with the first 3D m
 local load_map_3d       -- (below, with the 3D hooks)
 local NO_TILES = { def = { size = 16, solid = {}, flags = {} } }   -- a project with maps but no tile sets
 
+-- The score and the variables as they were on the way into the map: "Try again" and "Restart this map" put them back, or
+-- everything picked up on it would count twice.
+local function remember_entry()
+  S.entry = { score = S.score, vars = {} }
+  for k, v in pairs(S.vars) do S.entry.vars[k] = v end
+end
+
 local function load_map(i)
   local m = G.maps[i]
+  remember_entry()
   if m.w3 then return load_map_3d(i) end
   S.w3 = nil
   S.gen = (S.gen or 0) + 1         -- scripts can change maps in the middle of a frame: loops check this
@@ -1823,7 +1894,7 @@ local pause_menu
 pause_menu = function()
   local items = {
     { text = "Continue", run = function() end },
-    { text = "Restart this map", run = function() load_map(S.map_index) end },
+    { text = "Restart this map", run = function() S.map_again() end },
   }
   if (MENUS.saves or 0) > 0 then
     items[#items + 1] = { text = "Save the game", run = function()
@@ -1836,12 +1907,22 @@ pause_menu = function()
   S.menu.back = function() end
 end
 
+S.map_again = function()
+  local e = S.entry
+  if e then
+    S.score = e.score
+    for k in pairs(S.vars) do S.vars[k] = e.vars[k] end
+    for k, v in pairs(e.vars) do S.vars[k] = v end
+  end
+  load_map(S.map_index)
+end
+
 S.game_over = function()
   if not MENUS or (MENUS.lives or 0) <= 0 then return end
   if G.debug then kb.log("studio: game over") end
   cue("game over", function() kb.sweep("square", 440, 110, 0.6, 0.4):play() end)
   menu_open("GAME OVER", {
-    { text = "Try again", run = function() S.deaths = 0 load_map(S.map_index) end },
+    { text = "Try again", run = function() S.deaths = 0 S.map_again() end },
     { text = G.title and "Quit to the title" or "Start again", run = to_title },
   }, false)
 end
@@ -1941,6 +2022,7 @@ function game.load(slot)
   S.loading = false
   S.score, S.deaths = rec.score or 0, rec.deaths or 0
   for k, v in pairs(type(rec.vars) == "table" and rec.vars or {}) do S.vars[k] = v end
+  remember_entry()
   game.data = type(rec.data) == "table" and rec.data or {}
   if S.player and rec.x and rec.y then
     S.player.x, S.player.y = rec.x, rec.y
@@ -2890,10 +2972,10 @@ local function draw_effects()
   local tr = S.trans
   if tr and tr.kind == "fade" and trans_amount() > amount then amount, colour = trans_amount(), tr.colour end
   if S.pal_base and amount > 0 then
-    kb.palette(palette_towards(S.pal_base, colour, amount))
+    P.raw.palette(palette_towards(S.pal_base, colour, amount))
     S.faded = true
   elseif S.faded and S.pal_base then
-    kb.palette(S.pal_base)
+    P.raw.palette(S.pal_base)
     S.faded = false
   end
   if S.fade and S.fade.to == 0 and amount <= 0 then S.fade = nil end
@@ -3088,6 +3170,7 @@ if G.debug then
       start_at(where, px, py)
       S.score, S.deaths = score or S.score, deaths or S.deaths
       for _, v in ipairs(G.vars or {}) do if vars[v.name] then S.vars[v.name] = vars[v.name] end end
+      remember_entry()
     elseif word == "log" then
       local after = tonumber(rest) or 0
       add("seq", log_seq)

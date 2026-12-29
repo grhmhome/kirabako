@@ -84,7 +84,7 @@ left; the big area on the right edits the one you picked. Every page starts with
 
 1. **Game** — *Start here* is a checklist for a first game, with a **Go** button for each step. *Game settings*
    has the name and the sizes new things start with. *Title & end screens* are the screens before the first map
-   and after the last one. *Variables* are numbers the game remembers (coins, keys, lives). *Game events* are rules
+   and after the last one. *Variables* are numbers the game remembers (coins, keys, stars; for lives see *Menus & text*). *Game events* are rules
    for the whole game. *Tile flags* is where you make your own flags. *Colours* are the palettes (five colours
    each).
 2. **Art** — **Sprites** are pictures of things that move (player, enemies, coins). **Tile sets** are the squares
@@ -255,7 +255,8 @@ range is brought into range (the bottom line says so); anything that is not a nu
   a second, 0 at once), dialogue at the bottom or the top, and a **letter sound**. The **ready-made menus**: a
   **pause menu** on START (Continue, Restart this map, Save the game when there are save slots, Quit to the title;
   on for new projects), and **lives** (0: no limit; otherwise LIVES on screen and, when they run out, a **Game
-  over** menu: Try again or Quit; the sound `game over` plays if the project has one). **Saved games:** 0 to 4
+  over** menu: Try again or Quit; the sound `game over` plays if the project has one). *Try again* and *Restart this map*
+  give back the score and the variables the player came into the map with, so nothing there counts twice. **Saved games:** 0 to 4
   **save slots**; with more than one, a new game first asks which slot to use (each shows its map and score);
   **Save at each map** saves whenever a map starts; the pause menu's Save and the event action **Save the game**
   save at any time. A save keeps the map, where the player is, the score, deaths, every variable and what scripts

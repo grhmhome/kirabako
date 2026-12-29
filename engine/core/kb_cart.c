@@ -514,6 +514,7 @@ static bool walk(const char *root, const char *rel, pack_list *L, int depth, cha
         if (S_ISLNK(st.st_mode)) { SETERR("\"%s\" is a link; cartridges may only contain real files", r2); ok = false; break; }
         if (S_ISDIR(st.st_mode)) { ok = walk(root, r2, L, depth + 1, err, errlen); continue; }
         if (!S_ISREG(st.st_mode)) continue;
+        if (is_kbx_name(r2)) continue;   /* a cartridge packed earlier, often this one: not one of its files */
         if ((uint64_t)st.st_size > KB_CART_MAX_FILE) { SETERR("\"%s\" is larger than 16 MB", r2); ok = false; break; }
         if (L->n >= KB_CART_MAX_ENTRIES) { SETERR("more than %d files", KB_CART_MAX_ENTRIES); ok = false; break; }
         if (L->n == L->cap) {
