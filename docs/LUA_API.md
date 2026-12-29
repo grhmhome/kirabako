@@ -24,9 +24,9 @@ function draw()               -- once per frame
 end
 ```
 
-The screen is **240 × 240** (`kb.W`, `kb.H`). Colours are palette slots **0 to 4**; `-1` (`kb.TRANSPARENT`) means
+The screen is **240 × 240** (`kb.W`, `kb.H`). Colors are palette slots **0 to 4**; `-1` (`kb.TRANSPARENT`) means
 "see-through" where that makes sense. Coordinates may be fractional; they are rounded down. Any wrong argument (a
-colour 7, an unknown button, a missing file, a setting that does not exist such as `colour` for `colors`) stops the cartridge with an error screen that names the file and line.
+color 7, an unknown button, a missing file, a setting that does not exist such as `colour` for `colors`) stops the cartridge with an error screen that names the file and line.
 Drawing outside the screen, or a sheet cell that does not exist, is not an error: nothing is drawn.
 
 In the tables, `[...]` marks what may be left out: `kb.text(s, x, y [, c [, scale]])` can be called with three, four or
@@ -55,18 +55,18 @@ Scenes are an optional way to organise screens. Once a scene is active, its func
 
 | | |
 |---|---|
-| `kb.cls([c])` | Clear (inside the clip rectangle) to colour `c` (default 0). |
+| `kb.cls([c])` | Clear (inside the clip rectangle) to color `c` (default 0). |
 | `kb.pset(x, y, c)` / `kb.pget(x, y)` | Set / read one pixel (`pget` returns -1 outside the screen or for see-through). |
 | `kb.line(x0, y0, x1, y1, c)` | Line. |
 | `kb.rect(x, y, w, h, c)` / `kb.rectfill(x, y, w, h, c)` | Rectangle outline / filled. |
 | `kb.circ(x, y, r, c)` / `kb.circfill(x, y, r, c)` | Circle outline / filled. |
 | `kb.tri(x0, y0, x1, y1, x2, y2, c)` | Filled triangle. |
-| `kb.text(s, x, y [, c [, scale]])` | Text in the built-in 5×7 font (cell 6×8; `scale` 1..8; default colour 4). Text is UTF-8: besides ASCII the font has the accented letters of the languages written in Latin letters (é ñ ß Ø ł ő ş ...) and signs like « » “ ” € ¿ ¡; anything else shows as ?. Returns the width. |
+| `kb.text(s, x, y [, c [, scale]])` | Text in the built-in 5×7 font (cell 6×8; `scale` 1..8; default color 4). Text is UTF-8: besides ASCII the font has the accented letters of the languages written in Latin letters (é ñ ß Ø ł ő ş ...) and signs like « » “ ” € ¿ ¡; anything else shows as ?. Returns the width. |
 | `kb.textc(s, cx, y [, c [, scale]])` | Text centred on `cx`. |
 | `kb.textwidth(s [, scale])` | Width of `s` in pixels. |
 | `kb.camera([x, y])` | Offset subtracted from everything drawn (no arguments: reset). |
 | `kb.clip([x, y, w, h])` | Only draw inside this rectangle (no arguments: whole screen). |
-| `kb.pal([from, to])` | Draw colour `from` as `to` (`to` may be -1 to hide it). No arguments: reset. |
+| `kb.pal([from, to])` | Draw color `from` as `to` (`to` may be -1 to hide it). No arguments: reset. |
 | `kb.fillp([pattern [, alt]])` | 4×4 fill pattern for shapes: set bits draw `alt` (default see-through). No arguments: off. |
 | `kb.dither(level)` | A pattern for `fillp`: level 0 (none) .. 16 (all). |
 
@@ -75,13 +75,13 @@ Scenes are an optional way to organise screens. Once a scene is active, its func
 | | |
 |---|---|
 | `kb.palette(name)` | Use a built-in theme (`"Kawaii"`, `"Midnight"`, ...). |
-| `kb.palette({"#RRGGBB", ...})` | Use your own five colours. |
-| `kb.get_palette()` | The five colours in use, as `{"#rrggbb", ...}`: a theme's too. Needs engine 0.1.1. |
+| `kb.palette({"#RRGGBB", ...})` | Use your own five colors. |
+| `kb.get_palette()` | The five colors in use, as `{"#rrggbb", ...}`: a theme's too. Needs engine 0.1.1. |
 | `kb.cycle(first, last, frames [, dir])` | Rotate slots `first..last` every `frames` frames. Returns a handle (up to 4 at once). |
-| `kb.cycle_stop([handle])` | Stop one cycle (its colours stay where they turned to), or all (every colour back in its slot). |
+| `kb.cycle_stop([handle])` | Stop one cycle (its colors stay where they turned to), or all (every color back in its slot). |
 | `kb.backdrop(c)` | Slot shown wherever the final picture is see-through (default 0). |
 
-The manifest's `palette` is applied before `init()`. Whatever you do, the screen can never show a sixth colour.
+The manifest's `palette` is applied before `init()`. Whatever you do, the screen can never show a sixth color.
 
 ## Pictures, sprite sheets and animation
 
@@ -107,10 +107,10 @@ The manifest's `palette` is applied before `init()`. Whatever you do, the screen
 
 ### Pictures
 
-PNG files of any kind work (up to 2048 × 2048). Colours become slots in one of two ways:
+PNG files of any kind work (up to 2048 × 2048). Colors become slots in one of two ways:
 
 - **Indexed PNG whose pixels only use palette entries 0–4:** the entry number *is* the Kirabako slot. Draw with a
-  5-colour palette in your art program (plus a fully transparent entry if you like) and you are in exact control.
+  5-color palette in your art program (plus a fully transparent entry if you like) and you are in exact control.
 - **Anything else:** brightness picks the slot (black 0, dark 1, middle 2, light 3, white 4), so art drawn in five
   greys maps exactly and other art still works.
 
@@ -165,12 +165,12 @@ default `{4, 3, 2}`).
 | `kb.particles([max])` | A particle system holding up to `max` particles at once (1..8192, default 256). |
 | `fx:emit(x, y [, n [, settings]])` | Starts `n` particles (default 10) at `x, y` with the settings above. Returns how many there was room for. |
 | `fx:update()`, `fx:draw()` | Move them one tick (in `update`); draw them (in `draw`). |
-| `fx:sheet(sheet [, frames])` | Draw every particle of this system as a picture: the sheet's cells `0` to `frames - 1`, one after another over its life, centred on it (nothing: coloured squares again). |
+| `fx:sheet(sheet [, frames])` | Draw every particle of this system as a picture: the sheet's cells `0` to `frames - 1`, one after another over its life, centred on it (nothing: colored squares again). |
 | `fx:count()`, `fx:clear()` | How many are flying; take them all away. |
 
 ## 3D
 
-The full guide, with how shading through five colours works and what to expect, is [3D.md](3D.md).
+The full guide, with how shading through five colors works and what to expect, is [3D.md](3D.md).
 
 | | |
 |---|---|
@@ -193,7 +193,7 @@ The full guide, with how shading through five colours works and what to expect, 
 | `kb.model(path)` | Load an OBJ model from the cartridge. |
 | `kb.new_mesh(vertices, triangles)` | Vertices `{x, y, z [, u, v]}` (or named fields, with `nx, ny, nz` for normals); triangles `{a, b, c}` (1-based, counter-clockwise front). |
 | `mesh:counts()`, `mesh:bounds()` | Vertices and triangles; min x, y, z, max x, y, z. |
-| `kb.material([settings])` | How a surface is coloured: `kb.material({ colors = {1, 4} })`. Settings: `colors = {lo, hi}` (default `{1, 4}`) or `color = c`; `texture = img` with `steps` (0..8, default 3) and `floor` (default 0); `flat`, `two_sided`, `unlit` (`true`: on), `dither = false`; `lut = {...}` (see 3D.md). |
+| `kb.material([settings])` | How a surface is colored: `kb.material({ colors = {1, 4} })`. Settings: `colors = {lo, hi}` (default `{1, 4}`) or `color = c`; `texture = img` with `steps` (0..8, default 3) and `floor` (default 0); `flat`, `two_sided`, `unlit` (`true`: on), `dither = false`; `lut = {...}` (see 3D.md). |
 | `kb.mat4()` | A matrix that changes nothing yet. |
 | `kb.transform([x, y, z [, rx, ry, rz [, s]]])` | A matrix that scales, turns and then moves, like the table in `kb.d3.draw`. |
 | `m:translate(x, y, z)`, `m:rotate_x(a)`, `m:rotate_y(a)`, `m:rotate_z(a)`, `m:scale(s [, sy, sz])` | Add a step in the matrix's own space (this changes `m`) and return `m`, so they can be chained. |

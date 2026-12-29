@@ -48,10 +48,10 @@ never remove software from the library (fuzz-tested).
 | `os_carts.c` | finding cartridges: scanning a card or games folder, card presence, mount points, file-system check |
 | `os_builtins.h`, `apps/` | built-in software registry (`mini_apps.c`, with 16×16 icons). Games: Blockfall (`game_blockfall.c`), Mochi Quest (`game_quest.c`), Deep Delve (`game_delve.c`), Bunker 9 (`game_bunker.c`), Star Catcher. Demos (`demos.c`): Dither Plasma, Star Tunnel, Utah Teapot, Ring Garden, plus Palette Lab. Application: Sketch Pad (uses `kb_os_palette()`). Shared game helpers: `game_util.c` (RNG, procedural textures, grid walls, line of sight, chiptune player) |
 
-Colour roles: built-in themes are ordered dark → light, so the UI uses slot 0 as ink, 4 as paper, and 1–3 as
+Color roles: built-in themes are ordered dark → light, so the UI uses slot 0 as ink, 4 as paper, and 1–3 as
 dark / mid / light. `ui_ink_on()` picks ink or paper for text on the mid tone, depending on the theme. For any other
 text use `UI_SOFT`, `UI_FAINT`, `UI_ON_LIGHT`, `UI_ON_DARK`, ... instead of a bare slot: `ui_tone()` moves to a tone that
-can be read when a theme's colours lie too close together.
+can be read when a theme's colors lie too close together.
 
 ## Not yet (see PROJECT_STATUS.md)
 

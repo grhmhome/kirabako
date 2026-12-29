@@ -31,7 +31,7 @@ Simulator hotkeys:
 
 | Key | Action | Key | Action |
 |---|---|---|---|
-| F1 | console HUD (drawn inside the 5 colours) | F7 | effect: none → scanlines → CRT |
+| F1 | console HUD (drawn inside the 5 colors) | F7 | effect: none → scanlines → CRT |
 | F2 | debugger panel | F8 | rotate display 0/90/180/270 |
 | F3 | next debugger page (stats, controller, log, help) | F9 | pause |
 | F4 | rebind keys (press a key per button, Esc cancels) | F10 | power off / on |

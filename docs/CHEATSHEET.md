@@ -3,7 +3,7 @@
 The whole console on one page. `[...]` may be left out. What everything does in detail: [LUA_API.md](LUA_API.md); 3D:
 [3D.md](3D.md); the tools: [SDK_GUIDE.md](SDK_GUIDE.md). (A test compares this page with the console: `test_docs`.)
 
-**240 × 240** pixels, `0, 0` at the top left · colours **0** (dark) to **4** (light), `-1` see-through · `update()` runs
+**240 × 240** pixels, `0, 0` at the top left · colors **0** (dark) to **4** (light), `-1` see-through · `update()` runs
 60 times a second · angles in radians · pictures PNG, maps CSV, sounds WAV or OGG, models OBJ, songs JSON
 
 ```sh

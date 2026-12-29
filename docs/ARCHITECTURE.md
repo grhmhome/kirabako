@@ -11,9 +11,9 @@ specification is unrealistic, ambiguous or self-conflicting together with the co
 
 | Area | Decision | Why |
 |---|---|---|
-| Rendering core | **CPU rasteriser into an 8-bit indexed 240×240 framebuffer** (57,600 bytes). Every 2D *and* 3D path writes palette *indices* (0–4) or the transparent marker, never RGB. | Makes the five-colour rule a structural property instead of a convention. Bit-identical output on macOS and the Pi. 240×240 is small enough for a Cortex-A53 to rasterise 2D at 60 FPS and modest 3D at 30 FPS. |
-| GPU usage | GPU is used only to **present** — upload the already-resolved 240×240 image and scale it with nearest-neighbour. Via SDL2's renderer: Metal on macOS, OpenGL ES 2.0 (Mesa VC4) on the Pi through KMSDRM. | Avoids GLES2-vs-desktop-GL divergence, avoids Apple's deprecated OpenGL, and removes every route by which filtering/blending could create a sixth colour. |
-| Colour resolution | One function (`kb_resolve_argb`) converts indices → RGB through a 256-entry LUT built from the 5-entry palette, the display map (cycling) and the backdrop. Invalid indices resolve to the backdrop and are counted as violations. | Single choke point = single thing to test. Even a native game that scribbles raw bytes into the framebuffer cannot produce a sixth colour. |
+| Rendering core | **CPU rasteriser into an 8-bit indexed 240×240 framebuffer** (57,600 bytes). Every 2D *and* 3D path writes palette *indices* (0–4) or the transparent marker, never RGB. | Makes the five-color rule a structural property instead of a convention. Bit-identical output on macOS and the Pi. 240×240 is small enough for a Cortex-A53 to rasterise 2D at 60 FPS and modest 3D at 30 FPS. |
+| GPU usage | GPU is used only to **present** — upload the already-resolved 240×240 image and scale it with nearest-neighbour. Via SDL2's renderer: Metal on macOS, OpenGL ES 2.0 (Mesa VC4) on the Pi through KMSDRM. | Avoids GLES2-vs-desktop-GL divergence, avoids Apple's deprecated OpenGL, and removes every route by which filtering/blending could create a sixth color. |
+| Color resolution | One function (`kb_resolve_argb`) converts indices → RGB through a 256-entry LUT built from the 5-entry palette, the display map (cycling) and the backdrop. Invalid indices resolve to the backdrop and are counted as violations. | Single choke point = single thing to test. Even a native game that scribbles raw bytes into the framebuffer cannot produce a sixth color. |
 | Platform layer | `kb_hal` vtable: `sdl2` backend (macOS, Linux/Pi) and `headless` backend (tests, CI, screenshots). Future: `kmsdrm-direct`, `spi-lcd` (ST7789 240×240). | Game/engine code never includes SDL or Pi headers. |
 | Language / build | C11, CMake ≥ 3.16, warnings-as-errors in CI. | Spec requirement; widely supported toolchains on macOS (Apple clang) and Raspberry Pi OS (gcc). |
 | Scripting | Lua 5.4, vendored, sandboxed (no `io`, `os`, `package`, `debug`, `load` of bytecode), custom allocator memory cap, instruction-count hook. | Milestone 5. |
@@ -34,7 +34,7 @@ these are still unverified on a real Pi:
 * Rendering on the CPU means the GPU workload is trivial. That removes the main uncertainty the spec flagged ("investigate driver compatibility before committing to the final backend").
 
 **Correction to spec §7.4 ("Initial graphics backend: OpenGL ES 2.0").** OpenGL ES 2.0 is kept, but only as the Pi *presentation* backend (through SDL2). The 3D renderer is a software rasteriser behind the abstract `renderer3d` interface. Why:
-1. Five-colour enforcement through GLES2 would need quantisation shaders. Those depend on driver precision, and VC4 has limited precision and limited render-target formats (no R8 targets in core GLES2). The result could not be guaranteed identical between the Mac and the Pi.
+1. Five-color enforcement through GLES2 would need quantisation shaders. Those depend on driver precision, and VC4 has limited precision and limited render-target formats (no R8 targets in core GLES2). The result could not be guaranteed identical between the Mac and the Pi.
 2. Apple deprecated OpenGL in 2018. A GL-based simulator renderer would be a second, divergent engine. The spec explicitly forbids that (§9.3).
 3. At 240×240 the CPU cost is acceptable: ~57k pixels per frame. The teapot (~1–6k triangles) is within the A53's budget at 30 FPS, to be measured in M6/M9.
 
@@ -42,14 +42,14 @@ The interface still allows a GPU 3D backend later. That backend would rasterise 
 
 ---
 
-## 3. The five-colour pipeline
+## 3. The five-color pipeline
 
 ```
  game / OS code
    │  kb_pset / kb_line / kb_rectfill / kb_blit / kb_text / kb3d_draw / kb3d_billboard ...
    ▼
  draw-state:  clip → camera → draw-remap (5-entry) → fill pattern (4×4, Bayer helpers)
-   │  colour argument validated: 0..4 or KB_TRANSPARENT, else rejected + logged
+   │  color argument validated: 0..4 or KB_TRANSPARENT, else rejected + logged
    ▼
  kb_surface (uint8 indices, 0..4, 0xFF = transparent)   ← sprites, tilemaps, offscreen layers
    │  kb_blit*: copies indices only — nearest-neighbour sampling, transparent texels skipped
@@ -65,7 +65,7 @@ The interface still allows a GPU 3D backend later. That backend would rasterise 
 
 Rules that follow from this design:
 
-* **Transparency** is a pixel state (`0xFF`) in surfaces. In the final framebuffer a transparent pixel shows the **backdrop** palette slot, so the displayed image is still ≤ 5 colours. Transparency never consumes a palette slot.
+* **Transparency** is a pixel state (`0xFF`) in surfaces. In the final framebuffer a transparent pixel shows the **backdrop** palette slot, so the displayed image is still ≤ 5 colors. Transparency never consumes a palette slot.
 * **No alpha blending of RGB.** "Translucency" effects are done with fill patterns or dithering. Those alternate between existing indices, never mixing RGB.
 * **Lighting / shading (M6)**: intensity is quantised into a *shade ramp*. Built-in themes are ordered dark → light (a test enforces this), so ramp = palette order. Fractional intensity uses 4×4 ordered (Bayer) dithering between two adjacent indices. A textured surface uses `shade_lut[level][texel_index] → index`. Every output is still an index.
   *As implemented (2026-11-26, `engine/renderer3d/kb_3d.c`):* a material shades either along a ramp `[ramp_lo, ramp_hi]`
@@ -75,11 +75,11 @@ Rules that follow from this design:
   in clip space → screen space → back-face cull (counter-clockwise = front) → edge-function rasteriser with the top-left rule,
   z-buffer (NDC depth), perspective-correct u/w, v/w and intensity/w, distance fog from 1/w. Billboards share the z-buffer.
 * **Image import (M8 tools)**: quantise to the nearest of 5 palette entries in perceptual space (optionally with ordered/Floyd–Steinberg dithering), and emit `.kbi` indexed images. The runtime never loads 24-bit images into the framebuffer.
-* **Palette cycling / animation**: cycling rotates a 5-entry display map. Palette animation replaces entries or interpolates between two palettes. In every case the frame has exactly 5 slots → ≤ 5 unique colours.
-* **Presentation effects** (scanlines, CRT) are drawn by the HAL at host resolution, *after* validation. They can create extra host-pixel colours, but they never touch the console framebuffer. Validation, screenshots and tests all use the console framebuffer. *(Spec §3 says CRT effects must not add colours "into the simulated console framebuffer" — satisfied; it is physically impossible for a scanline overlay on a real monitor not to create blended host pixels, so we document this distinction instead of pretending otherwise.)*
+* **Palette cycling / animation**: cycling rotates a 5-entry display map. Palette animation replaces entries or interpolates between two palettes. In every case the frame has exactly 5 slots → ≤ 5 unique colors.
+* **Presentation effects** (scanlines, CRT) are drawn by the HAL at host resolution, *after* validation. They can create extra host-pixel colors, but they never touch the console framebuffer. Validation, screenshots and tests all use the console framebuffer. *(Spec §3 says CRT effects must not add colors "into the simulated console framebuffer" — satisfied; it is physically impossible for a scanline overlay on a real monitor not to create blended host pixels, so we document this distinction instead of pretending otherwise.)*
 
 Validation layers:
-1. **API guard**: every draw call validates its colour argument and records rejects by source (`pset`, `line`, `blit`, `text`, …).
+1. **API guard**: every draw call validates its color argument and records rejects by source (`pset`, `line`, `blit`, `text`, …).
 2. **Resolve guard**: invalid bytes in the framebuffer (e.g. written by a native game through the raw pointer) are counted and shown as backdrop.
 3. **Frame validator**: counts unique opaque RGB in the resolved frame, per-index histogram, transparent count, invalid count. It runs in tests, in developer mode every frame, and on demand in the simulator.
 
@@ -181,14 +181,14 @@ Cartridges are **untrusted input**.
    square: 1080 on 1080p). Portrait displays get top/bottom borders; rotation is a setting. Displays smaller than 240 shrink the picture
    (flagged). Under KMSDRM (Pi console boot) SDL always runs fullscreen at the display's native mode. A future `spi-lcd` backend for real
    240×240 panels (ST7789) is listed under future backends.
-3. **"Final framebuffer contains transparency"**: a displayed pixel must have a colour. Transparency → backdrop slot at resolve time (§3).
-4. **CRT/scanline effects vs "no extra colours"**: effects are host-only, after validation (§3).
+3. **"Final framebuffer contains transparency"**: a displayed pixel must have a color. Transparency → backdrop slot at resolve time (§3).
+4. **CRT/scanline effects vs "no extra colors"**: effects are host-only, after validation (§3).
 5. **`noexec` read-only mounts vs native cartridges**: copy-to-staging after validation (§6).
 6. **"Sandboxed native apps"**: there is no sandbox, and no separate process. The documentation never claims isolation that does not exist.
-7. **Lighting + textures with 5 colours**: shade LUT + ordered dithering (§3); quality expectations are documented in the M6 tutorial.
+7. **Lighting + textures with 5 colors**: shade LUT + ordered dithering (§3); quality expectations are documented in the M6 tutorial.
 8. **ARM32**: optional and lower priority, given the vc4 issue on 32-bit Trixie (§2).
 9. **Keyboard defaults** in the spec (`A` key → L button, `C` key → C button, Right Shift → Select) are adopted exactly. There are no collisions. They can be remapped via `input.cfg`.
-10. **Theme preview "show all five colours" for 18 themes on 240×240**: the preview is a single-theme card with 5 swatches; the list scrolls.
+10. **Theme preview "show all five colors" for 18 themes on 240×240**: the preview is a single-theme card with 5 swatches; the list scrolls.
     *(Update 2026-11-25: at the owner's request there are now 36 themes — the 18 spec "Fruit" themes plus 18 non-fruit "Mood" themes — so the chooser groups them by family.)*
 
 ---
@@ -220,7 +220,7 @@ The order the parts were planned and built in. What is done and tried today is i
 | M | Scope | Exit criterion |
 |---|---|---|
 | 0 | This document | Reviewed decisions & corrections |
-| 1 | Repo, CMake, core loop, HAL (SDL2 + headless), indexed framebuffer, palette manager, transparency, cycling, 18 themes, 2D primitives, blits, font, validator, simulator window, tests | Tests prove ≤ 5 colours under fuzzing; sim window shows the palette lab |
+| 1 | Repo, CMake, core loop, HAL (SDL2 + headless), indexed framebuffer, palette manager, transparency, cycling, 18 themes, 2D primitives, blits, font, validator, simulator window, tests | Tests prove ≤ 5 colors under fuzzing; sim window shows the palette lab |
 | 2 | Simulator: power on/off/restart, scale modes, fullscreen, keyboard & gamepad mapping file, debug overlay, SDL audio backend + mixer | Sim behaves like a basic console |
 | 3 | OS shell: 3-tile main menu, library with folders, settings, controller tester, sound settings, 18-theme chooser, persisted config | Functional OS in sim |
 | 4 | Manifest parser, cartridge scanner/state machine, virtual SD insert/remove, launch confirm, `kirabako-runtime` process | Insert virtual cartridge → launch game |

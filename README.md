@@ -1,7 +1,7 @@
 <h1 align="center">♥ Kirabako</h1>
 
 <p align="center">
-  <b>A homebrew game console with five colours, eight buttons and SD-card cartridges.</b><br>
+  <b>A homebrew game console with five colors, eight buttons and SD-card cartridges.</b><br>
   <i>キラ箱, "sparkle box"</i>
 </p>
 
@@ -23,14 +23,14 @@ that needs no code. It runs on an **Anbernic RG CubeXX** handheld and a **Raspbe
 
 | | |
 |---|---|
-| **Screen** | 240 × 240 pixels, five colours at a time, 60 pictures a second. Scaled to any display |
+| **Screen** | 240 × 240 pixels, five colors at a time, 60 pictures a second. Scaled to any display |
 | **Buttons** | D-pad, A, B, C, L, R, START, SELECT |
 | **Games** | Lua 5.4 or C, on cartridges (`.kbx` files or folders) that can be pulled out at any time |
 | **Sound** | 16 voices, a synthesiser, songs with up to 8 tracks, WAV and Ogg |
 | **3D** | Software renderer with shading, dithering, textures, fog and OBJ models |
 
-The five-colour limit is real, not a guideline. The screen stores only palette numbers, and one place in the engine turns them into
-colours. Automated tests throw random drawing at it to prove that a sixth colour never appears.
+The five-color limit is real, not a guideline. The screen stores only palette numbers, and one place in the engine turns them into
+colors. Automated tests throw random drawing at it to prove that a sixth color never appears.
 
 ## What's in the box
 
@@ -54,7 +54,7 @@ The second row is built into the console, along with Star Catcher, Sketch Pad, P
 
 <p align="center"><img src="docs/images/demos.png" width="996" alt="Dither Plasma, Star Tunnel, Utah Teapot and Ring Garden"></p>
 
-**Kirabako OS** has a library with folders, an SD card slot, a controller tester and 36 colour themes. Any palette of your own works as
+**Kirabako OS** has a library with folders, an SD card slot, a controller tester and 36 color themes. Any palette of your own works as
 a theme, too.
 
 <p align="center"><img src="docs/images/os.png" width="996" alt="Kirabako OS: home, games, and two of the 36 themes"></p>

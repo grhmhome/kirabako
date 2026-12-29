@@ -29,8 +29,8 @@ Switch off, put the card in a computer, and a drive called **KIRABAKO** appears.
 | Folder | |
 |---|---|
 | `Games/` | `.kbx` files (or cartridge folders). In the Library at the next start. Delete a file to remove a game; its saves stay. `autostart.txt` with a game's ID starts that game at switch-on. |
-| `Palettes/` | Palette files (`.hex`, `.gpl`, `.pal`, `.txt`, `.json`), any colours. They come first in Settings → Theme, together with the palettes saved in Palette Studio; C renames them. |
-| `Kirabako/settings.cfg` | All settings, as text that can be changed. **Delete it to go back to the standard settings and colours**, for example when a theme makes the menus impossible to read. |
+| `Palettes/` | Palette files (`.hex`, `.gpl`, `.pal`, `.txt`, `.json`), any colors. They come first in Settings → Theme, together with the palettes saved in Palette Studio; C renames them. |
+| `Kirabako/settings.cfg` | All settings, as text that can be changed. **Delete it to go back to the standard settings and colors**, for example when a theme makes the menus impossible to read. |
 | `Update/` | a `kirabako-update-VERSION.kbu` file, as it is. Installed at the next start, which says so. |
 | `Kirabako/` | settings, saves, `pad.cfg` (other buttons), the installed update. Copy it to back everything up. |
 | `kirabako-log.txt` | written about 20 seconds after each start: screen, buttons, sound, battery, kernel messages |

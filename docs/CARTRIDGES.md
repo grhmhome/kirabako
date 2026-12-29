@@ -73,7 +73,7 @@ Upper and lower case are different (`Hero.png` is not `hero.png`), the same on e
 | `entry` | Lua | Path of the first Lua file. |
 | `native` | native | Table of target → library path, e.g. `{"linux-arm64": "bin/game.so", "macos-arm64": "bin/game.dylib"}`. |
 | `engine` | yes | Oldest engine version that can run it, e.g. `0.1.0`. A newer number than the console has → "can't run here". |
-| `palette` | no | A built-in theme name (`"Kawaii"`, see `kirabako-sim --list-themes`) or five `"#RRGGBB"` colours. Set before `init()` runs; the game can change it later. |
+| `palette` | no | A built-in theme name (`"Kawaii"`, see `kirabako-sim --list-themes`) or five `"#RRGGBB"` colors. Set before `init()` runs; the game can change it later. |
 | `controls` | no | Buttons the software uses (`UP DOWN LEFT RIGHT A B C L R START SELECT`); informational. |
 | `audio` | no | `true` if it makes sound; informational. |
 | `icon` | no | Path of a PNG, scaled to 16 × 16. |

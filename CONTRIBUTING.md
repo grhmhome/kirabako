@@ -31,7 +31,7 @@ ctest --test-dir build --output-on-failure
 
 Things that must stay true:
 
-1. **Five colours.** Drawing goes through palette numbers. `test_enforcement` checks it.
+1. **Five colors.** Drawing goes through palette numbers. `test_enforcement` checks it.
 2. **Same pictures everywhere.** `test_golden` compares frames on every platform. Change a golden value only when a picture is meant to
    change, and say so in the pull request.
 3. **Old cartridges keep working.** Add to the Lua and C interfaces, never remove or rename. New functions go into `docs/LUA_API.md` and

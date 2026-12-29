@@ -18,7 +18,7 @@ Build the project once (see [BUILDING.md](BUILDING.md)); the tools land in `buil
 | `kirabako-pack` | `check` validates a cartridge (manifest, every asset decoded); `pack` makes the `.kbx`; `unpack` turns one back into a folder; `info` describes one. |
 | `kirabako-project` | Kirabako Studio projects without the Studio: `info`, `export` to a `.kbx`, `tidy`, `eject` to a Lua cartridge. |
 | `kirabako-convert` | Turns ordinary assets into cartridge-ready ones: pictures, sprite sheets, Tiled maps, WAV audio, palettes. |
-| **Palette Studio** | An app on the console itself (Library → Applications): design a five-colour palette and export it. |
+| **Palette Studio** | An app on the console itself (Library → Applications): design a five-color palette and export it. |
 
 Put `build/` on your `PATH`, or call the tools with their path (`./build/kirabako-new`). The examples below assume they are
 on the path; for this terminal window, from Kirabako's folder:
@@ -34,7 +34,7 @@ kirabako-new star-dash                        # a Lua game in ./star-dash
 kirabako-run --watch star-dash                # play it (arrows, Z = A, X = B, Return = START)
 ```
 
-Leave the window open, change something in `star-dash/game/main.lua` (the 1 in `kb.cls(1)` is the background's colour) and
+Leave the window open, change something in `star-dash/game/main.lua` (the 1 in `kb.cls(1)` is the background's color) and
 save: the game starts again with the change.
 
 `kirabako-new` fills in the manifest for you:
@@ -51,7 +51,7 @@ kirabako-new --template native my-demo        # C, with a Makefile (not sandboxe
 | `--name` | Shown in the Library. Default: from the folder name (`star-dash` → "Star Dash") |
 | `--id` | Reverse-domain id, unique per game: `com.yourname.game`. Saves are kept per id |
 | `--developer` | You |
-| `--palette` | A built-in theme name, or five colours `"#1a1c2c,#3b5d38,#7ba05b,#a7d8ef,#fff1d0"` |
+| `--palette` | A built-in theme name, or five colors `"#1a1c2c,#3b5d38,#7ba05b,#a7d8ef,#fff1d0"` |
 | `--sdk DIR` | Where the templates are, if the tool cannot find them next to itself or in the source tree |
 
 The new folder is opened the way the console opens cartridges before the tool finishes, so it always starts valid.
@@ -100,7 +100,7 @@ projects: see [STUDIO_FILES.md](STUDIO_FILES.md).
 `--press` holds buttons over frame ranges (`BUTTON@FROM-TO`, inclusive; the first frame is 0, when `kb.frame()` is 1, so
 `A@10-12` is down while `kb.frame()` is 11 to 13); `--press-file` reads the same list from a
 file (commas, spaces or new lines), handy for long recorded runs. `--validate-every-frame` fails if any frame breaks
-the five-colour rule; `--seed N` makes `kb.rnd` repeatable. With the same seed and input, a cartridge draws the
+the five-color rule; `--seed N` makes `kb.rnd` repeatable. With the same seed and input, a cartridge draws the
 same pixels on every Kirabako (the maths is deterministic), so a screenshot or a checksum makes a good regression
 test.
 
@@ -121,8 +121,8 @@ kirabako-convert image logo.png assets/logo.png --map brightness
 
 | Option | |
 |---|---|
-| `--palette` | A theme name, five colours, or a `manifest.json` (uses that cartridge's palette) |
-| `--map nearest` | Each pixel becomes the closest palette colour (default). Best when your art already uses the palette's hues |
+| `--palette` | A theme name, five colors, or a `manifest.json` (uses that cartridge's palette) |
+| `--map nearest` | Each pixel becomes the closest palette color (default). Best when your art already uses the palette's hues |
 | `--map brightness` | Dark → slot 0 … light → slot 4, whatever the hues. Best for art that must work in **any** palette (cartridges that let the player change themes) |
 | `--dither none` | Flat areas (default): pixel art, logos |
 | `--dither ordered` | A fixed 4 × 4 pattern, the console's own look: gradients and photos that stay calm when they move |
@@ -130,7 +130,7 @@ kirabako-convert image logo.png assets/logo.png --map brightness
 | `--size WxH` | Resize first (averaging when shrinking) |
 | `--alpha N` | Pixels with alpha below N become see-through (default 128) |
 
-The output's palette entries are your five colours plus a see-through sixth, so it opens correctly in any art
+The output's palette entries are your five colors plus a see-through sixth, so it opens correctly in any art
 program and you can keep editing it there.
 
 **Sprite sheets.** Draw frames as separate files and pack them into one sheet of fixed-size cells:
@@ -142,15 +142,15 @@ kirabako-convert sheet assets/sprites.png --cell 16x16 --palette manifest.json w
 Cells are numbered left to right, top to bottom from 0, in the order you list the files (the tool prints them).
 Load the sheet with `kb.sheet("assets/sprites.png", 16, 16)` and draw cell 2 with `sheet:draw(2, x, y)`.
 
-**Tips for five colours**
+**Tips for five colors**
 
 - Keep slot 0 the darkest and slot 4 the lightest. Built-in themes do, players' themes do, and 3D shading assumes it.
 - Outline sprites in slot 0 or 1 so they read against busy backgrounds.
-- Two neighbouring slots dithered 50/50 make a sixth "colour"; `kb.fillp(kb.dither(8))` does it in code.
+- Two neighbouring slots dithered 50/50 make a sixth "color"; `kb.fillp(kb.dither(8))` does it in code.
 
 ## 5. Palettes and Palette Studio
 
-A cartridge names its palette in `manifest.json`: `"palette": "Kawaii"` (a built-in theme) or five colours
+A cartridge names its palette in `manifest.json`: `"palette": "Kawaii"` (a built-in theme) or five colors
 `"palette": ["#1a1c2c", "#3b5d38", "#7ba05b", "#a7d8ef", "#fff1d0"]`. `kb.palette(...)` can change it while the game
 runs.
 
@@ -176,9 +176,9 @@ console's data folder (on the simulator, the folder shown in Settings → About;
 **As the console's own look:** the menu line *Use as system theme* does it at once, and Settings → Theme lists your saved
 palettes before the built-in themes (marked Y). So are palette files (`.hex`, `.gpl`, `.pal`, `.txt`, `.json`) in the folder `palettes` in the console's data folder; on the Kirabako card for the RG CubeXX it is `Palettes`, next
 to `Games`. Every palette is
-taken: the colours are ordered dark → light for the menus, of more than five the console uses five (darkest, lightest and
+taken: the colors are ordered dark → light for the menus, of more than five the console uses five (darkest, lightest and
 three between), and of fewer some twice. **C** in the theme list renames one, on the card too. If a theme makes the menus
-impossible to read, delete `settings.cfg` in the data folder: the standard settings and colours are back, palettes stay.
+impossible to read, delete `settings.cfg` in the data folder: the standard settings and colors are back, palettes stay.
 
 `kirabako-convert palette NAME` prints any palette and its manifest line on your computer.
 
@@ -331,7 +331,7 @@ newer entries.
 | A sprite does not appear | Its cell number is past the end of the sheet (cells count from 0), or it is outside the screen or behind something drawn later. |
 | "took too long" | A loop never ends, or `update`/`draw` does a lot of work in one go (about 20 million Lua instructions per call). Spread big jobs over frames or move them to `init`. |
 | "out of memory" | 64 MB per cartridge counts Lua data **and** pictures, sounds and maps. Look for tables or images created every frame. |
-| A picture looks wrong | Run `kirabako-pack check`; convert it with `kirabako-convert image` so its colours are exact slots. |
+| A picture looks wrong | Run `kirabako-pack check`; convert it with `kirabako-convert image` so its colors are exact slots. |
 | Faces missing in 3D | Triangles are counter-clockwise seen from the front. Swap two corners, or use `two_sided = true`. |
 | The palette looks inverted on a theme | Keep slot 0 darkest and slot 4 lightest (Palette Studio's Sort does it). |
 | `kirabako-new` cannot find templates | Pass `--sdk path/to/kirabako/sdk` or set `KIRABAKO_SDK`. |

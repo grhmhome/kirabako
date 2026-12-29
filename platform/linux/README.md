@@ -1,6 +1,6 @@
 # Kirabako for Linux (x86_64)
 
-Tools, documentation and examples for making games for Kirabako, a console with a **240 × 240 screen, five colours at a time and
+Tools, documentation and examples for making games for Kirabako, a console with a **240 × 240 screen, five colors at a time and
 60 frames a second**. Everything here runs in a terminal: no window, no sound card, no internet, nothing to install.
 
 ```sh
@@ -57,7 +57,7 @@ kirabako-run --headless --frames 600 --press "A@30-32,RIGHT@60-300" --sheet shee
 | `--screenshot FILE.png` | the last frame |
 | `--wav FILE.wav` | the sound it made |
 | `--report` | milliseconds for each frame, and how loud it got |
-| `--validate-every-frame` | fails if a frame has more than five colours |
+| `--validate-every-frame` | fails if a frame has more than five colors |
 | `--seed N` | the same random numbers every time |
 | `--save-dir DIR` | where `kb.save` writes; without it nothing is saved |
 
